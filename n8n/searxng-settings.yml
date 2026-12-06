@@ -1,0 +1,7 @@
+# SearXNG-Konfiguration für den n8n Assistant (nach offizieller n8n-Vorlage).
+# Das Standard-Image liefert nur HTML; n8n braucht zusätzlich die JSON-API.
+use_default_settings: true
+search:
+  formats:
+    - html
+    - json
