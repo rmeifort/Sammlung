@@ -1,0 +1,197 @@
+:root {
+  --gehaeuse: #2b2f36;
+  --gehaeuse2: #1f2227;
+  --lcd: #c9d6b8;
+  --lcd-text: #1d2418;
+  --taste: #3c414a;
+  --taste-hell: #e9e9ec;
+  --shift: #f2b134;
+  --akzent: #3b82f6;
+  --rot: #d9534f;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: radial-gradient(circle at 30% 20%, #4a5568, #1a202c 70%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #eee;
+}
+
+.app {
+  display: flex;
+  gap: 24px;
+  padding: 20px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ---------- Gehäuse ---------- */
+.rechner {
+  width: 380px;
+  background: linear-gradient(180deg, var(--gehaeuse), var(--gehaeuse2));
+  border-radius: 22px;
+  padding: 18px 18px 22px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08);
+}
+
+.marke {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+.marke .name { font-weight: 800; letter-spacing: 2px; font-size: 14px; color: #ddd; }
+.marke .modell { font-size: 11px; color: #9aa; font-style: italic; }
+
+/* ---------- Display ---------- */
+.anzeige {
+  background: var(--lcd);
+  color: var(--lcd-text);
+  border-radius: 8px;
+  padding: 6px 12px 10px;
+  margin-bottom: 16px;
+  box-shadow: inset 0 3px 8px rgba(0,0,0,.35);
+  border: 4px solid #15181c;
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  min-height: 118px;
+}
+.status { display: flex; gap: 10px; font-size: 11px; height: 14px; }
+.ind { opacity: .12; font-weight: 700; }
+.ind.an { opacity: 1; }
+.eingabe {
+  font-size: 19px;
+  min-height: 28px;
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.eingabe::-webkit-scrollbar { display: none; }
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  background: var(--lcd-text);
+  vertical-align: text-bottom;
+  animation: blinken 1s steps(1) infinite;
+  margin: 0 -1px;
+}
+@keyframes blinken { 50% { opacity: 0; } }
+.ergebnis {
+  font-size: 34px;
+  font-weight: 600;
+  text-align: right;
+  margin-top: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ergebnis.fehler { font-size: 24px; color: #7a1010; }
+.ergebnis.bruch { letter-spacing: 1px; }
+
+/* ---------- Tasten ---------- */
+.tasten {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.wiss { margin-bottom: 16px; }
+.wiss button { height: 38px; font-size: 14px; }
+.ziffern button { height: 52px; font-size: 20px; }
+
+button {
+  position: relative;
+  border: none;
+  border-radius: 9px;
+  background: var(--taste);
+  color: #fff;
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow: 0 3px 0 #15181c;
+  transition: transform .05s, box-shadow .05s, filter .1s;
+  user-select: none;
+}
+button:hover { filter: brightness(1.15); }
+button:active, button.gedrueckt { transform: translateY(2px); box-shadow: 0 1px 0 #15181c; }
+button:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+
+/* Zweitfunktion als kleines gelbes Label über der Taste */
+button[data-label2]:not([data-label2=""])::before {
+  content: attr(data-label2);
+  position: absolute;
+  top: -13px;
+  left: 0; right: 0;
+  font-size: 10px;
+  color: var(--shift);
+  text-align: center;
+  pointer-events: none;
+}
+.wiss { row-gap: 16px; padding-top: 8px; }
+
+.shift-aktiv button[data-shift] { color: var(--shift); }
+
+.t-shift { background: var(--shift); color: #222; font-weight: 700; }
+.t-fn { background: #50565f; }
+.t-mem { background: #2f5d50; font-size: 13px !important; }
+.t-zahl { background: var(--taste-hell); color: #222; font-weight: 600; }
+.t-op { background: #8a93a3; color: #111; font-weight: 600; }
+.t-del { background: var(--rot); font-weight: 700; font-size: 16px !important; }
+.t-gleich { background: var(--akzent); font-weight: 700; font-size: 24px !important; }
+
+/* ---------- Verlauf ---------- */
+.verlauf {
+  width: 300px;
+  background: rgba(20, 24, 30, .75);
+  border-radius: 16px;
+  padding: 16px;
+  max-height: 640px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 30px rgba(0,0,0,.35);
+}
+.verlauf-kopf { display: flex; justify-content: space-between; align-items: center; }
+.verlauf h2 { margin: 0; font-size: 18px; }
+button.klein { font-size: 12px; padding: 5px 10px; height: auto; background: #444b55; }
+#verlauf-liste {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 80px;
+}
+#verlauf-liste li {
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+}
+#verlauf-liste li:hover { background: rgba(255,255,255,.07); }
+#verlauf-liste .v-aus { font-size: 13px; color: #aab; word-break: break-all; }
+#verlauf-liste .v-erg { font-size: 17px; text-align: right; color: #fff; }
+#verlauf-liste .leer { color: #778; font-style: italic; cursor: default; font-family: inherit; }
+
+.hilfe { font-size: 13px; color: #bbc; }
+.hilfe summary { cursor: pointer; }
+.hilfe ul { padding-left: 18px; line-height: 1.7; }
+kbd {
+  background: #333a44;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 11px;
+  border: 1px solid #555;
+}
+
+@media (max-width: 720px) {
+  .rechner { width: 100%; max-width: 380px; }
+  .verlauf { width: 100%; max-width: 380px; }
+}

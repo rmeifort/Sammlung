@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taschenrechner</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <section class="rechner" aria-label="Taschenrechner">
+      <header class="marke">
+        <span class="name">TASCHENRECHNER</span>
+        <span class="modell">wissenschaftlich</span>
+      </header>
+
+      <div class="anzeige" id="anzeige">
+        <div class="status">
+          <span id="ind-shift" class="ind">SHIFT</span>
+          <span id="ind-modus" class="ind an">DEG</span>
+          <span id="ind-mem" class="ind">M</span>
+        </div>
+        <div class="eingabe" id="eingabe" data-testid="eingabe"></div>
+        <div class="ergebnis" id="ergebnis" data-testid="ergebnis">0</div>
+      </div>
+
+      <div class="tasten wiss">
+        <button data-aktion="shift" class="t-shift">SHIFT</button>
+        <button data-aktion="modus" class="t-fn">DRG</button>
+        <button data-aktion="sd" class="t-fn" title="Bruch ⇔ Dezimal">S⇔D</button>
+        <button data-aktion="links" class="t-fn" title="Cursor links">◀</button>
+        <button data-aktion="rechts" class="t-fn" title="Cursor rechts">▶</button>
+
+        <button data-ein="sin(" data-shift="asin(" data-label2="sin⁻¹">sin</button>
+        <button data-ein="cos(" data-shift="acos(" data-label2="cos⁻¹">cos</button>
+        <button data-ein="tan(" data-shift="atan(" data-label2="tan⁻¹">tan</button>
+        <button data-ein="(">(</button>
+        <button data-ein=")">)</button>
+
+        <button data-ein="²" data-shift="³" data-label2="x³">x²</button>
+        <button data-ein="^(" data-label2="">xʸ</button>
+        <button data-ein="√(" data-shift="∛(" data-label2="∛">√</button>
+        <button data-ein="log(" data-shift="10^(" data-label2="10ˣ">log</button>
+        <button data-ein="ln(" data-shift="e^(" data-label2="eˣ">ln</button>
+
+        <button data-ein="π">π</button>
+        <button data-ein="e">e</button>
+        <button data-ein="!" data-label2="">x!</button>
+        <button data-ein="%">%</button>
+        <button data-ein="Ans">Ans</button>
+
+        <button data-aktion="mc" class="t-mem">MC</button>
+        <button data-aktion="mr" class="t-mem">MR</button>
+        <button data-aktion="mplus" class="t-mem">M+</button>
+        <button data-aktion="mminus" class="t-mem">M−</button>
+        <button data-ein="^(-1)" data-label2="">x⁻¹</button>
+      </div>
+
+      <div class="tasten ziffern">
+        <button data-ein="7" class="t-zahl">7</button>
+        <button data-ein="8" class="t-zahl">8</button>
+        <button data-ein="9" class="t-zahl">9</button>
+        <button data-aktion="del" class="t-del">DEL</button>
+        <button data-aktion="ac" class="t-del">AC</button>
+
+        <button data-ein="4" class="t-zahl">4</button>
+        <button data-ein="5" class="t-zahl">5</button>
+        <button data-ein="6" class="t-zahl">6</button>
+        <button data-ein="×" class="t-op">×</button>
+        <button data-ein="÷" class="t-op">÷</button>
+
+        <button data-ein="1" class="t-zahl">1</button>
+        <button data-ein="2" class="t-zahl">2</button>
+        <button data-ein="3" class="t-zahl">3</button>
+        <button data-ein="+" class="t-op">+</button>
+        <button data-ein="−" class="t-op">−</button>
+
+        <button data-ein="0" class="t-zahl">0</button>
+        <button data-ein="," class="t-zahl">,</button>
+        <button data-ein="×10^(" class="t-zahl">×10ˣ</button>
+        <button data-ein="(−" class="t-op" title="Negatives Vorzeichen">(−)</button>
+        <button data-aktion="gleich" class="t-gleich">=</button>
+      </div>
+    </section>
+
+    <aside class="verlauf">
+      <div class="verlauf-kopf">
+        <h2>Verlauf</h2>
+        <button id="verlauf-leeren" class="klein">Leeren</button>
+      </div>
+      <ol id="verlauf-liste"></ol>
+      <details class="hilfe">
+        <summary>Tastatur &amp; Tipps</summary>
+        <ul>
+          <li><kbd>0–9</kbd> <kbd>,</kbd> <kbd>+ − * /</kbd> <kbd>^</kbd> <kbd>( )</kbd> <kbd>!</kbd> <kbd>%</kbd></li>
+          <li><kbd>Enter</kbd> = rechnen, <kbd>⌫</kbd> = DEL, <kbd>Esc</kbd> = AC</li>
+          <li><kbd>←</kbd> <kbd>→</kbd> Cursor bewegen</li>
+          <li><kbd>s</kbd> sin, <kbd>c</kbd> cos, <kbd>t</kbd> tan, <kbd>r</kbd> √, <kbd>l</kbd> ln, <kbd>p</kbd> π</li>
+          <li>SHIFT schaltet auf die gelben Zweitfunktionen um.</li>
+          <li>S⇔D wandelt das Ergebnis zwischen Bruch und Dezimalzahl um.</li>
+          <li>Klick auf einen Verlaufseintrag übernimmt die Rechnung.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+
+  <script src="rechner.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
