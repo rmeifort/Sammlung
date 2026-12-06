@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var E = window.ChessEngine;
-  var GLYPH = { k: '\u265A', q: '\u265B', r: '\u265C', b: '\u265D', n: '\u265E', p: '\u265F' };
+  var GLYPH = { k: '\u265A\uFE0E', q: '\u265B\uFE0E', r: '\u265C\uFE0E', b: '\u265D\uFE0E', n: '\u265E\uFE0E', p: '\u265F\uFE0E' };
 
   function Board2D(container, onSquare) {
     this.container = container;

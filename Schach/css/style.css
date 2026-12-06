@@ -212,8 +212,6 @@ main { flex: 1; display: flex; min-height: 0; }
 #movelist td { padding: 3px 6px; border-bottom: 1px solid rgba(255, 255, 255, .05); }
 #movelist td.no { color: var(--muted); width: 34px; }
 
-#fenLine { font-size: 10.5px; color: var(--muted); word-break: break-all; opacity: .75; }
-
 .help {
   font-size: 12px;
   color: var(--muted);

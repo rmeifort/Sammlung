@@ -70,5 +70,5 @@ git push
 ```
 
 Auf dem anderen Rechner einmalig `git pull` (bzw. `git clone`), danach auf
-beiden Rechnungen vor dem Wechsel: **Commit & Push** (in VS Code über das
+beiden Rechnern vor dem Wechsel: **Commit & Push** (in VS Code über das
 Quellcode-Verwaltung-Symbol oder `git push`), am anderen Rechner **Sync/Pull**.

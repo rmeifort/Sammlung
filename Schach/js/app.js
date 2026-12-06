@@ -62,7 +62,6 @@
 
     updateMovelist();
     updateCaptures();
-    $('fenLine').textContent = game.fen();
     $('btnUndo').disabled = game.history().length === 0;
   }
 
@@ -112,7 +111,7 @@
   }
 
   /* ---------- Umwandlung ---------- */
-  var PROMO_GLYPH = { q: '\u265B', r: '\u265C', b: '\u265D', n: '\u265E' };
+  var PROMO_GLYPH = { q: '\u265B\uFE0E', r: '\u265C\uFE0E', b: '\u265D\uFE0E', n: '\u265E\uFE0E' };
   var PROMO_NAME = { q: 'Dame', r: 'Turm', b: 'Läufer', n: 'Springer' };
 
   function showPromotion(mv) {
@@ -162,7 +161,7 @@
     el.scrollTop = el.scrollHeight;
   }
 
-  var CAP_GLYPH = { q: '\u265B', r: '\u265C', b: '\u265D', n: '\u265E', p: '\u265F', k: '\u265A' };
+  var CAP_GLYPH = { q: '\u265B\uFE0E', r: '\u265C\uFE0E', b: '\u265D\uFE0E', n: '\u265E\uFE0E', p: '\u265F\uFE0E', k: '\u265A\uFE0E' };
   var CAP_VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 
   function updateCaptures() {
