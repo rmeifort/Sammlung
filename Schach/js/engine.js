@@ -11,6 +11,7 @@
     module.exports = factory();
   } else {
     root.ChessEngine = factory();
+    root.ChessEngineFactory = factory; // für den KI-Worker (Quelltext wird übernommen)
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
@@ -532,6 +533,12 @@
     colorOf: colorOf,
     typeOf: typeOf,
     isAttacked: isAttacked,
-    findKing: findKing
+    findKing: findKing,
+    // Low-Level-Zugriff für die KI-Suche
+    generatePseudoLegal: generatePseudoLegal,
+    generateLegal: generateLegal,
+    applyMove: applyMove,
+    unapplyMove: unapplyMove,
+    insufficientMaterial: insufficientMaterial
   };
 });

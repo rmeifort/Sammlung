@@ -15,6 +15,8 @@
   var PLATE_WOOD = 0x2e2015;
   var WHITE_PIECE = 0xf7f1e3;
 
+  var HOME_THETA = 0, HOME_PHI = 0.80, HOME_RADIUS = 14.5;
+
   function squarePos(sq) {
     return { x: E.fileOf(sq) - 3.5, z: 3.5 - E.rankOf(sq) };
   }
@@ -129,9 +131,10 @@
     this.pieceMeshes = new Map();
 
     // Kamerazustand (Kugelkoordinaten um Brettmitte)
-    // Leicht gedreht (3/4-Ansicht), damit die Springerprofile sichtbar sind
-    this.theta = 0.45; this.phi = 0.80; this.radius = 14.5;
-    this.tTheta = 0.45; this.tPhi = 0.80; this.tRadius = 14.5;
+    // Grundstellung: Brett waagerecht von vorn, leicht erhöhter Blickwinkel
+    this.theta = HOME_THETA; this.phi = HOME_PHI; this.radius = HOME_RADIUS;
+    this.tTheta = HOME_THETA; this.tPhi = HOME_PHI; this.tRadius = HOME_RADIUS;
+    this.flipped = false;
 
     this._initScene();
     this._initLights();
@@ -151,9 +154,14 @@
     this.scene.add(this.pieceGroup);
     this._raycaster = new THREE.Raycaster();
 
+    this._active = true;   // nur sichtbar zeichnen
+    this._raf = 0;         // laufender Frame-Request
+    this._anims = 0;       // laufende Figuren-Animationen
+    this._needsRender = true;
+
     this._initInput();
     this.resize();
-    this._animate();
+    this.invalidate();
   }
 
   Board3D.prototype._initScene = function () {
@@ -168,6 +176,8 @@
     this.container.appendChild(this.renderer.domElement);
 
     window.addEventListener('resize', function () { self.resize(); });
+    // Nach dem Laden der Schatten/Materialien einmal neu zeichnen
+    this.renderer.domElement.addEventListener('webglcontextrestored', function () { self.invalidate(); });
     if (window.ResizeObserver) {
       new ResizeObserver(function () { self.resize(); }).observe(this.container);
     }
@@ -326,6 +336,7 @@
 
   // Vollstaendige Synchronisation (Neustart, Ruegaengig, Ansichtswechsel)
   Board3D.prototype.setBoard = function (state) {
+    this.invalidate();
     this.boardGen++;
     while (this.pieceGroup.children.length) this.pieceGroup.remove(this.pieceGroup.children[0]);
     this.pieceMeshes = new Map();
@@ -388,9 +399,12 @@
     var to = new THREE.Vector3(pos.x, 0.12, pos.z);
     var t0 = performance.now();
     var durMs = dur * 1000;
+    this._anims++;
+    this._kick();
 
+    function done() { self._anims--; self.invalidate(); }
     function step(now) {
-      if (gen !== self.boardGen) { group.position.copy(to); return; }
+      if (gen !== self.boardGen) { group.position.copy(to); done(); return; }
       var t = Math.min(1, (now - t0) / durMs);
       var e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
       group.position.lerpVectors(from, to, e);
@@ -399,6 +413,7 @@
       else {
         group.position.copy(to);
         if (onDone) onDone();
+        done();
       }
     }
     requestAnimationFrame(step);
@@ -407,14 +422,17 @@
   Board3D.prototype._fadeOut = function (group, gen) {
     var self = this;
     var t0 = performance.now();
+    this._anims++;
+    this._kick();
+    function done() { self._anims--; self.invalidate(); }
     function step(now) {
-      if (gen !== self.boardGen) { self.pieceGroup.remove(group); return; }
+      if (gen !== self.boardGen) { self.pieceGroup.remove(group); done(); return; }
       var t = Math.min(1, (now - t0) / 200);
       var s = Math.max(0.001, 1 - t);
       group.scale.set(s, s, s);
       group.position.y = 0.12 - t * 0.1;
       if (t < 1) requestAnimationFrame(step);
-      else self.pieceGroup.remove(group);
+      else { self.pieceGroup.remove(group); done(); }
     }
     requestAnimationFrame(step);
   };
@@ -439,6 +457,7 @@
     if (hl.checkSq >= 0) place(this.checkOverlay, hl.checkSq, 0.124);
     if (hl.selected >= 0) place(this.selOverlay, hl.selected, 0.125);
 
+    this.invalidate();
     var legal = hl.legal || [];
     var dots = 0, rings = 0;
     for (var i = 0; i < legal.length; i++) {
@@ -452,7 +471,19 @@
   };
 
   Board3D.prototype.flip = function () {
+    this.flipped = !this.flipped;
     this.tTheta += Math.PI;
+    this._kick();
+  };
+
+  // Zurück zur Grundansicht (auf kürzestem Weg drehen)
+  Board3D.prototype.resetCamera = function () {
+    var target = HOME_THETA + (this.flipped ? Math.PI : 0);
+    var full = 2 * Math.PI;
+    this.tTheta = target + full * Math.round((this.tTheta - target) / full);
+    this.tPhi = HOME_PHI;
+    this.tRadius = HOME_RADIUS;
+    this._kick();
   };
 
   Board3D.prototype.resize = function () {
@@ -461,6 +492,7 @@
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
+    this.invalidate();
   };
 
   // Feldmitte in Bildschirmkoordinaten ( fuer Tests/Debug )
@@ -504,6 +536,7 @@
         var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (pinchDist > 0) {
           self.tRadius = Math.max(7, Math.min(26, self.tRadius * pinchDist / d));
+          self._kick();
         }
         pinchDist = d;
         return;
@@ -516,6 +549,7 @@
         self.tTheta -= dx * 0.0055;
         self.tPhi = Math.max(0.22, Math.min(1.32, self.tPhi - dy * 0.0045));
         el.style.cursor = 'grabbing';
+        self._kick();
       }
     });
 
@@ -540,6 +574,7 @@
     el.addEventListener('wheel', function (e) {
       e.preventDefault();
       self.tRadius = Math.max(7, Math.min(26, self.tRadius * (1 + Math.sign(e.deltaY) * 0.09)));
+      self._kick();
     }, { passive: false });
   };
 
@@ -565,13 +600,38 @@
     this.onSquare(-1);
   };
 
-  Board3D.prototype._animate = function () {
-    var self = this;
-    requestAnimationFrame(function () { self._animate(); });
+  /*
+   * Zeichnen nur bei Bedarf: solange Kamera gleitet, Figuren animiert werden
+   * oder die Schach-Markierung pulsiert. Sonst ruht die Schleife (spart
+   * Akku/CPU). Ausgeblendete Ansicht (2D aktiv) zeichnet gar nicht.
+   */
+  Board3D.prototype.invalidate = function () {
+    this._needsRender = true;
+    this._kick();
+  };
 
-    this.theta += (this.tTheta - this.theta) * 0.12;
-    this.phi += (this.tPhi - this.phi) * 0.12;
-    this.radius += (this.tRadius - this.radius) * 0.12;
+  Board3D.prototype._kick = function () {
+    if (this._raf || !this._active) return;
+    var self = this;
+    this._raf = requestAnimationFrame(function () { self._raf = 0; self._frame(); });
+  };
+
+  Board3D.prototype.setActive = function (on) {
+    this._active = !!on;
+    if (this._active) { this.resize(); this.invalidate(); }
+    else if (this._raf) { cancelAnimationFrame(this._raf); this._raf = 0; }
+  };
+
+  Board3D.prototype._frame = function () {
+    var dT = this.tTheta - this.theta, dP = this.tPhi - this.phi, dR = this.tRadius - this.radius;
+    var moving = Math.abs(dT) > 1e-4 || Math.abs(dP) > 1e-4 || Math.abs(dR) > 1e-3;
+    if (moving) {
+      this.theta += dT * 0.12;
+      this.phi += dP * 0.12;
+      this.radius += dR * 0.12;
+    } else {
+      this.theta = this.tTheta; this.phi = this.tPhi; this.radius = this.tRadius;
+    }
 
     var sp = Math.sin(this.phi), cp = Math.cos(this.phi);
     this.camera.position.set(
@@ -585,6 +645,9 @@
       this.checkOverlay.material.opacity = 0.45 + 0.2 * Math.sin(performance.now() * 0.005);
     }
     this.renderer.render(this.scene, this.camera);
+    this._needsRender = false;
+
+    if (moving || this._anims > 0 || this.checkOverlay.visible) this._kick();
   };
 
   window.Board3D = Board3D;

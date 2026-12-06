@@ -8,46 +8,104 @@
     window.__errors = [];
     window.addEventListener('error', function (e) { window.__errors.push(String(e.message)); });
   </script>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <header>
-    <h1><span class="knight">♞</span> Schach</h1>
+    <h1><span class="knight">♞&#xFE0E;</span> Schach</h1>
     <div class="tabs">
       <button id="tab2d" class="tab" type="button">2D</button>
       <button id="tab3d" class="tab active" type="button">3D</button>
     </div>
     <div class="actions">
-      <button id="btnNew" type="button" title="Partei beginnt von vorn">Neues Spiel</button>
+      <button id="btnNew" type="button" title="Partie beginnt von vorn">Neues Spiel</button>
       <button id="btnUndo" type="button" title="Letzten Zug zurücknehmen (U)">Rückgängig</button>
       <button id="btnFlip" type="button" title="Brett drehen (F)">Brett drehen</button>
+      <button id="btnSound" type="button" title="Zugtöne ein-/ausschalten">Ton an</button>
     </div>
   </header>
   <main>
+    <aside id="sidebar">
+      <section class="group">
+        <h2 class="groupTitle">Spiel</h2>
+        <div class="card">
+          <label class="row"><span>Gegner</span>
+            <select id="selOpponent">
+              <option value="human">Mensch (2 Spieler)</option>
+              <option value="easy">Computer – leicht</option>
+              <option value="medium">Computer – mittel</option>
+              <option value="hard">Computer – schwer</option>
+            </select>
+          </label>
+          <label class="row" id="rowColor"><span>Du spielst</span>
+            <select id="selColor">
+              <option value="w">Weiß</option>
+              <option value="b">Schwarz</option>
+            </select>
+          </label>
+          <label class="row"><span>Schachuhr</span>
+            <select id="selClock">
+              <option value="none">ohne Uhr</option>
+              <option value="3+2">3 Min + 2 Sek</option>
+              <option value="5+0">5 Minuten</option>
+              <option value="10+0">10 Minuten</option>
+              <option value="15+10">15 Min + 10 Sek</option>
+              <option value="30+0">30 Minuten</option>
+            </select>
+          </label>
+        </div>
+      </section>
+      <section class="group">
+        <div class="card">
+          <div id="status" class="row"><span id="turnDot" class="dot w"></span><span id="statusText">Weiß ist am Zug</span></div>
+          <div id="clocks" class="hidden">
+            <div id="clockB" class="clock row"><span class="dot b"></span><span class="clockName">Schwarz</span><span id="timeB" class="time"></span></div>
+            <div id="clockW" class="clock row"><span class="dot w"></span><span class="clockName">Weiß</span><span id="timeW" class="time"></span></div>
+          </div>
+        </div>
+      </section>
+      <section class="group">
+        <h2 class="groupTitle">Geschlagene Figuren</h2>
+        <div id="captures" class="card">
+          <div class="capRow row"><span class="capLabel">Weiß</span><span id="capturesW" class="capPieces"></span><span id="advW" class="adv"></span></div>
+          <div class="capRow row"><span class="capLabel">Schwarz</span><span id="capturesB" class="capPieces"></span><span id="advB" class="adv"></span></div>
+        </div>
+      </section>
+      <section class="group grow" id="movelistWrap">
+        <h2 class="groupTitle">Züge</h2>
+        <div class="card listCard"><div id="movelist"></div></div>
+        <div id="moveNav">
+          <div class="segmented">
+            <button id="navStart" type="button" title="Zum Anfang (Pos1)">«</button>
+            <button id="navPrev" type="button" title="Einen Zug zurück (←)">‹</button>
+            <button id="navNext" type="button" title="Einen Zug vor (→)">›</button>
+            <button id="navEnd" type="button" title="Zur aktuellen Stellung (Ende)">»</button>
+          </div>
+          <span id="navInfo">–</span>
+        </div>
+      </section>
+      <button id="btnIo" type="button" class="macButton wide">Partie exportieren / laden …</button>
+      <details class="help">
+        <summary>Bedienung</summary>
+        <p>Figur anklicken und Zielfeld anklicken – in 2D auch per Ziehen.<br>
+        3D: ziehen = Kamera drehen · Mausrad/Pinch = zoomen<br>
+        Züge in der Liste anklicken = Partie nachspielen<br>
+        Die Partie wird automatisch im Browser gespeichert.</p>
+        <p class="keys"><kbd>F</kbd> Brett drehen <kbd>U</kbd> Rückgängig <kbd>R</kbd> 3D-Ansicht zurücksetzen
+        <kbd>←</kbd><kbd>→</kbd> blättern <kbd>Esc</kbd> abwählen</p>
+      </details>
+    </aside>
     <div id="boardArea">
       <div id="view2d" class="view hidden"></div>
       <div id="view3d" class="view"></div>
       <div id="banner" class="hidden">
         <div id="bannerText"></div>
-        <button id="btnBannerNew" type="button">Neues Spiel</button>
+        <div class="bannerButtons">
+          <button id="btnBannerNew" type="button" class="macButton primary">Neues Spiel</button>
+          <button id="btnBannerClose" type="button" class="macButton">Stellung ansehen</button>
+        </div>
       </div>
     </div>
-    <aside id="sidebar">
-      <div id="status"><span id="turnDot" class="dot w"></span><span id="statusText">Weiß ist am Zug</span></div>
-      <div id="captures">
-        <div class="capRow"><span class="capLabel">Weiß schlug:</span><span id="capturesW" class="capPieces"></span><span id="advW" class="adv"></span></div>
-        <div class="capRow"><span class="capLabel">Schwarz schlug:</span><span id="capturesB" class="capPieces"></span><span id="advB" class="adv"></span></div>
-      </div>
-      <div id="movelistWrap">
-        <h2>Züge</h2>
-        <div id="movelist"></div>
-      </div>
-      <div class="help">
-        Figur anklicken, dann Zielfeld – in 2D und 3D.<br>
-        3D: ziehen = Kamera drehen · Mausrad/Pinch = zoomen<br>
-        Tasten: <b>F</b> Brett drehen · <b>U</b> Rückgängig · <b>Esc</b> Abwählen
-      </div>
-    </aside>
   </main>
   <div id="promoModal" class="hidden">
     <div class="promoBox">
@@ -56,10 +114,25 @@
       <button id="btnPromoCancel" type="button">Abbrechen</button>
     </div>
   </div>
-  <script src="libs/three.min.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/board2d.js"></script>
-  <script src="js/board3d.js"></script>
-  <script src="js/app.js"></script>
+  <div id="ioModal" class="hidden">
+    <div class="ioBox">
+      <h3>Partie exportieren / laden</h3>
+      <textarea id="ioText" spellcheck="false" rows="12"></textarea>
+      <p id="ioMsg"></p>
+      <div class="ioButtons">
+        <button id="btnCopyPgn" type="button" title="Ganze Partie (z. B. für Lichess)">PGN kopieren</button>
+        <button id="btnCopyFen" type="button" title="Nur die angezeigte Stellung">FEN kopieren</button>
+        <button id="btnIoLoad" type="button" class="primary">Laden</button>
+        <button id="btnIoClose" type="button">Schließen</button>
+      </div>
+    </div>
+  </div>
+  <script src="libs/three.min.js?v=r159"></script>
+  <script src="js/engine.js?v=4"></script>
+  <script src="js/ai.js?v=4"></script>
+  <script src="js/board2d.js?v=4"></script>
+  <script src="js/board3d.js?v=4"></script>
+  <script src="js/macpopup.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>
