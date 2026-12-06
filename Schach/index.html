@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schach – 2D & 3D</title>
+  <script>
+    window.__errors = [];
+    window.addEventListener('error', function (e) { window.__errors.push(String(e.message)); });
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1><span class="knight">♞</span> Schach</h1>
+    <div class="tabs">
+      <button id="tab2d" class="tab" type="button">2D</button>
+      <button id="tab3d" class="tab active" type="button">3D</button>
+    </div>
+    <div class="actions">
+      <button id="btnNew" type="button" title="Partei beginnt von vorn">Neues Spiel</button>
+      <button id="btnUndo" type="button" title="Letzten Zug zurücknehmen (U)">Rückgängig</button>
+      <button id="btnFlip" type="button" title="Brett drehen (F)">Brett drehen</button>
+    </div>
+  </header>
+  <main>
+    <div id="boardArea">
+      <div id="view2d" class="view hidden"></div>
+      <div id="view3d" class="view"></div>
+      <div id="banner" class="hidden">
+        <div id="bannerText"></div>
+        <button id="btnBannerNew" type="button">Neues Spiel</button>
+      </div>
+    </div>
+    <aside id="sidebar">
+      <div id="status"><span id="turnDot" class="dot w"></span><span id="statusText">Weiß ist am Zug</span></div>
+      <div id="captures">
+        <div class="capRow"><span class="capLabel">Weiß schlug:</span><span id="capturesW" class="capPieces"></span><span id="advW" class="adv"></span></div>
+        <div class="capRow"><span class="capLabel">Schwarz schlug:</span><span id="capturesB" class="capPieces"></span><span id="advB" class="adv"></span></div>
+      </div>
+      <div id="movelistWrap">
+        <h2>Züge</h2>
+        <div id="movelist"></div>
+      </div>
+      <div id="fenLine" title="Stellung als FEN"></div>
+      <div class="help">
+        Figur anklicken, dann Zielfeld – in 2D und 3D.<br>
+        3D: ziehen = Kamera drehen · Mausrad/Pinch = zoomen<br>
+        Tasten: <b>F</b> Brett drehen · <b>U</b> Rückgängig · <b>Esc</b> Abwählen
+      </div>
+    </aside>
+  </main>
+  <div id="promoModal" class="hidden">
+    <div class="promoBox">
+      <p>Umwandlung – wähle eine Figur:</p>
+      <div id="promoChoices"></div>
+      <button id="btnPromoCancel" type="button">Abbrechen</button>
+    </div>
+  </div>
+  <script src="libs/three.min.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/board2d.js"></script>
+  <script src="js/board3d.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
