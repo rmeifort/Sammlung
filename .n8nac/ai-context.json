@@ -3,6 +3,6 @@
   "signature": "e5a76b5cbe12b70c8270a03f4d3b41aff2818336efe8cb04f76c2183509d8a81",
   "n8nacVersion": "2.7.0",
   "n8nVersion": "3.4.4",
-  "generatedAt": "2026-12-07T14:11:26.552Z",
-  "reason": "snapshot:workspace-overrides-changed"
+  "generatedAt": "2026-12-07T14:22:58.062Z",
+  "reason": "snapshot:startup"
 }
