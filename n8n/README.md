@@ -44,6 +44,22 @@ docker compose exec n8n n8n export:workflow --all --separate --output=/workflows
 docker compose exec n8n n8n import:workflow --separate --input=/workflows/
 ```
 
+## Automatische Sicherung nach GitHub
+
+`sync-workflows.sh` exportiert alle nicht archivierten Workflows nach `workflows/`
+(eine Datei pro Workflow, benannt nach dem Workflow-Namen) und committet + pusht
+Änderungen automatisch. Ein launchd-Job startet das Skript alle 10 Minuten
+(und beim Anmelden). Läuft n8n gerade nicht, passiert nichts.
+
+- Job: `~/Library/LaunchAgents/com.sammlung.n8n-workflow-sync.plist`
+- Log: `~/Library/Logs/n8n-workflow-sync.log`
+- Sofort ausführen: `./sync-workflows.sh`
+- Job stoppen: `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.sammlung.n8n-workflow-sync.plist`
+
+Das Repo ist **öffentlich**. Das Skript bricht ab, wenn ein Workflow nach einem
+eingetragenen API-Key/Passwort aussieht – Zugangsdaten gehören in n8n-Credentials
+(die werden nicht exportiert).
+
 ## Datensicherung
 
 Die Daten liegen in den Docker-Volumes `n8n_postgres_data` und `n8n_n8n_data`.
