@@ -1,0 +1,346 @@
+{
+  "updatedAt": "2026-12-07T11:14:36.501Z",
+  "createdAt": "2026-12-06T18:19:37.228Z",
+  "id": "ytUPwYmAgdA4a8NJ",
+  "name": "Wetter-Vorschau 5 Tage",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "8d0ab3c0-51b4-4dab-8941-f6ce64593cd6",
+      "name": "Ort eingeben",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "formTitle": "Wetter für die nächsten 5 Tage",
+        "formDescription": "Ort eingeben und absenden – die Vorhersage wird direkt als übersichtliche Seite angezeigt.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Ort",
+              "fieldName": "ort",
+              "placeholder": "z. B. Hamburg",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "buttonLabel": "Wetter anzeigen",
+          "path": "wetter-5-tage"
+        }
+      },
+      "webhookId": "d5aebea1-7701-45e2-ae3c-2d7d34fa55d5"
+    },
+    {
+      "id": "befc7b88-66b6-46a0-8a55-5a820c1d17b4",
+      "name": "Ort suchen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        272,
+        128
+      ],
+      "parameters": {
+        "url": "https://geocoding-api.open-meteo.com/v1/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "name",
+              "value": "={{ $json.ort }}"
+            },
+            {
+              "name": "count",
+              "value": "1"
+            },
+            {
+              "name": "language",
+              "value": "de"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "afbcfae2-1b74-4ec7-afa3-f356118e2352",
+      "name": "Ort übernehmen",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        432,
+        128
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "name",
+              "name": "name",
+              "value": "={{ $json.results[0].name }}",
+              "type": "string"
+            },
+            {
+              "id": "land",
+              "name": "land",
+              "value": "={{ $json.results[0].country || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "latitude",
+              "name": "latitude",
+              "value": "={{ $json.results[0].latitude }}",
+              "type": "number"
+            },
+            {
+              "id": "longitude",
+              "name": "longitude",
+              "value": "={{ $json.results[0].longitude }}",
+              "type": "number"
+            },
+            {
+              "id": "einwohner",
+              "name": "einwohner",
+              "value": "={{ $json.results[0].population || 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "hoehe",
+              "name": "hoehe",
+              "value": "={{ $json.results[0].elevation || 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "bundesland",
+              "name": "bundesland",
+              "value": "={{ $json.results[0].admin1 || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "landkreis",
+              "name": "landkreis",
+              "value": "={{ $json.results[0].admin3 || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9f2c1a7e-3b6d-4e8a-9c1f-5d7e2a4b6c8d",
+      "name": "Ortsbild laden",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        576,
+        128
+      ],
+      "parameters": {
+        "url": "={{ 'https://de.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&pithumbsize=100&titles=' + encodeURIComponent($('Ort übernehmen').item.json.name) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "bcd7f328-9082-4001-ba61-36956c255a46",
+      "name": "Wetter laden",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        128
+      ],
+      "parameters": {
+        "url": "={{ 'https://api.open-meteo.com/v1/forecast?latitude=' + $('Ort übernehmen').item.json.latitude + '&longitude=' + $('Ort übernehmen').item.json.longitude + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max&forecast_days=5&timezone=auto' }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "7d598d78-7561-4079-a729-984865a04f29",
+      "name": "Tabelle bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        128
+      ],
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst ort = $('Ort übernehmen').item.json;\nconst daily = input.daily || { time: [] };\n\nconst wochentage = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];\nconst texte = {\n  0: 'Klarer Himmel',\n  1: 'Überwiegend klar',\n  2: 'Teilweise bewölkt',\n  3: 'Bedeckt',\n  45: 'Nebel',\n  48: 'Reifnebel',\n  51: 'Leichter Nieselregen',\n  53: 'Nieselregen',\n  55: 'Starker Nieselregen',\n  56: 'Gefrierender Nieselregen',\n  57: 'Starker gefrierender Nieselregen',\n  61: 'Leichter Regen',\n  63: 'Regen',\n  65: 'Starker Regen',\n  66: 'Gefrierender Regen',\n  67: 'Starker gefrierender Regen',\n  71: 'Leichter Schneefall',\n  73: 'Schneefall',\n  75: 'Starker Schneefall',\n  77: 'Schneegriesel',\n  80: 'Leichte Schauer',\n  81: 'Schauer',\n  82: 'Heftige Schauer',\n  85: 'Schneeschauer',\n  86: 'Starke Schneeschauer',\n  95: 'Gewitter',\n  96: 'Gewitter mit Hagel',\n  99: 'Gewitter mit starkem Hagel'\n};\n\nconst zeilen = [];\nfor (let i = 0; i < daily.time.length; i++) {\n  const tag = new Date(daily.time[i] + 'T00:00:00');\n  const code = daily.weather_code[i];\n  const regenMm = daily.precipitation_sum && daily.precipitation_sum[i] !== null ? daily.precipitation_sum[i] : 0;\n  const regenProb = daily.precipitation_probability_max && daily.precipitation_probability_max[i] !== null ? daily.precipitation_probability_max[i] : Math.round(regenMm);\n  zeilen.push({\n    label: i === 0 ? 'Heute' : wochentage[tag.getDay()],\n    datum: ('0' + tag.getDate()).slice(-2) + '.' + ('0' + (tag.getMonth() + 1)).slice(-2) + '.' + tag.getFullYear(),\n    min: Math.round(daily.temperature_2m_min[i]),\n    max: Math.round(daily.temperature_2m_max[i]),\n    zustand: texte[code] || 'Keine Angabe',\n    regen: regenProb,\n    regenMm: Math.round(regenMm * 10) / 10,\n    wind: Math.round(daily.wind_speed_10m_max ? daily.wind_speed_10m_max[i] : 0)\n  });\n}\n\nconst regenFarbe = function (wert) {\n  if (wert >= 60) return '#1d4ed8';\n  if (wert >= 30) return '#0369a1';\n  return '#64748b';\n};\n\nlet zeilenHtml = '';\nfor (let i = 0; i < zeilen.length; i++) {\n  const z = zeilen[i];\n  zeilenHtml += '<tr class=\"' + (i === 0 ? 'heute' : '') + '\">';\n  zeilenHtml += '<td class=\"tag\">' + z.label + '</td>';\n  zeilenHtml += '<td>' + z.datum + '</td>';\n  zeilenHtml += '<td class=\"temp\">' + z.min + ' &deg;C <span class=\"pfeil\">/</span> ' + z.max + ' &deg;C</td>';\n  zeilenHtml += '<td>' + z.zustand + '</td>';\n  zeilenHtml += '<td style=\"color:' + regenFarbe(z.regen) + '\">' + z.regen + ' % <span class=\"mm\">(' + String(z.regenMm).replace('.', ',') + ' mm)</span></td>';\n  zeilenHtml += '<td>' + z.wind + ' km/h</td>';\n  zeilenHtml += '</tr>';\n}\n\nconst erster = zeilen[0];\nconst zusammenfassung = erster\n  ? 'Heute ' + erster.min + ' bis ' + erster.max + ' &deg;C, ' + erster.zustand + '. Regenrisiko ' + erster.regen + ' %.'\n  : 'Für diesen Ort sind keine Tageswerte verfügbar.';\n\nconst bildAntwort = $('Ortsbild laden').item.json;\nconst seiten = (bildAntwort.query && bildAntwort.query.pages) || {};\nconst seite = Object.values(seiten)[0] || {};\nconst wappenUrl = seite.original && seite.original.source\n  ? seite.original.source\n  : (seite.thumbnail && seite.thumbnail.source ? seite.thumbnail.source : '');\nconst wappenHtml = wappenUrl\n  ? '<img class=\"wappen\" src=\"' + wappenUrl + '\" alt=\"Wappen von ' + ort.name + '\">'\n  : '';\n\nconst daten = [];\nif (ort.einwohner) daten.push('Einwohner: ' + Number(ort.einwohner).toLocaleString('de-DE'));\nif (ort.bundesland) daten.push(ort.bundesland);\nif (ort.landkreis) daten.push(ort.landkreis);\nif (ort.hoehe) daten.push('Höhe: ' + ort.hoehe + ' m ü. NN');\nlet datenZeilen = '';\nfor (let i = 0; i < daten.length; i++) {\n  datenZeilen += '<div class=\"daten-zeile\">' + daten[i] + '</div>';\n}\n\nlet mapsLinkHtml = '';\nif (ort.latitude) {\n  mapsLinkHtml = '<a class=\"maps-link\" href=\"https://www.google.com/maps/search/?api=1&query=' + ort.latitude + ',' + ort.longitude + '\" target=\"_blank\" rel=\"noopener\">Auf Google Maps öffnen</a>';\n}\nconst datenHtml = datenZeilen || mapsLinkHtml\n  ? '<div class=\"daten\">' + datenZeilen + mapsLinkHtml + '</div>'\n  : '';\n\nconst kopfHtml = (wappenHtml || datenHtml)\n  ? '<div class=\"ort-kopf\">' + wappenHtml + datenHtml + '</div>'\n  : '';\n\nreturn [{\n  json: {\n    ort: ort.name,\n    land: ort.land,\n    zusammenfassung: zusammenfassung,\n    zeilenHtml: zeilenHtml,\n    tagesAnzahl: zeilen.length,\n    kopfHtml: kopfHtml\n  }\n}];"
+      }
+    },
+    {
+      "id": "01e36029-f770-4ef6-836f-c9f0cbbac069",
+      "name": "Wetterseite anzeigen",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1024,
+        128
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "=<div class=\"wetter-card\">\n  <style>\n    .wetter-card { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 760px; margin: 0 auto; padding: 8px; color: #0f172a; }\n    .wetter-card h1 { font-size: 26px; margin: 0 0 4px 0; }\n    .wetter-card .unterschrift { color: #64748b; font-size: 14px; margin: 0 0 18px 0; }\n    .wetter-card .fazit { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px 16px; font-size: 15px; margin-bottom: 20px; }\n    .wetter-card .ort-kopf { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; flex-wrap: wrap; }\n    .wetter-card .wappen { height: 50px; width: auto; flex-shrink: 0; }\n    .wetter-card .daten { font-size: 14px; }\n    .wetter-card .daten-zeile { margin: 2px 0; }\n    .wetter-card .maps-link { color: #1d4ed8; font-size: 13px; display: inline-block; margin-top: 4px; }\n    .wetter-card table { width: 100%; border-collapse: collapse; font-size: 15px; }\n    .wetter-card th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; border-bottom: 2px solid #e2e8f0; padding: 8px 10px; }\n    .wetter-card td { padding: 11px 10px; border-bottom: 1px solid #eef2f7; }\n    .wetter-card tr.heute td { background: #f8fafc; font-weight: 600; }\n    .wetter-card td.tag { width: 110px; }\n    .wetter-card td.temp { white-space: nowrap; font-variant-numeric: tabular-nums; }\n    .wetter-card .pfeil { color: #cbd5e1; padding: 0 2px; }\n    .wetter-card .mm { color: #94a3b8; font-weight: 400; font-size: 13px; }\n    .wetter-card .hinweis { margin-top: 16px; font-size: 12px; color: #94a3b8; }\n  </style>\n  <h1>Wetter 5-Tage-Vorschau</h1>\n  <p class=\"unterschrift\">{{ $json.ort }}{{ $json.land ? ', ' + $json.land : '' }} &middot; {{ $json.tagesAnzahl }} Tage</p>\n  {{ $json.kopfHtml }}\n  <div class=\"fazit\">{{ $json.zusammenfassung }}</div>\n  <table>\n    <thead>\n      <tr>\n        <th>Tag</th>\n        <th>Datum</th>\n        <th>Temperatur</th>\n        <th>Wetter</th>\n        <th>Regenrisiko</th>\n        <th>Wind</th>\n      </tr>\n    </thead>\n    <tbody>\n      {{ $json.zeilenHtml }}\n    </tbody>\n  </table>\n  <p class=\"hinweis\">Daten und Vorhersage: Open-Meteo</p>\n</div>"
+      },
+      "webhookId": "1538ac73-725d-4f10-a86e-791090c3a44a"
+    }
+  ],
+  "connections": {
+    "Ort eingeben": {
+      "main": [
+        [
+          {
+            "node": "Ort suchen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ort suchen": {
+      "main": [
+        [
+          {
+            "node": "Ort übernehmen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ort übernehmen": {
+      "main": [
+        [
+          {
+            "node": "Ortsbild laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ortsbild laden": {
+      "main": [
+        [
+          {
+            "node": "Wetter laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wetter laden": {
+      "main": [
+        [
+          {
+            "node": "Tabelle bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tabelle bauen": {
+      "main": [
+        [
+          {
+            "node": "Wetterseite anzeigen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [
+    {
+      "id": "65dd2760-1d07-4c28-a0ec-862955dd2ab1",
+      "name": "Wetterdaten besorgen",
+      "nodeIds": [
+        "befc7b88-66b6-46a0-8a55-5a820c1d17b4",
+        "afbcfae2-1b74-4ec7-afa3-f356118e2352",
+        "9f2c1a7e-3b6d-4e8a-9c1f-5d7e2a4b6c8d",
+        "bcd7f328-9082-4001-ba61-36956c255a46"
+      ],
+      "description": "Übersetzt den eingegebenen Ort in Koordinaten, sucht ein Ortsfoto und holt die Tageswerte für die kommenden fünf Tage."
+    },
+    {
+      "id": "d942c7a0-5260-4656-a3e3-358380ed9c73",
+      "name": "Ansicht erstellen",
+      "nodeIds": [
+        "7d598d78-7561-4079-a729-984865a04f29",
+        "01e36029-f770-4ef6-836f-c9f0cbbac069"
+      ],
+      "description": "Baut aus den Rohwerten eine lesbare Tagesübersicht und zeigt dem Nutzer die fertige Wetterseite."
+    }
+  ],
+  "pinData": {},
+  "versionId": "741ad4d7-928b-4ce6-aefa-cd155963dc88",
+  "activeVersionId": "741ad4d7-928b-4ce6-aefa-cd155963dc88",
+  "versionCounter": 21,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-06T18:19:37.228Z",
+      "createdAt": "2026-12-06T18:19:37.228Z",
+      "role": "workflow:owner",
+      "workflowId": "ytUPwYmAgdA4a8NJ",
+      "projectId": "qdA9AMzQpuU5fyC5",
+      "project": {
+        "updatedAt": "2026-12-06T17:47:32.456Z",
+        "createdAt": "2026-12-06T17:39:12.741Z",
+        "id": "qdA9AMzQpuU5fyC5",
+        "name": "Ralf Meifort <ralf@meifort.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "e26bf81d-9889-498e-a35a-c7e97285cb62"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version 741ad4d7",
+    "description": ""
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "updatedAt": "2026-12-07T13:40:28.287Z",
+  "createdAt": "2026-12-07T13:39:36.155Z",
+  "id": "ZtHRfonWXZtsdGYs",
+  "name": "Websuche DuckDuckGo",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "9b669dc8-7965-4cdc-b108-619af5c337ea",
+      "name": "Suchanfrage empfangen",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "query",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ce383130-3f2c-4859-97d4-7e70e21dd1a1",
+      "name": "DuckDuckGo durchsuchen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://html.duckduckgo.com/html/",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.query }}"
+            },
+            {
+              "name": "kl",
+              "value": "de-de"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "id": "364b7f83-841b-4756-b9b7-d6d2a197df11",
+      "name": "Ergebnisse extrahieren",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst roh = String(item.data ?? item.body ?? '');\n\nconst clean = (s) => String(s || '')\n  .replace(/<[^>]*>/g, '')\n  .replace(/&amp;/g, '&').replace(/&quot;/g, '\"').replace(/&#x27;/g, \"'\")\n  .replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/\\s+/g, ' ').trim();\n\nconst decode = (u) => {\n  const m = String(u).match(/uddg=([^&]+)/);\n  try { return m ? decodeURIComponent(m[1]) : String(u); } catch (e) { return String(u); }\n};\n\nconst treffer = [];\nconst bloecke = roh.split(/<div class=\"result results_links/).slice(1);\nfor (const b of bloecke) {\n  if (b.indexOf('result--ad') !== -1) continue;\n  const titelMatch = b.match(/class=\"result__a\"[^>]*>([\\s\\S]*?)<\\/a>/);\n  const linkMatch = b.match(/href=\"([^\"]+)\"/);\n  const snipMatch = b.match(/class=\"result__snippet\"[^>]*>([\\s\\S]*?)<\\/a>/);\n  if (!linkMatch || !titelMatch) continue;\n  treffer.push({\n    titel: clean(titelMatch[1]),\n    link: decode(linkMatch[1]),\n    beschreibung: clean(snipMatch ? snipMatch[1] : '')\n  });\n  if (treffer.length >= 10) break;\n}\n\nif (!treffer.length) {\n  return [{ json: { ergebnisse: 'Keine Suchergebnisse gefunden. Moeglicherweise hat DuckDuckGo die Anfrage blockiert - in einem Moment erneut versuchen.' } }];\n}\n\nreturn [{ json: { ergebnisse: JSON.stringify(treffer, null, 1) } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Suchanfrage empfangen": {
+      "main": [
+        [
+          {
+            "node": "DuckDuckGo durchsuchen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DuckDuckGo durchsuchen": {
+      "main": [
+        [
+          {
+            "node": "Ergebnisse extrahieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "0057cf23-b551-4b3b-ba05-15de79601f1d",
+  "activeVersionId": "0057cf23-b551-4b3b-ba05-15de79601f1d",
+  "versionCounter": 3,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-07T13:39:36.155Z",
+      "createdAt": "2026-12-07T13:39:36.155Z",
+      "role": "workflow:owner",
+      "workflowId": "ZtHRfonWXZtsdGYs",
+      "projectId": "qdA9AMzQpuU5fyC5",
+      "project": {
+        "updatedAt": "2026-12-06T17:47:32.456Z",
+        "createdAt": "2026-12-06T17:39:12.741Z",
+        "id": "qdA9AMzQpuU5fyC5",
+        "name": "Ralf Meifort <ralf@meifort.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "e26bf81d-9889-498e-a35a-c7e97285cb62"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

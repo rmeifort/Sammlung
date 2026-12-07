@@ -1,0 +1,319 @@
+{
+  "updatedAt": "2026-12-07T13:59:39.201Z",
+  "createdAt": "2026-12-07T12:24:02.416Z",
+  "id": "Q5Xwd3nfYP5oHap1",
+  "name": "Auto-Angebote Top 5",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "c822f507-129a-46b9-a932-b47b2a2861e0",
+      "name": "Auto auswählen",
+      "webhookId": "c7feac5e-fbff-49ad-9a21-64fee9efb729",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "formTitle": "Die 5 besten Auto-Angebote",
+        "formDescription": "Wähle Automarke und Modell – unser KI-Autohändler sucht dir die 5 besten aktuellen Angebote heraus.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Automarke",
+              "fieldType": "dropdown",
+              "fieldName": "marke",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Audi"
+                  },
+                  {
+                    "option": "BMW"
+                  },
+                  {
+                    "option": "BYD"
+                  },
+                  {
+                    "option": "Citroën"
+                  },
+                  {
+                    "option": "Cupra"
+                  },
+                  {
+                    "option": "Dacia"
+                  },
+                  {
+                    "option": "Fiat"
+                  },
+                  {
+                    "option": "Ford"
+                  },
+                  {
+                    "option": "Honda"
+                  },
+                  {
+                    "option": "Hyundai"
+                  },
+                  {
+                    "option": "Kia"
+                  },
+                  {
+                    "option": "Mazda"
+                  },
+                  {
+                    "option": "Mercedes-Benz"
+                  },
+                  {
+                    "option": "Mini"
+                  },
+                  {
+                    "option": "Nissan"
+                  },
+                  {
+                    "option": "Opel"
+                  },
+                  {
+                    "option": "Peugeot"
+                  },
+                  {
+                    "option": "Porsche"
+                  },
+                  {
+                    "option": "Renault"
+                  },
+                  {
+                    "option": "Seat"
+                  },
+                  {
+                    "option": "Skoda"
+                  },
+                  {
+                    "option": "Tesla"
+                  },
+                  {
+                    "option": "Toyota"
+                  },
+                  {
+                    "option": "Volkswagen"
+                  },
+                  {
+                    "option": "Volvo"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Modell",
+              "fieldName": "modell",
+              "placeholder": "z. B. Golf, 3er, Model 3",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "buttonLabel": "Angebote suchen",
+          "path": "auto-angebote"
+        }
+      }
+    },
+    {
+      "id": "503874f1-19a3-4c68-874a-90ebaace2967",
+      "name": "Autohändler",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        256,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Suche die 5 besten aktuellen Angebote für folgendes Fahrzeug in Deutschland:\nMarke: {{ $json.marke }}\nModell: {{ $json.modell }}",
+        "options": {
+          "systemMessage": "Du bist ein erfahrener, ehrlicher Autohändler in Deutschland mit über 20 Jahren Erfahrung im Neu- und Gebrauchtwagenhandel. Du erkennst faire Preise, gute Ausstattung, gepflegte Fahrzeuge und unseriöse Inserate.\n\nAufgabe: Nutze das Websuche-Tool, um aktuelle, echte Angebote für die genannte Marke und das Modell zu finden (z. B. auf mobile.de, autoscout24.de, kleinanzeigen.de oder Händlerseiten). Recherchiere mit mehreren Suchanfragen, bis du mindestens 5 passende Angebote hast. Wähle die 5 Angebote mit dem besten Preis-Leistungs-Verhältnis aus und bewerte sie aus Händlersicht.\n\nRegeln:\n- Erfinde niemals Angebote, Preise oder Links. Verwende nur, was das Websuche-Tool tatsächlich geliefert hat. Fehlt eine Angabe, schreibe \"k. A.\".\n- Findest du weniger als 5 passende Angebote, gib nur die gefundenen zurück.\n- Antworte ausschließlich mit gültigem JSON, ohne Markdown und ohne Erklärtext, in genau diesem Format:\n{\"zusammenfassung\":\"2-3 Sätze Händler-Einschätzung zum Modell und Marktpreis\",\"angebote\":[{\"titel\":\"\",\"preis\":\"\",\"baujahr\":\"\",\"kilometer\":\"\",\"kraftstoff\":\"\",\"standort\":\"\",\"link\":\"\",\"bewertung\":\"kurze Händler-Einschätzung, warum das ein gutes Angebot ist\",\"worauf_achten\":\"worauf man bei der Besichtigung achten sollte\"}]}"
+        }
+      }
+    },
+    {
+      "id": "757cf8a2-a03d-4932-b739-26a691724869",
+      "name": "OpenAI Modell",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        256,
+        224
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "Qwen4-35B-A3B-UD-Q4_K_XL",
+          "mode": "list"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "yQo8vzuBd2AsAbLa",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "ee7a6bdd-9cdf-41a2-a3d4-06dfc3a2f055",
+      "name": "Websuche",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        224
+      ],
+      "parameters": {
+        "description": "Durchsucht das Web (DuckDuckGo, Deutschland) nach aktuellen Auto-Angeboten. Übergib eine konkrete Suchanfrage als Parameter \"query\", z. B. \"BMW X3 gebraucht kaufen mobile.de\".",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ZtHRfonWXZtsdGYs",
+          "cachedResultName": "Websuche DuckDuckGo"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Suchanfrage_z_B_BMW_X3_gebraucht_kaufen_mobile_de') }}"
+          }
+        }
+      }
+    },
+    {
+      "id": "58a171af-56d6-4d95-8119-25b6a882ecbc",
+      "name": "Ergebnisseite bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const esc = (v) => String(v ?? 'k. A.')\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n\nconst eingabe = $('Auto auswählen').first().json;\nconst fahrzeug = esc(eingabe.marke) + ' ' + esc(eingabe.modell);\n\nlet roh = $input.first().json.output ?? '';\nif (typeof roh !== 'string') roh = JSON.stringify(roh);\nroh = roh.replace(/^\\s*```(?:json)?/i, '').replace(/```\\s*$/, '').trim();\nconst start = roh.indexOf('{');\nconst ende = roh.lastIndexOf('}');\n\nlet daten = null;\ntry {\n  daten = JSON.parse(roh.slice(start, ende + 1));\n} catch (e) {\n  daten = null;\n}\n\nconst angebote = (daten && Array.isArray(daten.angebote)) ? daten.angebote.slice(0, 5) : [];\n\nlet karten = '';\nangebote.forEach((a, i) => {\n  const link = (typeof a.link === 'string' && /^https?:\\/\\//.test(a.link))\n    ? '<a class=\"link\" href=\"' + esc(a.link) + '\" target=\"_blank\" rel=\"noopener\">Zum Angebot &rarr;</a>'\n    : '';\n  karten += '<div class=\"karte\">'\n    + '<div class=\"rang\">' + (i + 1) + '</div>'\n    + '<div class=\"inhalt\">'\n    + '<h2>' + esc(a.titel) + '</h2>'\n    + '<div class=\"preis\">' + esc(a.preis) + '</div>'\n    + '<div class=\"fakten\">'\n    + '<span>📅 ' + esc(a.baujahr) + '</span>'\n    + '<span>🛣️ ' + esc(a.kilometer) + '</span>'\n    + '<span>⛽ ' + esc(a.kraftstoff) + '</span>'\n    + '<span>📍 ' + esc(a.standort) + '</span>'\n    + '</div>'\n    + '<p class=\"bewertung\"><strong>Händler-Tipp:</strong> ' + esc(a.bewertung) + '</p>'\n    + '<p class=\"achten\"><strong>Worauf achten:</strong> ' + esc(a.worauf_achten) + '</p>'\n    + link\n    + '</div></div>';\n});\n\nif (!angebote.length) {\n  karten = '<div class=\"hinweis-box\">Leider konnten keine passenden Angebote gefunden werden. Bitte versuche es mit einer anderen Modellbezeichnung erneut.</div>';\n}\n\nconst zusammenfassung = daten && daten.zusammenfassung\n  ? '<div class=\"zusammenfassung\">' + esc(daten.zusammenfassung) + '</div>'\n  : '';\n\nreturn [{ json: { fahrzeug, anzahl: angebote.length, zusammenfassung, karten } }];"
+      }
+    },
+    {
+      "id": "59a5c3ff-a909-404f-84c0-6271acb39198",
+      "name": "Angebote anzeigen",
+      "webhookId": "4d38b4a8-e5c1-463b-b4c6-46e56131fc39",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        816,
+        0
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "=<div class=\"auto-seite\">\n  <style>\n    .auto-seite { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 8px; color: #0f172a; text-align: left; }\n    .auto-seite h1 { font-size: 26px; margin: 0 0 4px 0; }\n    .auto-seite .unterschrift { color: #64748b; font-size: 14px; margin: 0 0 16px 0; }\n    .auto-seite .zusammenfassung { background: #eff6ff; border-left: 4px solid #2563eb; border-radius: 8px; padding: 12px 16px; margin-bottom: 18px; font-size: 15px; line-height: 1.5; }\n    .auto-seite .hinweis-box { background: #fefce8; border: 1px solid #fde047; border-radius: 10px; padding: 14px 16px; font-size: 15px; }\n    .auto-seite .karte { display: flex; gap: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(15,23,42,0.06); }\n    .auto-seite .rang { font-size: 24px; font-weight: 700; color: #fff; background: #2563eb; border-radius: 50%; width: 40px; height: 40px; min-width: 40px; display: flex; align-items: center; justify-content: center; }\n    .auto-seite .inhalt { flex: 1; }\n    .auto-seite h2 { font-size: 18px; margin: 0 0 4px 0; }\n    .auto-seite .preis { font-size: 20px; font-weight: 700; color: #16a34a; margin-bottom: 8px; }\n    .auto-seite .fakten span { display: inline-block; background: #f1f5f9; border-radius: 999px; padding: 3px 10px; font-size: 12px; margin: 0 6px 6px 0; }\n    .auto-seite .bewertung, .auto-seite .achten { font-size: 14px; color: #334155; margin: 6px 0; line-height: 1.45; }\n    .auto-seite .link { display: inline-block; margin-top: 6px; background: #2563eb; color: #fff; padding: 6px 14px; border-radius: 8px; font-size: 14px; text-decoration: none; }\n    .auto-seite .hinweis { margin-top: 16px; font-size: 12px; color: #94a3b8; }\n  </style>\n  <h1>Top-Angebote: {{ $json.fahrzeug }}</h1>\n  <p class=\"unterschrift\">{{ $json.anzahl }} Angebote, ausgewählt von deinem KI-Autohändler</p>\n  {{ $json.zusammenfassung }}\n  {{ $json.karten }}\n  <p class=\"hinweis\">Angaben ohne Gewähr – Preise und Verfügbarkeit bitte direkt beim Anbieter prüfen.</p>\n</div>"
+      }
+    }
+  ],
+  "connections": {
+    "Auto auswählen": {
+      "main": [
+        [
+          {
+            "node": "Autohändler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Autohändler": {
+      "main": [
+        [
+          {
+            "node": "Ergebnisseite bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ergebnisseite bauen": {
+      "main": [
+        [
+          {
+            "node": "Angebote anzeigen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Modell": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Autohändler",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Websuche": {
+      "ai_tool": [
+        [
+          {
+            "node": "Autohändler",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "cc3cfc49-ed97-441a-a688-0d1a5e5a548e",
+  "activeVersionId": "cc3cfc49-ed97-441a-a688-0d1a5e5a548e",
+  "versionCounter": 8,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-07T12:24:02.416Z",
+      "createdAt": "2026-12-07T12:24:02.416Z",
+      "role": "workflow:owner",
+      "workflowId": "Q5Xwd3nfYP5oHap1",
+      "projectId": "qdA9AMzQpuU5fyC5",
+      "project": {
+        "updatedAt": "2026-12-06T17:47:32.456Z",
+        "createdAt": "2026-12-06T17:39:12.741Z",
+        "id": "qdA9AMzQpuU5fyC5",
+        "name": "Ralf Meifort <ralf@meifort.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "e26bf81d-9889-498e-a35a-c7e97285cb62"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}
