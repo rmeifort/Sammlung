@@ -1,0 +1,29 @@
+{
+  "workflows": {
+    "ytUPwYmAgdA4a8NJ": {
+      "lastSyncedHash": "6132f74d8595845c0d9fd659765fc35e2126e91ff16d106cc017bcebda381665",
+      "lastSyncedAt": "2026-12-07T11:14:36.501Z",
+      "filename": "Wetter-Vorschau 5 Tage.workflow.ts"
+    },
+    "I3K2BcEY8YiCXwq5": {
+      "lastSyncedHash": "ff151c93563f875b976c972980f1a83ebfacd379ac55fe17e693c55b097d6892",
+      "lastSyncedAt": "2026-12-07T12:47:32.605Z",
+      "filename": "Rezepte Top 10 nach Zutaten.workflow.ts"
+    },
+    "M9BXHyb2NBjOYrmF": {
+      "lastSyncedHash": "07bff23459621a0b533a4164adc31121fffb2e6f6d9d55a64c2cdf1dd4ea6e5f",
+      "lastSyncedAt": "2026-12-07T11:40:29.660Z",
+      "filename": "Rezepte Top 10 nach Zutaten_M9BXHyb2.workflow.ts"
+    },
+    "Q5Xwd3nfYP5oHap1": {
+      "lastSyncedHash": "e9f1f76d55fbbcbd130389926d881b223a491ec94a5d2da84bec7c0e44afc30d",
+      "lastSyncedAt": "2026-12-07T13:59:39.201Z",
+      "filename": "Auto-Angebote Top 5.workflow.ts"
+    },
+    "ZtHRfonWXZtsdGYs": {
+      "lastSyncedHash": "a8d146dbc64986ac9809f118cb3c8455caf684e46e8e8dcf92610d0554c7b098",
+      "lastSyncedAt": "2026-12-07T13:40:28.287Z",
+      "filename": "Websuche DuckDuckGo.workflow.ts"
+    }
+  }
+}

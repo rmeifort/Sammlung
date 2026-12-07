@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "signature": "10a59f61e6ad90e2adc3ad3b41b2b407c91c2646aa86f3745592aa88cead2446",
+  "signature": "93ecd43566258a5d9bfe4eb6ecbb6d90cdd7c3660ac28fe76da19abd21d1f21c",
   "n8nacVersion": "2.7.0",
-  "n8nVersion": "Unknown",
-  "generatedAt": "2026-12-07T10:56:26.297Z",
-  "reason": "snapshot:webview-save-environment"
+  "n8nVersion": "3.4.4",
+  "generatedAt": "2026-12-07T11:27:14.985Z",
+  "reason": "snapshot:webview-refresh"
 }
