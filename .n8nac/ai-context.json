@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "signature": "93ecd43566258a5d9bfe4eb6ecbb6d90cdd7c3660ac28fe76da19abd21d1f21c",
+  "signature": "e5a76b5cbe12b70c8270a03f4d3b41aff2818336efe8cb04f76c2183509d8a81",
   "n8nacVersion": "2.7.0",
   "n8nVersion": "3.4.4",
-  "generatedAt": "2026-12-07T11:27:14.985Z",
-  "reason": "snapshot:webview-refresh"
+  "generatedAt": "2026-12-07T14:11:26.552Z",
+  "reason": "snapshot:workspace-overrides-changed"
 }
