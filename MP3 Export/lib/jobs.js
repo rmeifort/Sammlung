@@ -850,15 +850,29 @@ async function runJob(job) {
   const failed = job.items.filter((i) => i.status === 'error').map((i) => ({ id: i.id, title: i.title, artist: i.artist, error: i.error }));
   await saveManifest(failed);
   updateProgress(job);
+  job.phase = job.cancelRequested ? 'cancelled' : 'finished';
+  job.message = job.cancelRequested ? 'Abgebrochen.' : finishMessage(job);
+  job.finishedAt = new Date().toISOString();
+}
+
+function finishMessage(job) {
   const added = job.items.filter((i) => i.status === 'done').length;
   const reused = job.items.filter((i) => i.status === 'done' && i.reusedFrom).length;
+  const failed = job.items.filter((i) => i.status === 'error').length;
   const uncertain = job.items.filter((i) => i.uncertain).length;
-  job.phase = job.cancelRequested ? 'cancelled' : 'finished';
-  job.message = job.cancelRequested
-    ? 'Abgebrochen.'
-    : `Fertig: ${added} neu${reused ? ` (davon ${reused} aus anderen Playlists übernommen)` : ''}, ${job.kept} unverändert, ${job.removed.length} entfernt, ${failed.length} fehlgeschlagen` +
-      (uncertain ? `, ${uncertain} unsichere Treffer zum Prüfen` : '') + '.';
-  job.finishedAt = new Date().toISOString();
+  return `Fertig: ${added} neu${reused ? ` (davon ${reused} aus anderen Playlists übernommen)` : ''}, ${job.kept} unverändert, ${job.removed.length} entfernt, ${failed} fehlgeschlagen` +
+    (uncertain ? `, ${uncertain} unsichere Treffer zum Prüfen` : '') + '.';
+}
+
+/** Ein geprüfter/ausgetauschter Titel gilt auch in den Export-Berichten nicht mehr als unsicher. */
+function clearUncertainInJobs(playlistId, trackId) {
+  for (const job of jobs.values()) {
+    if (job.playlistId !== playlistId) continue;
+    const item = job.items?.find((i) => i.id === trackId);
+    if (!item?.uncertain) continue;
+    item.uncertain = false;
+    if (job.phase === 'finished') job.message = finishMessage(job);
+  }
 }
 
 // ---------- Einzelne Titel: YouTube-Treffer prüfen / ersetzen ------------------------
@@ -927,6 +941,7 @@ export async function replaceTrack(folder, trackId, videoInput) {
     fresh.tracks = fresh.tracks.map((t) => (t.id === trackId ? { ...t, ...newEntry } : t));
     fresh.updatedAt = new Date().toISOString();
     await writeManifest(folder, fresh);
+    clearUncertainInJobs(manifest.playlistId, trackId);
     return fresh.tracks.find((t) => t.id === trackId);
   } finally {
     busyFolders.delete(folder);
@@ -992,8 +1007,11 @@ function moveToTrash(target) {
 /** Markiert einen Treffer als geprüft ("passt so"). */
 export async function verifyTrack(folder, trackId, verified = true) {
   const { manifest } = await loadTrackContext(folder, trackId);
-  if (activeJobFor(manifest.playlistId)) throw Object.assign(new Error('Für diese Playlist läuft gerade ein Download.'), { status: 409 });
+  if (activeJobFor(manifest.playlistId)) {
+    throw Object.assign(new Error('Für diese Playlist läuft gerade ein Download – bitte danach bestätigen.'), { status: 409 });
+  }
   manifest.tracks = manifest.tracks.map((t) => (t.id === trackId ? { ...t, verified } : t));
   await writeManifest(folder, manifest);
+  if (verified) clearUncertainInJobs(manifest.playlistId, trackId);
   return manifest.tracks.find((t) => t.id === trackId);
 }

@@ -355,3 +355,5 @@ code { font-size: 13px; background: color-mix(in srgb, var(--text) 7%, transpare
   .player-meta { display: none; }
 }
 .restart-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.track .tools { align-items: center; }
+.track .tools .btn.small { white-space: nowrap; }

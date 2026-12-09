@@ -64,6 +64,8 @@ async function route() {
     document.getElementById('logout').onclick = () => { session.account = null; location.hash = '#/login'; };
   }
   window.scrollTo(0, 0);
+  lyricsView.pinned = false;
+  lyricsView.show(lyricsView.open); // beim Seitenwechsel ausblenden, auf der Bibliotheksseite wieder zeigen
   try {
     if (page === 'login') await viewLogin();
     else if (page === 'job' && param) await viewJob(param);
@@ -611,7 +613,6 @@ async function viewPlaylistDetail(folder) {
   } catch {}
   const total = pl.tracks.reduce((s, t) => s + (t.duration || 0), 0);
   const isFlagged = (t) => t.uncertain && !t.verified;
-  const flagged = pl.tracks.filter(isFlagged).length;
   let onlyFlagged = false;
   const flagTitle = (t) =>
     t.durationDiff == null
@@ -619,7 +620,7 @@ async function viewPlaylistDetail(folder) {
       : `YouTube-Video ist ${Math.abs(t.durationDiff)} s ${t.durationDiff > 0 ? 'länger' : 'kürzer'} als der Apple-Music-Titel`;
 
   app.innerHTML = `
-    ${summary ? `<div class="notice">✓ ${esc(summary.message)}
+    ${summary ? `<div class="notice" id="jobSummary">✓ <span id="summaryMsg">${esc(summary.message)}</span>
       ${summary.removed.length ? `<br>Entfernt: ${summary.removed.map((r) => esc(`${r.artist} – ${r.title}`)).join(', ')}` : ''}
       ${summary.failed.length ? `<br>Nicht gefunden: ${summary.failed.map((r) => esc(`${r.artist} – ${r.title}`)).join(', ')}` : ''}</div>` : ''}
     <div class="lib-head">
@@ -637,10 +638,7 @@ async function viewPlaylistDetail(folder) {
       </div>
     </div>
     ${pl.failed?.length ? `<div class="notice warn">${pl.failed.length} Titel konnten nicht geladen werden und werden beim nächsten Abgleich erneut versucht: ${pl.failed.map((f) => esc(`${f.artist} – ${f.title}`)).join(', ')}</div>` : ''}
-    ${flagged ? `<div class="notice warn flag-bar">
-        <span>⚠️ <b>${flagged}</b> unsichere YouTube-Treffer – Länge oder Titel weichen vom Original ab. Bitte anhören und ggf. austauschen.</span>
-        <button class="btn secondary" id="filterFlagged">Nur diese zeigen</button>
-      </div>` : ''}
+    <div id="flagBar"></div>
     <div class="list" id="trackList"></div>`;
 
   const tracks = pl.tracks.map((t) => ({
@@ -664,6 +662,8 @@ async function viewPlaylistDetail(folder) {
         <div class="album">${esc(t.album)}</div>
         <div class="dur">${fmtTime(t.duration)}</div>
         <div class="tools">
+          ${isFlagged(t) ? `<button class="btn small confirm" title="Treffer anhören und bestätigen, dass er so bleiben soll">✓ Passt</button>
+          <button class="btn secondary small match-flag" title="Andere YouTube-Treffer anzeigen und austauschen">Austauschen</button>` : ''}
           <button class="icon-btn match" title="YouTube-Treffer prüfen / austauschen">🔁</button>
           <a class="icon-btn" href="${t.src}" target="_blank" title="MP3-Datei öffnen: ${esc(t.file)}">⤓</a>
           <button class="icon-btn reveal" title="Im Finder zeigen">📁</button>
@@ -673,20 +673,44 @@ async function viewPlaylistDetail(folder) {
       const i = Number(row.dataset.i);
       row.querySelector('.play').onclick = () => player.play(tracks, i);
       row.ondblclick = () => player.play(tracks, i);
-      row.querySelector('.match').onclick = () => openMatchDialog(folder, tracks[i], () => viewPlaylistDetail(folder));
+      const openMatch = () => openMatchDialog(folder, tracks[i], () => viewPlaylistDetail(folder));
+      row.querySelector('.match').onclick = openMatch;
+      const swap = row.querySelector('.match-flag');
+      if (swap) swap.onclick = openMatch;
+      const confirmBtn = row.querySelector('.confirm');
+      if (confirmBtn) confirmBtn.onclick = async () => {
+        confirmBtn.disabled = true;
+        try {
+          await api(`/api/library/${enc(folder)}/tracks/${tracks[i].id}/verify`, { method: 'POST', body: { verified: true } });
+          tracks[i].verified = true;
+          renderFlagBar();
+          renderTracks();
+        } catch (e) {
+          confirmBtn.disabled = false;
+          alert(e.message);
+        }
+      };
       row.querySelector('.reveal').onclick = () => api('/api/reveal', { method: 'POST', body: { folder, file: tracks[i].file } }).catch((e) => alert(e.message));
     });
     player.highlight();
   };
+  // Hinweis auf unsichere Treffer: verschwindet, sobald alle bestätigt oder ausgetauscht sind
+  const renderFlagBar = () => {
+    const flagged = tracks.filter(isFlagged).length;
+    const bar = document.getElementById('flagBar');
+    if (!flagged) onlyFlagged = false;
+    bar.innerHTML = flagged ? `<div class="notice warn flag-bar">
+        <span>⚠️ <b>${flagged}</b> unsichere${flagged === 1 ? 'r' : ''} YouTube-Treffer – Länge oder Titel weichen vom Original ab.
+          Bitte anhören, dann mit <b>✓ Passt</b> bestätigen oder <b>austauschen</b>.</span>
+        <button class="btn secondary" id="filterFlagged">${onlyFlagged ? 'Alle Titel zeigen' : 'Nur diese zeigen'}</button>
+      </div>` : '';
+    const btn = document.getElementById('filterFlagged');
+    if (btn) btn.onclick = () => { onlyFlagged = !onlyFlagged; renderFlagBar(); renderTracks(); };
+    const msg = document.getElementById('summaryMsg');
+    if (msg) msg.textContent = msg.textContent.replace(/, \d+ unsichere Treffer zum Prüfen/, flagged ? `, ${flagged} unsichere Treffer zum Prüfen` : '');
+  };
+  renderFlagBar();
   renderTracks();
-  const filterBtn = document.getElementById('filterFlagged');
-  if (filterBtn) {
-    filterBtn.onclick = () => {
-      onlyFlagged = !onlyFlagged;
-      filterBtn.textContent = onlyFlagged ? 'Alle Titel zeigen' : 'Nur diese zeigen';
-      renderTracks();
-    };
-  }
   document.getElementById('playAll').onclick = () => tracks.length && player.play(tracks, 0);
   document.getElementById('openFolder').onclick = () => api('/api/reveal', { method: 'POST', body: { folder } });
   document.getElementById('resync').onclick = async () => {
@@ -965,13 +989,20 @@ const lyricsView = {
   lines: [], // [{ time, text }] bei synchronisierten Texten
   idx: -1,
   userScrollUntil: 0,
+  pinned: false, // per 🎤 auf einer anderen Seite eingeblendet
 
-  show(on) {
+  /** Der Songtext erscheint nur auf der Bibliotheksseite einer Playlist – oder wenn per 🎤 geholt. */
+  allowedHere() {
+    return this.pinned || /^#\/library\/./.test(location.hash);
+  },
+
+  show(on, { pin = false } = {}) {
     this.open = on;
+    if (pin) this.pinned = on;
     localStorage.setItem('mp3export.lyrics', on ? 'on' : 'off');
-    this.panel.hidden = !on || !this.track;
+    this.panel.hidden = !on || !this.track || !this.allowedHere();
     document.body.classList.toggle('lyrics-open', !this.panel.hidden);
-    document.getElementById('lyrToggle').classList.toggle('active', on);
+    document.getElementById('lyrToggle').classList.toggle('active', !this.panel.hidden);
     if (on) this.scrollToCurrent(true);
   },
 
@@ -1102,7 +1133,10 @@ player.el.addEventListener('pause', () => lyricsView.tick());
 // Manuelles Scrollen im Text: automatisches Mitscrollen für 4 s aussetzen
 ['wheel', 'touchmove'].forEach((ev) => lyricsView.body.addEventListener(ev, () => (lyricsView.userScrollUntil = Date.now() + 4000), { passive: true }));
 document.getElementById('lyrClose').onclick = () => lyricsView.show(false);
-document.getElementById('lyrToggle').onclick = () => lyricsView.show(!lyricsView.open || lyricsView.panel.hidden);
+document.getElementById('lyrToggle').onclick = () => {
+  const on = !lyricsView.open || lyricsView.panel.hidden;
+  lyricsView.show(on, { pin: on });
+};
 document.getElementById('lyrEarlier').onclick = () => lyricsView.shiftOffset(-0.5);
 document.getElementById('lyrLater').onclick = () => lyricsView.shiftOffset(0.5);
 player.el.addEventListener('ended', () => player.next());
