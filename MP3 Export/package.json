@@ -1,0 +1,13 @@
+{
+  "name": "mp3-export",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Apple-Music-Playlists als MP3 (via YouTube) in OneDrive exportieren und synchron halten",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
