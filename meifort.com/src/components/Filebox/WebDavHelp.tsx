@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FILEBOX_MAX_FILE_LABEL } from './fileboxOps';
 import {
   X,
   Monitor,
@@ -80,6 +81,8 @@ export default function WebDavHelp({ onClose, webdavUrl }: WebDavHelpProps) {
   const [active, setActive] = useState<Section>('windows');
   const insecure = webdavUrl.startsWith('http:');
   const url = new URL(webdavUrl);
+  const isLocalhost = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  const lanExample = `${url.protocol}//192.168.x.y${url.port ? `:${url.port}` : ''}${url.pathname}`;
   const linuxUrl = webdavUrl.replace(/^https:/, 'davs:').replace(/^http:/, 'dav:');
   // UNC-Schreibweise für "net use", z. B. \\localhost@8080\webdav bzw. \\host@SSL\webdav
   const uncPath = `\\\\${url.hostname}${url.protocol === 'https:' ? '@SSL' : ''}${url.port ? `@${url.port}` : ''}${url.pathname.replace(/\//g, '\\')}`;
@@ -150,6 +153,21 @@ export default function WebDavHelp({ onClose, webdavUrl }: WebDavHelpProps) {
             </div>
           }
 
+          {isLocalhost && active !== 'limits' && active !== 'troubleshooting' &&
+          <Note tone="info" title="Lokale Installation: Adresse gilt nur auf diesem Computer">
+              <p>
+                „{url.hostname}“ funktioniert nur auf dem Rechner, auf dem die Filebox läuft. Von anderen Geräten im
+                Heimnetz (Laptop, zweiter PC) stattdessen die IP-Adresse dieses Rechners verwenden, z. B.{' '}
+                <code className="px-1 bg-muted rounded break-all">{lanExample}</code>.
+              </p>
+              <p>
+                IP-Adresse herausfinden – macOS: Terminal → <code className="px-1 bg-muted rounded">ipconfig getifaddr en0</code>;
+                Windows: Eingabeaufforderung → <code className="px-1 bg-muted rounded">ipconfig</code> („IPv4-Adresse“).
+                Von unterwegs (außerhalb des Heimnetzes) ist die lokale Filebox nicht erreichbar.
+              </p>
+            </Note>
+          }
+
           {active === 'windows' &&
           <>
               {insecure ?
@@ -174,7 +192,7 @@ export default function WebDavHelp({ onClose, webdavUrl }: WebDavHelpProps) {
                 <CopyField value={regCommands} />
                 <ul className="list-disc list-inside text-xs space-y-1">
                   {insecure && <li><strong>BasicAuthLevel = 2</strong>: Anmeldung über http erlauben</li>}
-                  <li><strong>FileSizeLimitInBytes</strong>: Windows lädt sonst keine Dateien über 50 MB herunter (neuer Wert ≈ 4 GB)</li>
+                  <li><strong>FileSizeLimitInBytes</strong>: Windows bricht Downloads sonst ab ca. 47 MB ab (Standard 50.000.000 Bytes, neuer Wert ≈ 4 GB)</li>
                   <li>Der Neustart des Dienstes „WebClient“ übernimmt die Werte (alternativ PC neu starten)</li>
                 </ul>
                 <p className="text-xs">
@@ -240,13 +258,13 @@ export default function WebDavHelp({ onClose, webdavUrl }: WebDavHelpProps) {
 
           {active === 'limits' &&
           <>
-              <Note tone="warn" title="Hochladen über WebDAV: max. 200 MB pro Datei">
-                <p>Größere Dateien (bis 1 GB) laden Sie über die Weboberfläche hoch – per Button oder Drag & Drop, auch ganze Ordner.</p>
+              <Note tone="warn" title={`Max. ${FILEBOX_MAX_FILE_LABEL} pro Datei`}>
+                <p>Die Grenze gilt für WebDAV und die Weboberfläche gleichermaßen. Größere Dateien vorher verkleinern (z. B. Videos in geringerer Auflösung exportieren, PDFs komprimieren) oder aufteilen.</p>
               </Note>
               <div className="space-y-2 text-sm text-text-muted">
                 <h3 className="font-medium text-text">Gut zu wissen</h3>
                 <ul className="list-disc list-inside space-y-1">
-                  <li>Windows lädt ohne die Einstellung <strong>FileSizeLimitInBytes</strong> nur Dateien bis 50 MB herunter.</li>
+                  <li>Windows lädt ohne die Einstellung <strong>FileSizeLimitInBytes</strong> nur Dateien bis ca. 47 MB herunter (50.000.000 Bytes).</li>
                   <li>Gelöschte Dateien landen im <strong>Papierkorb</strong> der Filebox und können dort wiederhergestellt werden.</li>
                   <li>Nicht erlaubt in Namen: <code className="px-1 bg-muted rounded">{'\\ / : * ? " < > |'}</code></li>
                   <li>Über WebDAV sehen Sie nur Ihre eigenen Dateien; Freigaben anderer finden Sie unter „Geteilt mit mir“ im Browser.</li>
@@ -273,6 +291,7 @@ export default function WebDavHelp({ onClose, webdavUrl }: WebDavHelpProps) {
               items: [
               'Dienst „WebClient“ läuft? (services.msc → WebClient → Starttyp „Automatisch“)',
               'URL exakt wie angegeben eingeben, inklusive Port',
+              ...(isLocalhost ? ['Von einem anderen Gerät: statt „localhost“ die IP-Adresse des Filebox-Rechners verwenden; dessen Firewall muss den Port freigeben'] : []),
               'Alternativ die „net use“-Variante aus der Windows-Anleitung verwenden']
 
             },
@@ -282,7 +301,7 @@ export default function WebDavHelp({ onClose, webdavUrl }: WebDavHelpProps) {
             },
             {
               title: 'Upload bricht ab',
-              items: ['Die Datei ist größer als 200 MB – bitte über die Weboberfläche hochladen', 'Verbindung prüfen und erneut versuchen']
+              items: [`Die Datei ist größer als ${FILEBOX_MAX_FILE_LABEL} – vorher verkleinern oder aufteilen`, 'Verbindung prüfen und erneut versuchen']
             },
             {
               title: 'Änderungen erscheinen nicht',

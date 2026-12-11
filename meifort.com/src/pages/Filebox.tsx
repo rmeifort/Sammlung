@@ -75,6 +75,8 @@ import {
   deletePermanently,
   emptyTrash,
   ensureFolderPath,
+  FILEBOX_MAX_FILE_BYTES,
+  FILEBOX_MAX_FILE_LABEL,
   moveItems,
   namesInFolder,
   renameItem,
@@ -258,7 +260,7 @@ export default function Filebox() {
   const STORAGE_LIMIT = storageLimitMb !== null ?
   storageLimitMb * 1024 * 1024 :
   5 * 1024 * 1024 * 1024 * 1024;
-  const MAX_FILE_SIZE = 1 * 1024 * 1024 * 1024; // 1 GB max per file
+  const MAX_FILE_SIZE = FILEBOX_MAX_FILE_BYTES;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
 
@@ -708,7 +710,7 @@ export default function Filebox() {
     }
 
     const problems: string[] = [];
-    if (oversized.length > 0) problems.push(`${oversized.length} zu groß (max. 1 GB)`);
+    if (oversized.length > 0) problems.push(`${oversized.length} zu groß (max. ${FILEBOX_MAX_FILE_LABEL} pro Datei): ${oversized.slice(0, 3).map((f) => f.file.name).join(', ')}${oversized.length > 3 ? ' …' : ''}`);
     if (failed.length > 0) problems.push(`${failed.length} fehlgeschlagen: ${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ' …' : ''}`);
 
     if (problems.length > 0) {
@@ -1815,6 +1817,9 @@ export default function Filebox() {
                 {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
                 {uploadProgress ? `${uploadProgress.done}/${uploadProgress.total}` : 'Hochladen'}
               </button>
+              <span className="hidden md:inline text-xs text-text-muted whitespace-nowrap" title="Größere Dateien werden nicht hochgeladen">
+                max. {FILEBOX_MAX_FILE_LABEL} pro Datei
+              </span>
               <button
                 onClick={() => folderInputRef.current?.click()}
                 disabled={uploading}
@@ -2037,7 +2042,7 @@ export default function Filebox() {
 
               <Upload className="w-16 h-16 text-primary mb-4 animate-bounce" />
               <p data-ev-id="ev_d51a20fab7" className="text-primary font-semibold text-lg">Dateien hier ablegen</p>
-              <p data-ev-id="ev_43e9828293" className="text-primary/70 text-sm mt-1">zum Hochladen in diesen Ordner</p>
+              <p data-ev-id="ev_43e9828293" className="text-primary/70 text-sm mt-1">zum Hochladen in diesen Ordner · max. {FILEBOX_MAX_FILE_LABEL} pro Datei</p>
             </div>
               }
 
@@ -3219,14 +3224,14 @@ export default function Filebox() {
                   </button>
                 </div>
 
-                {/* 200MB Warning - Always Visible */}
+                {/* Größenhinweis - immer sichtbar */}
                 <div data-ev-id="ev_da2f183626" className="mt-4 p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg">
                   <div data-ev-id="ev_4a1ac6ee31" className="flex items-start gap-2">
                     <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                     <div data-ev-id="ev_0f3ac5e001">
-                      <p data-ev-id="ev_b8e63ee4ce" className="text-sm font-medium text-amber-600 dark:text-amber-400">WebDAV: max. 200 MB pro Datei</p>
+                      <p data-ev-id="ev_b8e63ee4ce" className="text-sm font-medium text-amber-600 dark:text-amber-400">Max. {FILEBOX_MAX_FILE_LABEL} pro Datei</p>
                       <p data-ev-id="ev_7908deb587" className="text-xs text-text-muted mt-1">
-                        Für größere Dateien (bis 1 GB) nutzen Sie die Web-Oberfläche mit Drag & Drop.
+                        Gilt für WebDAV und die Web-Oberfläche gleichermaßen. Größere Dateien vorher verkleinern (z. B. Videos in geringerer Auflösung) oder aufteilen.
                       </p>
                     </div>
                   </div>
@@ -3271,6 +3276,9 @@ export default function Filebox() {
                 <p data-ev-id="ev_a8e3c73efe"><strong data-ev-id="ev_8ac876e789" className="text-text">macOS:</strong> Finder → Gehe zu → Mit Server verbinden (⌘K) → Server-URL eingeben</p>
                 <p data-ev-id="ev_d3ccffc607"><strong data-ev-id="ev_f38bee84c3" className="text-text">Linux:</strong> Dateimanager → Mit Server verbinden → <code className="font-mono">{WEBDAV_URL.replace(/^https:/, 'davs:').replace(/^http:/, 'dav:')}</code></p>
                 <p><strong className="text-text">Anmeldung:</strong> Benutzername = Ihre E-Mail, Passwort = WebDAV-Token (nicht Ihr Login-Passwort)</p>
+                {/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(WEBDAV_URL) &&
+                <p><strong className="text-text">Lokal:</strong> „localhost“ gilt nur auf diesem Computer – andere Geräte im Heimnetz nutzen die IP-Adresse dieses Rechners (siehe Anleitung).</p>
+                }
               </div>
               <button
                 onClick={() => setShowWebDavHelp(true)}

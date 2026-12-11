@@ -23,7 +23,10 @@ const corsHeaders: Record<string, string> = {
   'MS-Author-Via': 'DAV',
 };
 
-const MAX_FILE_SIZE = 200 * 1024 * 1024; // 200 MB pro Datei über WebDAV
+// Max. Dateigröße (MB) – muss zur Speichergrenze passen (Supabase Free: 50 MB).
+const MAX_FILE_MB = Number(Deno.env.get('FILEBOX_MAX_FILE_MB')) || 50;
+const MAX_FILE_SIZE = MAX_FILE_MB * 1024 * 1024;
+const TOO_LARGE = `Datei zu groß. Maximal ${MAX_FILE_MB} MB pro Datei – größere Dateien bitte verkleinern oder aufteilen.`;
 const DEFAULT_BASE = '/functions/v1/webdav';
 
 interface FileboxFile {
@@ -446,7 +449,7 @@ async function handlePut(ctx: Ctx, segments: string[]): Promise<Response> {
 
   const declared = Number(ctx.req.headers.get('Content-Length') ?? '0');
   if (declared > MAX_FILE_SIZE) {
-    return respond(413, `Datei zu groß. WebDAV-Maximum: 200 MB. Für größere Dateien (bis 1 GB) die Web-Oberfläche nutzen.`);
+    return respond(413, TOO_LARGE);
   }
 
   const parent = await resolveFolder(ctx, segments.slice(0, -1));
@@ -456,7 +459,7 @@ async function handlePut(ctx: Ctx, segments: string[]): Promise<Response> {
 
   const body = new Uint8Array(await ctx.req.arrayBuffer());
   if (body.byteLength > MAX_FILE_SIZE) {
-    return respond(413, `Datei zu groß. WebDAV-Maximum: 200 MB. Für größere Dateien (bis 1 GB) die Web-Oberfläche nutzen.`);
+    return respond(413, TOO_LARGE);
   }
   const contentType = mimeType(name);
   const existing = await findFile(ctx, parent.id, name);

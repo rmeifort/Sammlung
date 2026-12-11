@@ -37,6 +37,17 @@ export interface FileRow {
 
 const BUCKET = 'filebox';
 
+/**
+ * Maximale Dateigröße pro Datei (MB). Supabase Free: 50 MB (projektweite Grenze),
+ * Pro-Tarif: bis 500 GB – dann VITE_FILEBOX_MAX_FILE_MB und in der WebDAV-Funktion
+ * das Secret FILEBOX_MAX_FILE_MB anheben (plus Storage-Limit im Dashboard/config.toml).
+ */
+export const FILEBOX_MAX_FILE_MB = Number(import.meta.env.VITE_FILEBOX_MAX_FILE_MB) || 50;
+export const FILEBOX_MAX_FILE_BYTES = FILEBOX_MAX_FILE_MB * 1024 * 1024;
+export const FILEBOX_MAX_FILE_LABEL = FILEBOX_MAX_FILE_MB >= 1024 ?
+`${+(FILEBOX_MAX_FILE_MB / 1024).toFixed(1)} GB` :
+`${FILEBOX_MAX_FILE_MB} MB`;
+
 function client() {
   if (!supabase) throw new Error('Supabase ist nicht konfiguriert');
   return supabase;

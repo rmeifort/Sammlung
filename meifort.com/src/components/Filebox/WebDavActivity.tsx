@@ -13,6 +13,7 @@ import {
   ArrowRight } from
 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { FILEBOX_MAX_FILE_LABEL } from './fileboxOps';
 
 interface RecentUpload {
   id: string;
@@ -187,8 +188,8 @@ export default function WebDavActivity({ userId, onOpenHelp }: WebDavActivityPro
           <div data-ev-id="ev_c3e954e69e" className="flex items-start gap-2">
             <FileWarning className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
             <div data-ev-id="ev_22350563b7">
-              <p data-ev-id="ev_e0d6ac406d" className="font-medium text-text">Datei größer als 200 MB?</p>
-              <p data-ev-id="ev_aa758e10a4">WebDAV unterstützt max. 200 MB. Nutzen Sie die Web-Oberfläche für Dateien bis 1 GB.</p>
+              <p data-ev-id="ev_e0d6ac406d" className="font-medium text-text">Datei größer als {FILEBOX_MAX_FILE_LABEL}?</p>
+              <p data-ev-id="ev_aa758e10a4">Die Filebox nimmt max. {FILEBOX_MAX_FILE_LABEL} pro Datei an – über WebDAV wie über die Web-Oberfläche. Größere Dateien vorher verkleinern oder aufteilen.</p>
             </div>
           </div>
           <div data-ev-id="ev_6c885521b3" className="flex items-start gap-2">
