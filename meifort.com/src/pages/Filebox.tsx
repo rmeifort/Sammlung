@@ -64,6 +64,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import Navbar from '@/components/Navbar';
 import WebDavHelp from '@/components/Filebox/WebDavHelp';
 import WebDavActivity from '@/components/Filebox/WebDavActivity';
+import FilePreview, { getPreviewKind, type PreviewKind } from '@/components/Filebox/FilePreview';
 import RenameDialog from '@/components/Filebox/RenameDialog';
 import FolderPickerDialog from '@/components/Filebox/FolderPickerDialog';
 import {
@@ -1533,37 +1534,10 @@ export default function Filebox() {
     return 'none';
   };
 
-  const canPreview = (file: FileboxFile): boolean => {
-    const ext = file.name.split('.').pop()?.toLowerCase();
-    const previewableExts = [
-    'jpg', 'jpeg', 'png', 'gif', 'webp', 'svg',
-    'mp3', 'wav', 'ogg',
-    'mp4', 'webm', 'mov',
-    'pdf',
-    'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'];
+  /** Alles mit bekanntem Format öffnet die Vorschau (bei alten Office-Formaten mit Hinweis + Download). */
+  const canPreview = (file: FileboxFile): boolean => getPreviewKind(file.name, file.mime_type) !== null;
 
-    return previewableExts.includes(ext || '');
-  };
-
-  const getPreviewType = (file: FileboxFile): 'image' | 'audio' | 'video' | 'pdf' | 'office' | null => {
-    const ext = file.name.split('.').pop()?.toLowerCase();
-    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext || '')) return 'image';
-    if (['mp3', 'wav', 'ogg', 'flac'].includes(ext || '')) return 'audio';
-    if (['mp4', 'webm', 'mov', 'avi', 'mkv'].includes(ext || '')) return 'video';
-    if (ext === 'pdf') return 'pdf';
-    if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext || '')) return 'office';
-    return null;
-  };
-
-  const getOfficeViewerUrl = (fileUrl: string): string => {
-    // Use Microsoft Office Online viewer for Office documents
-    return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fileUrl)}`;
-  };
-
-  const getGoogleDocsViewerUrl = (fileUrl: string): string => {
-    // Use Google Docs viewer as fallback for PDFs
-    return `https://docs.google.com/viewer?url=${encodeURIComponent(fileUrl)}&embedded=true`;
-  };
+  const getPreviewType = (file: FileboxFile): PreviewKind | null => getPreviewKind(file.name, file.mime_type);
 
   // Apply content filter
   const visibleFolders = contentFilter === 'files' ? [] : folders;
@@ -3013,75 +2987,15 @@ export default function Filebox() {
               </div>
             </div>
             <div data-ev-id="ev_d0e84a7d24" className="p-4 flex flex-col items-center justify-center bg-black/20 min-h-[300px] max-h-[70vh] overflow-auto">
-              {getPreviewType(previewFile) === 'image' && previewFile.url &&
-            <div data-ev-id="ev_image_container" className="w-full flex flex-col gap-4 items-center">
-                  <img
-                data-ev-id="ev_91275ef270"
-                src={previewFile.url}
-                alt={previewFile.name}
-                className="max-w-full max-h-[55vh] object-contain rounded-lg" />
+              {previewFile.url &&
+            <FilePreview
+              key={previewFile.id}
+              name={previewFile.name}
+              url={previewFile.url}
+              mime={previewFile.mime_type}
+              size={previewFile.file_size}
+              onDownload={() => handleDownload(previewFile)} />
 
-                </div>
-            }
-              {getPreviewType(previewFile) === 'audio' && previewFile.url &&
-            <div data-ev-id="ev_audio_container" className="w-full flex flex-col gap-4 items-center">
-                  <div data-ev-id="ev_423f317fb6" className="w-full max-w-md p-6 bg-surface rounded-xl">
-                    <div data-ev-id="ev_83be6e6883" className="flex flex-col items-center gap-4">
-                      <div data-ev-id="ev_0c85ebe093" className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center">
-                        <Music className="w-12 h-12 text-primary" />
-                      </div>
-                      <p data-ev-id="ev_8e9123f141" className="text-text font-medium text-center">{previewFile.name}</p>
-                      <audio
-                    data-ev-id="ev_b646945ec2"
-                    controls
-                    autoPlay
-                    className="w-full"
-                    src={previewFile.url}>
-
-                        Ihr Browser unterstützt keine Audio-Wiedergabe.
-                      </audio>
-                    </div>
-                  </div>
-                </div>
-            }
-              {getPreviewType(previewFile) === 'video' && previewFile.url &&
-            <div data-ev-id="ev_video_container" className="w-full flex flex-col gap-4 items-center">
-                  <video
-                data-ev-id="ev_9990392885"
-                controls
-                autoPlay
-                className="max-w-full max-h-[55vh] rounded-lg"
-                src={previewFile.url}>
-
-                    Ihr Browser unterstützt keine Video-Wiedergabe.
-                  </video>
-                </div>
-            }
-              {getPreviewType(previewFile) === 'pdf' && previewFile.url &&
-            <div data-ev-id="ev_pdf_container" className="w-full flex flex-col gap-4">
-                  <div data-ev-id="ev_pdf_viewer" className="w-full h-[55vh] rounded-lg overflow-hidden bg-white">
-                    <iframe
-                  data-ev-id="ev_pdf_iframe"
-                  src={getGoogleDocsViewerUrl(previewFile.url)}
-                  className="w-full h-full border-0"
-                  title={previewFile.name}
-                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups" />
-
-                  </div>
-                </div>
-            }
-              {getPreviewType(previewFile) === 'office' && previewFile.url &&
-            <div data-ev-id="ev_office_container" className="w-full flex flex-col gap-4">
-                  <div data-ev-id="ev_office_viewer" className="w-full h-[55vh] rounded-lg overflow-hidden bg-white">
-                    <iframe
-                  data-ev-id="ev_office_iframe"
-                  src={getOfficeViewerUrl(previewFile.url)}
-                  className="w-full h-full border-0"
-                  title={previewFile.name}
-                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups" />
-
-                  </div>
-                </div>
             }
               {!previewFile.url &&
             <div data-ev-id="ev_3bb3b595c5" className="flex flex-col items-center gap-4 text-text-muted">

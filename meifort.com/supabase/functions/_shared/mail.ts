@@ -55,6 +55,7 @@ async function sendViaSmtp(from: string, opts: MailOptions): Promise<MailResult>
     host: Deno.env.get('SMTP_HOST'),
     port,
     secure: port === 465, // 465 = implizites TLS, 587 = STARTTLS
+    requireTLS: port !== 465, // bei 587 STARTTLS erzwingen, nie unverschlüsselt anmelden
     ...(user ? { auth: { user, pass } } : {}),
   });
   const info = await transporter.sendMail({

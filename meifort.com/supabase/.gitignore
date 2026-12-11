@@ -9,3 +9,6 @@
 
 # Secrets der Edge Functions
 functions/.env
+
+# Symlink auf functions/.env (SMTP-Zugang für Auth-Mails)
+.env
