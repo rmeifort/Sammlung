@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react';
-import { Plus, X, Music, MoreVertical, Trash2, Edit2, Play, ChevronRight } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import ReactCrop, { type Crop, centerCrop, makeAspectCrop } from 'react-image-crop';
+import 'react-image-crop/dist/ReactCrop.css';
+import { Plus, X, Music, MoreVertical, Trash2, Play, ChevronRight, ImageIcon, ImageOff, Loader2, Save } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useMusic } from '@/contexts/MusicContext';
 import type { MusicPlaylist, MusicTrack } from './types';
@@ -20,6 +22,21 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
   const [newPlaylistDesc, setNewPlaylistDesc] = useState('');
   const [loading, setLoading] = useState(false);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+
+  // Cover-Upload (Zuschnitt wie bei Album-Covern)
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const cropImageRef = useRef<HTMLImageElement>(null);
+  const [coverPlaylistId, setCoverPlaylistId] = useState<string | null>(null);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [crop, setCrop] = useState<Crop>();
+  const [completedCrop, setCompletedCrop] = useState<Crop | null>(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [coverError, setCoverError] = useState<string | null>(null);
+
+  // Aktuelle Daten der geöffneten Playlist (z. B. neues Cover nach Upload)
+  const currentPlaylist = selectedPlaylist ?
+  playlists.find((p) => p.id === selectedPlaylist.id) ?? selectedPlaylist :
+  null;
 
   // Load playlist tracks when selected
   useEffect(() => {
@@ -70,6 +87,179 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
     setMenuOpenId(null);
   };
 
+  const triggerCoverUpload = (playlistId: string) => {
+    setCoverPlaylistId(playlistId);
+    setCoverError(null);
+    setMenuOpenId(null);
+    coverInputRef.current?.click();
+  };
+
+  const handleCoverSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (coverInputRef.current) coverInputRef.current.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setCoverError('Bitte wählen Sie eine Bilddatei aus.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setCropImageSrc(reader.result as string);
+    reader.readAsDataURL(file);
+  };
+
+  const onCropImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const { width, height } = e.currentTarget;
+    setCrop(centerCrop(makeAspectCrop({ unit: '%', width: 80 }, 1, width, height), width, height));
+  };
+
+  const closeCropModal = () => {
+    setCropImageSrc(null);
+    setCrop(undefined);
+    setCompletedCrop(null);
+    setCoverPlaylistId(null);
+  };
+
+  const getCroppedImage = (): Promise<Blob | null> =>
+  new Promise((resolve) => {
+    const image = cropImageRef.current;
+    if (!image || !completedCrop) return resolve(null);
+    const scaleX = image.naturalWidth / image.width;
+    const scaleY = image.naturalHeight / image.height;
+    const sx = completedCrop.x * scaleX;
+    const sy = completedCrop.y * scaleY;
+    const sw = completedCrop.width * scaleX;
+    const sh = completedCrop.height * scaleY;
+    const size = Math.round(Math.min(sw, sh, 500));
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return resolve(null);
+    ctx.drawImage(image, sx, sy, sw, sh, 0, 0, size, size);
+    canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.9);
+  });
+
+  const handleCoverUpload = async () => {
+    if (!supabase || !coverPlaylistId) return;
+    const playlist = playlists.find((p) => p.id === coverPlaylistId);
+    if (!playlist) return;
+
+    setUploadingCover(true);
+    setCoverError(null);
+    try {
+      const blob = await getCroppedImage();
+      if (!blob) throw new Error('Zuschnitt fehlgeschlagen');
+
+      const path = `playlist-covers/${userId}/${playlist.id}_${Date.now()}.jpg`;
+      const { error: uploadError } = await supabase.storage.
+      from('music').
+      upload(path, blob, { contentType: 'image/jpeg' });
+      if (uploadError) throw uploadError;
+
+      const { error: updateError } = await supabase.
+      from('music_playlists').
+      update({ cover_image_path: path, updated_at: new Date().toISOString() }).
+      eq('id', playlist.id);
+      if (updateError) {
+        await supabase.storage.from('music').remove([path]);
+        throw updateError;
+      }
+
+      if (playlist.cover_image_path) {
+        await supabase.storage.from('music').remove([playlist.cover_image_path]);
+      }
+      await refreshPlaylists();
+      closeCropModal();
+    } catch (err) {
+      console.error('Playlist-Cover-Upload fehlgeschlagen:', err);
+      setCoverError('Fehler beim Hochladen des Covers.');
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
+  const handleRemoveCover = async (playlistId: string) => {
+    if (!supabase) return;
+    const playlist = playlists.find((p) => p.id === playlistId);
+    setMenuOpenId(null);
+    if (!playlist?.cover_image_path) return;
+
+    await supabase.
+    from('music_playlists').
+    update({ cover_image_path: null, updated_at: new Date().toISOString() }).
+    eq('id', playlistId);
+    await supabase.storage.from('music').remove([playlist.cover_image_path]);
+    await refreshPlaylists();
+  };
+
+  // Verstecktes Datei-Feld, Fehlermeldung und Zuschnitt-Dialog (in beiden Ansichten)
+  const coverUi =
+  <>
+      <input
+      ref={coverInputRef}
+      type="file"
+      accept="image/*"
+      onChange={handleCoverSelect}
+      className="hidden" />
+
+      {coverError &&
+    <div className="mb-4 p-3 rounded-lg text-sm bg-red-500/10 border border-red-500/30 text-red-500">
+          {coverError}
+        </div>
+    }
+
+      {cropImageSrc &&
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="bg-surface rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden">
+            <div className="flex items-center justify-between p-4 border-b border-border">
+              <h3 className="text-lg font-semibold text-text">Playlist-Cover zuschneiden</h3>
+              <button
+            onClick={closeCropModal}
+            className="p-2 text-text-muted hover:text-text hover:bg-muted rounded-lg transition-colors">
+
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 flex justify-center bg-muted/30">
+              <ReactCrop
+            crop={crop}
+            onChange={(_, percentCrop) => setCrop(percentCrop)}
+            onComplete={(c) => setCompletedCrop(c)}
+            aspect={1}
+            className="max-h-[50vh]">
+
+                <img
+              ref={cropImageRef}
+              src={cropImageSrc}
+              alt="Zuschnitt-Vorschau"
+              onLoad={onCropImageLoad}
+              className="max-h-[50vh] object-contain" />
+
+              </ReactCrop>
+            </div>
+
+            <div className="flex justify-end gap-3 p-4 border-t border-border">
+              <button
+            onClick={closeCropModal}
+            className="px-4 py-2 text-text-muted hover:text-text transition-colors">
+
+                Abbrechen
+              </button>
+              <button
+            onClick={handleCoverUpload}
+            disabled={!completedCrop || uploadingCover}
+            className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50">
+
+                {uploadingCover ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                Cover speichern
+              </button>
+            </div>
+          </div>
+        </div>
+    }
+    </>;
+
   const handlePlayPlaylist = () => {
     if (playlistTracks.length > 0) {
       onPlayPlaylist(playlistTracks);
@@ -90,9 +280,10 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
   };
 
   // Playlist detail view
-  if (selectedPlaylist) {
+  if (selectedPlaylist && currentPlaylist) {
     return (
       <div data-ev-id="ev_52ad1822bd" className="p-4">
+        {coverUi}
         {/* Header */}
         <div data-ev-id="ev_6fecec600a" className="flex items-center gap-4 mb-6">
           <button data-ev-id="ev_3342906c6a"
@@ -101,11 +292,28 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
 
             <ChevronRight className="w-5 h-5 rotate-180" />
           </button>
+
+          <button
+          onClick={() => triggerCoverUpload(currentPlaylist.id)}
+          title="Cover ändern"
+          className="relative w-20 h-20 rounded-lg overflow-hidden flex-shrink-0 group/cover">
+
+            {currentPlaylist.coverUrl ?
+            <img src={currentPlaylist.coverUrl} alt={currentPlaylist.name} className="w-full h-full object-cover" /> :
+
+            <div className="w-full h-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+                <Music className="w-8 h-8 text-primary/50" />
+              </div>
+            }
+            <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover/cover:opacity-100 transition-opacity">
+              <ImageIcon className="w-5 h-5 text-white" />
+            </div>
+          </button>
           
           <div data-ev-id="ev_209959eb20" className="flex-1">
-            <h2 data-ev-id="ev_53f5ef0b8d" className="text-xl font-bold">{selectedPlaylist.name}</h2>
-            {selectedPlaylist.description &&
-            <p data-ev-id="ev_5090073376" className="text-sm text-text-muted">{selectedPlaylist.description}</p>
+            <h2 data-ev-id="ev_53f5ef0b8d" className="text-xl font-bold">{currentPlaylist.name}</h2>
+            {currentPlaylist.description &&
+            <p data-ev-id="ev_5090073376" className="text-sm text-text-muted">{currentPlaylist.description}</p>
             }
             <p data-ev-id="ev_1d34c843d6" className="text-xs text-text-muted mt-1">
               {playlistTracks.length} Titel
@@ -181,6 +389,7 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
   // Playlist list view
   return (
     <div data-ev-id="ev_30c6d126ae" className="p-4">
+      {coverUi}
       <div data-ev-id="ev_2763cb3a9c" className="flex items-center justify-between mb-4">
         <h2 data-ev-id="ev_7dfc5394f1" className="text-lg font-bold">Meine Playlists</h2>
         <button data-ev-id="ev_c932a593e0"
@@ -245,7 +454,23 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
                 </button>
                 
                 {menuOpenId === playlist.id &&
-            <div data-ev-id="ev_8ee02379e6" className="absolute right-0 top-10 w-40 bg-surface border border-border rounded-lg shadow-xl overflow-hidden z-10">
+            <div data-ev-id="ev_8ee02379e6" className="absolute right-0 top-10 w-44 bg-surface border border-border rounded-lg shadow-xl overflow-hidden z-10">
+                    <button
+              onClick={() => triggerCoverUpload(playlist.id)}
+              className="w-full px-4 py-3 text-left text-sm text-text hover:bg-muted transition-colors flex items-center gap-2">
+
+                      <ImageIcon className="w-4 h-4" />
+                      Cover ändern
+                    </button>
+                    {playlist.cover_image_path &&
+              <button
+                onClick={() => handleRemoveCover(playlist.id)}
+                className="w-full px-4 py-3 text-left text-sm text-text hover:bg-muted transition-colors flex items-center gap-2">
+
+                        <ImageOff className="w-4 h-4" />
+                        Cover entfernen
+                      </button>
+              }
                     <button data-ev-id="ev_35cd993378"
               onClick={() => handleDeletePlaylist(playlist.id)}
               className="w-full px-4 py-3 text-left text-sm text-red-500 hover:bg-muted transition-colors flex items-center gap-2">

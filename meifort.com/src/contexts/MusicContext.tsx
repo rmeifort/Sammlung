@@ -420,13 +420,19 @@ export function MusicProvider({ children }: {children: ReactNode;}) {
   const deletePlaylist = useCallback(async (playlistId: string) => {
     if (!supabase) return;
 
+    const coverPath = playlists.find((p) => p.id === playlistId)?.cover_image_path;
+
     await supabase.
     from('music_playlists').
     delete().
     eq('id', playlistId);
 
+    if (coverPath) {
+      await supabase.storage.from('music').remove([coverPath]);
+    }
+
     setPlaylists((prev) => prev.filter((p) => p.id !== playlistId));
-  }, []);
+  }, [playlists]);
 
   const addToPlaylist = useCallback(async (playlistId: string, trackId: string) => {
     if (!supabase) return;
