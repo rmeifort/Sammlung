@@ -385,6 +385,11 @@ enabled = true
 verify_jwt = true
 
 # WebDAV-Zugang zur Filebox: authentifiziert selbst per Basic-Auth (WebDAV-Token)
+[functions.admin-users]
+enabled = true
+# Token wird in der Funktion selbst geprüft (inkl. Admin-Recht)
+verify_jwt = false
+
 [functions.webdav]
 enabled = true
 verify_jwt = false

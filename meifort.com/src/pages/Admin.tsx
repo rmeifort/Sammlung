@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
-import { Shield, Users, CheckCircle, XCircle, Trash2, Mail, Loader2, Key, Bell, Clock, Folder, Image, MessageSquare, Eye, EyeOff, BarChart3, Music, Upload, LayoutDashboard, TrendingUp, ArrowRight, UserCheck, UserX, AlertCircle, Activity, ChevronDown, ChevronUp, Download, Share2, FolderPlus, Pencil, Lock, ArrowLeft, File, Settings, Volume2, Copy } from 'lucide-react';
+import { Shield, Users, CheckCircle, XCircle, Trash2, Mail, Loader2, Key, Bell, Clock, Folder, Image, MessageSquare, Eye, EyeOff, BarChart3, Music, Upload, LayoutDashboard, TrendingUp, ArrowRight, UserCheck, UserX, AlertCircle, Activity, ChevronDown, ChevronUp, Download, Share2, FolderPlus, Pencil, Lock, ArrowLeft, File, Settings, Volume2, Copy, Check, X, ShieldOff, UserMinus } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import PhotoAlbumManager from '@/components/Admin/PhotoAlbumManager';
@@ -67,6 +67,8 @@ export default function Admin() {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [editingNameId, setEditingNameId] = useState<string | null>(null);
+  const [editingNameValue, setEditingNameValue] = useState('');
   const [message, setMessage] = useState<{type: 'success' | 'error';text: string;} | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
   const [contactMessages, setContactMessages] = useState<ContactMessage[]>([]);
@@ -472,27 +474,109 @@ export default function Admin() {
     }
   };
 
-  const handleSendPasswordReset = async (email: string) => {
-    if (!supabase || !email) return;
-    setActionLoading(email);
+  /** Admin-Aktionen, die den Service-Role-Key brauchen (Edge Function admin-users) */
+  const callAdminUsers = async (body: Record<string, unknown>) => {
+    if (!supabase) throw new Error('Supabase nicht verfügbar');
+    const { data, error } = await supabase.functions.invoke('admin-users', { body });
+    if (error) {
+      // Fehlermeldung der Funktion auslesen
+      let detail = error.message;
+      const ctx = (error as {context?: Response;}).context;
+      if (ctx && typeof ctx.json === 'function') {
+        const payload = await ctx.json().catch(() => null);
+        if (payload?.error) detail = payload.error;
+      }
+      throw new Error(detail);
+    }
+    return data as {success: boolean;email?: string;fullName?: string | null;removedFiles?: number;};
+  };
+
+  const handleSendPasswordReset = async (userProfile: UserProfile) => {
+    const key = `reset-${userProfile.id}`;
+    setActionLoading(key);
     setMessage(null);
 
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      const result = await callAdminUsers({
+        action: 'reset-password',
+        userId: userProfile.id,
         redirectTo: `${window.location.origin}/passwort-zuruecksetzen`
       });
-
-      if (error) throw error;
-
-      setMessage({ type: 'success', text: `Passwort-Reset-E-Mail an ${email} gesendet.` });
+      setMessage({ type: 'success', text: `Passwort-Reset-E-Mail an ${result.email} gesendet.` });
     } catch (err) {
-      setMessage({ type: 'error', text: 'Fehler beim Senden der Passwort-Reset-E-Mail.' });
+      console.error('Error sending password reset:', err);
+      setMessage({ type: 'error', text: `Passwort-Reset fehlgeschlagen: ${err instanceof Error ? err.message : 'Unbekannter Fehler'}` });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const startEditName = (userProfile: UserProfile) => {
+    setEditingNameId(userProfile.id);
+    setEditingNameValue(userProfile.full_name ?? '');
+  };
+
+  const handleSaveName = async (userProfile: UserProfile) => {
+    const newName = editingNameValue.trim();
+    if (newName === (userProfile.full_name ?? '')) {
+      setEditingNameId(null);
+      return;
+    }
+    const key = `name-${userProfile.id}`;
+    setActionLoading(key);
+    setMessage(null);
+    try {
+      const result = await callAdminUsers({ action: 'update-name', userId: userProfile.id, fullName: newName });
+      setUsers((prev) => prev.map((u) => u.id === userProfile.id ? { ...u, full_name: result.fullName ?? null } : u));
+      setEditingNameId(null);
+      setMessage({ type: 'success', text: `Name von ${userProfile.email} wurde gespeichert.` });
+    } catch (err) {
+      console.error('Error updating name:', err);
+      setMessage({ type: 'error', text: `Name konnte nicht gespeichert werden: ${err instanceof Error ? err.message : 'Unbekannter Fehler'}` });
     } finally {
       setActionLoading(null);
     }
   };
 
   const handleDeleteUser = async (userProfile: UserProfile) => {
+    if (userProfile.is_admin) {
+      setMessage({ type: 'error', text: 'Admin-Konten können nicht gelöscht werden.' });
+      return;
+    }
+    if (userProfile.id === user?.id) {
+      setMessage({ type: 'error', text: 'Du kannst dein eigenes Konto nicht löschen.' });
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Benutzer ${userProfile.email} endgültig löschen?\n\n` +
+      'Gelöscht werden: das Konto, alle Filebox-Ordner und -Dateien, Freigaben, Playlists, Favoriten und Zugangsrechte.\n' +
+      'Erhalten bleiben: hochgeladene Fotos sowie Musiktitel und Musik-Alben (gehen an dich über).\n\n' +
+      'Dies kann nicht rückgängig gemacht werden.'
+    );
+    if (!confirmed) return;
+
+    const key = `delete-${userProfile.id}`;
+    setActionLoading(key);
+    setMessage(null);
+    try {
+      const result = await callAdminUsers({ action: 'delete', userId: userProfile.id });
+      setUsers((prev) => prev.filter((u) => u.id !== userProfile.id));
+      if (expandedUserId === userProfile.id) setExpandedUserId(null);
+      setMessage({
+        type: 'success',
+        text: `Benutzer ${userProfile.email} wurde gelöscht${result.removedFiles ? ` (${result.removedFiles} Dateien entfernt)` : ''}.`
+      });
+      fetchData();
+    } catch (err) {
+      console.error('Error deleting user:', err);
+      setMessage({ type: 'error', text: `Benutzer konnte nicht gelöscht werden: ${err instanceof Error ? err.message : 'Unbekannter Fehler'}` });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleRevokeAllAccess = async (userProfile: UserProfile) => {
     if (!supabase) return;
     if (userProfile.is_admin) {
       setMessage({ type: 'error', text: 'Admin-Benutzer können nicht gelöscht werden.' });
@@ -1298,7 +1382,7 @@ export default function Admin() {
                     </div>
                     <div data-ev-id="ev_ae58b03880">
                       <p data-ev-id="ev_457b29b10c" className="text-text font-medium">Benutzer verwalten</p>
-                      <p data-ev-id="ev_f060f670c8" className="text-text-muted text-sm">Rechte bearbeiten & entziehen</p>
+                      <p data-ev-id="ev_f060f670c8" className="text-text-muted text-sm">Namen, Rechte, Passwort-Reset & Löschen</p>
                     </div>
                   </button>
                   <button data-ev-id="ev_aba4edf544"
@@ -1343,7 +1427,46 @@ export default function Admin() {
                   <tr data-ev-id="ev_9ece668a87" className="hover:bg-muted/50">
 												<td data-ev-id="ev_225a17e13a" className="px-4 py-3 text-text">{userProfile.email}</td>
 												<td data-ev-id="ev_a53af9f237" className="px-4 py-3 text-text-muted">
-													{userProfile.full_name || '-'}
+													{editingNameId === userProfile.id ?
+                        <div className="flex items-center gap-1">
+                            <input
+                            autoFocus
+                            value={editingNameValue}
+                            onChange={(e) => setEditingNameValue(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') handleSaveName(userProfile);
+                              if (e.key === 'Escape') setEditingNameId(null);
+                            }}
+                            maxLength={200}
+                            placeholder="Name"
+                            className="w-36 px-2 py-1 bg-muted rounded border border-border focus:border-primary focus:outline-none text-sm text-text" />
+
+                            <button
+                            onClick={() => handleSaveName(userProfile)}
+                            disabled={actionLoading === `name-${userProfile.id}`}
+                            className="p-1.5 rounded hover:bg-primary/10 text-primary disabled:opacity-50"
+                            title="Speichern">
+
+                              {actionLoading === `name-${userProfile.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                            </button>
+                            <button
+                            onClick={() => setEditingNameId(null)}
+                            className="p-1.5 rounded hover:bg-muted text-text-muted"
+                            title="Abbrechen">
+
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div> :
+
+                        <button
+                          onClick={() => startEditName(userProfile)}
+                          className="group/name inline-flex items-center gap-1.5 hover:text-text transition-colors"
+                          title="Name bearbeiten">
+
+                            <span>{userProfile.full_name || '-'}</span>
+                            <Pencil className="w-3.5 h-3.5 opacity-40 group-hover/name:opacity-100" />
+                          </button>
+                        }
 												</td>
 												<td data-ev-id="ev_00d2e766fc" className="px-4 py-3">
 													<button data-ev-id="ev_d1a7eb54d3"
@@ -1416,26 +1539,38 @@ export default function Admin() {
                           <Activity className="w-4 h-4" />
 														</button>
 														<button data-ev-id="ev_e679885477"
-                          onClick={() => handleSendPasswordReset(userProfile.email || '')}
-                          disabled={actionLoading === userProfile.email || !userProfile.email}
+                          onClick={() => handleSendPasswordReset(userProfile)}
+                          disabled={actionLoading === `reset-${userProfile.id}`}
                           className="p-2 bg-surface-hover text-text-muted rounded-lg hover:text-primary transition-colors disabled:opacity-50"
-                          title="Passwort-Reset senden">
+                          title="Passwort-Reset an die E-Mail des Benutzers senden">
 
-															{actionLoading === userProfile.email ?
+															{actionLoading === `reset-${userProfile.id}` ?
                             <Loader2 className="w-4 h-4 animate-spin" /> :
 
                             <Mail className="w-4 h-4" />
                             }
 														</button>
 														{!userProfile.is_admin &&
+                          <>
                           <button data-ev-id="ev_ee1e494e8e"
-                          onClick={() => handleDeleteUser(userProfile)}
+                          onClick={() => handleRevokeAllAccess(userProfile)}
                           disabled={actionLoading === userProfile.id}
-                          className="p-2 bg-destructive/10 text-destructive rounded-lg hover:bg-destructive/20 transition-colors disabled:opacity-50"
+                          className="p-2 bg-surface-hover text-text-muted rounded-lg hover:text-amber-600 transition-colors disabled:opacity-50"
                           title="Alle Zugänge entziehen">
 
-																<Trash2 className="w-4 h-4" />
+																<ShieldOff className="w-4 h-4" />
 															</button>
+                          {userProfile.id !== user?.id &&
+                            <button
+                            onClick={() => handleDeleteUser(userProfile)}
+                            disabled={actionLoading === `delete-${userProfile.id}`}
+                            className="p-2 bg-destructive/10 text-destructive rounded-lg hover:bg-destructive/20 transition-colors disabled:opacity-50"
+                            title="Benutzer löschen">
+
+                              {actionLoading === `delete-${userProfile.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserMinus className="w-4 h-4" />}
+                            </button>
+                            }
+                          </>
                           }
 													</div>
 												</td>
