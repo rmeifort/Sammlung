@@ -12,3 +12,6 @@ functions/.env
 
 # Symlink auf functions/.env (SMTP-Zugang für Auth-Mails)
 .env
+
+# Zugangsdaten des Produktiv-Projekts (nur lokal)
+.env.prod
