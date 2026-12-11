@@ -1,0 +1,64 @@
+/**
+ * ⚠️ THEME CONFIGURATION — Tailwind v4
+ * Add custom theme values INSIDE the @theme { } block below.
+ * Do NOT nest @media, @layer, or other at-rules inside @theme.
+ * Do NOT create a tailwind.config.js — all theming is done here.
+ * Keep all { } braces balanced.
+ */
+@theme {
+	/* Dark Elegant Theme Colors */
+	--color-background: #0a0a0f;
+	--color-surface: #12121a;
+	--color-surface-elevated: #1a1a24;
+	--color-surface-hover: #22222e;
+
+	--color-primary: #c9a962;
+	--color-primary-foreground: #0a0a0f;
+	--color-primary-muted: #b8944d;
+
+	--color-secondary: #2a2a38;
+	--color-secondary-foreground: #f5f5f7;
+
+	--color-text: #f5f5f7;
+	--color-text-muted: #8a8a9a;
+	--color-text-subtle: #5a5a6a;
+
+	--color-destructive: #dc2626;
+	--color-destructive-foreground: #ffffff;
+
+	--color-muted: #1a1a24;
+	--color-muted-foreground: #8a8a9a;
+
+	--color-accent: #c9a962;
+	--color-accent-foreground: #0a0a0f;
+
+	--color-border: #2a2a38;
+	--color-input: #1a1a24;
+	--color-ring: #c9a962;
+
+	/* Radius */
+	--radius-sm: 0.375rem;
+	--radius-md: 0.5rem;
+	--radius-lg: 0.75rem;
+	--radius-xl: 1rem;
+
+	/* Fonts */
+	--font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+	--font-serif: 'Playfair Display', Georgia, serif;
+}
+
+/* Global Focus Styles for Accessibility */
+*:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+/* Remove default focus outline when focus-visible is supported */
+*:focus:not(:focus-visible) {
+	outline: none;
+}
+
+/* Ensure smooth focus transitions */
+button, a, input, select, textarea {
+	transition: outline-offset 0.1s ease;
+}

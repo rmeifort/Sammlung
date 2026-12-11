@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kontakt - Ralf Meifort</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-surface/80 backdrop-blur-lg border-b border-border">
+        <div class="max-w-6xl mx-auto px-6">
+            <div class="flex items-center justify-between h-16">
+                <a class="font-serif text-xl font-semibold text-primary" href="/">RM</a>
+                <div class="hidden md:flex items-center gap-6">
+                    <a class="text-sm font-medium transition-colors hover:text-primary" href="/">Start</a>
+                    <a class="text-sm font-medium transition-colors hover:text-primary" href="/lebenslauf">Lebenslauf</a>
+                    <a class="text-sm font-medium transition-colors hover:text-primary" href="/kontakt">Kontakt</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Kontakt Section -->
+    <main class="pt-16 min-h-screen bg-background">
+        <div class="max-w-4xl mx-auto px-6 py-20">
+            <div class="mb-12">
+                <h1 class="font-serif text-4xl font-bold mb-4">Kontakt</h1>
+                <p class="text-xl text-text-muted">Ich freue mich auf deine Nachricht</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- Kontaktformular -->
+                <div class="bg-surface rounded-2xl p-8 border border-border">
+                    <form id="contactForm" class="space-y-6">
+                        <div>
+                            <label for="name" class="block text-sm font-medium mb-2">Name</label>
+                            <input
+                                type="text"
+                                id="name"
+                                name="name"
+                                required
+                                class="w-full px-4 py-3 bg-background border border-border rounded-lg focus:outline-none focus:border-primary text-text"
+                                placeholder="Dein Name"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="email" class="block text-sm font-medium mb-2">E-Mail</label>
+                            <input
+                                type="email"
+                                id="email"
+                                name="email"
+                                required
+                                class="w-full px-4 py-3 bg-background border border-border rounded-lg focus:outline-none focus:border-primary text-text"
+                                placeholder="deine@email.de"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="message" class="block text-sm font-medium mb-2">Nachricht</label>
+                            <textarea
+                                id="message"
+                                name="message"
+                                rows="5"
+                                required
+                                class="w-full px-4 py-3 bg-background border border-border rounded-lg focus:outline-none focus:border-primary text-text resize-none"
+                                placeholder="Deine Nachricht..."
+                            ></textarea>
+                        </div>
+
+                        <button
+                            type="submit"
+                            class="w-full px-6 py-3 bg-primary text-white rounded-lg font-medium hover:bg-primary/90 transition-colors"
+                        >
+                            Nachricht senden
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Kontaktinformationen -->
+                <div class="space-y-6">
+                    <div class="bg-surface rounded-2xl p-8 border border-border">
+                        <h3 class="text-xl font-semibold mb-4">Kontaktinformationen</h3>
+                        <div class="space-y-4 text-text-muted">
+                            <div>
+                                <p class="text-sm mb-1">E-Mail</p>
+                                <a href="mailto:kontakt@meifort.com" class="text-primary hover:underline">
+                                    kontakt@meifort.com
+                                </a>
+                            </div>
+                            <div>
+                                <p class="text-sm mb-1">Standort</p>
+                                <p>Frankfurt am Main, Deutschland</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-surface rounded-2xl p-8 border border-border">
+                        <h3 class="text-xl font-semibold mb-4">Social Media</h3>
+                        <div class="space-y-3">
+                            <a href="#" class="block text-text-muted hover:text-primary transition-colors">
+                                LinkedIn
+                            </a>
+                            <a href="#" class="block text-text-muted hover:text-primary transition-colors">
+                                Xing
+                            </a>
+                            <a href="#" class="block text-text-muted hover:text-primary transition-colors">
+                                GitHub
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-surface border-t border-border py-8">
+        <div class="max-w-6xl mx-auto px-6 text-center text-text-muted">
+            <p>&copy; 2026 Ralf Meifort. Alle Rechte vorbehalten.</p>
+        </div>
+    </footer>
+
+    <script src="js/app.js"></script>
+    <script>
+        document.getElementById('contactForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            alert('Danke für deine Nachricht! Ich werde mich bald bei dir melden.');
+            e.target.reset();
+        });
+    </script>
+</body>
+</html>

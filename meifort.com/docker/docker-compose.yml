@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  supabase:
+    image: supabase/self-hosted:latest
+    container_name: meifort-supabase
+    ports:
+      - "5432:5432"
+      - "54323:54323"
+    environment:
+      - SUPABASE_URL=http://localhost:54323
+      - SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0
+      - POSTGRES_PASSWORD=meifort-local-password
+    volumes:
+      - ./supabase/migrations:/docker-entrypoint-initdb.d
+      - supabase_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    image: node:18-alpine
+    container_name: meifort-frontend
+    working_dir: /app
+    ports:
+      - "8080:5173"
+    volumes:
+      - .:/app
+    command: npm run dev -- --host 0.0.0.0 --port 5173
+    depends_on:
+      - supabase
+
+volumes:
+  supabase_data:
