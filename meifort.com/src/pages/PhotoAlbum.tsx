@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
-import { Lock, Camera, Mail, CheckCircle, Loader2, LogIn, ArrowLeft } from 'lucide-react';
+import { Lock, Camera, Mail, CheckCircle, Loader2, LogIn, ArrowLeft, FolderPlus } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useSectionTracking } from '@/hooks/useSectionTracking';
@@ -13,6 +13,8 @@ const TRACKED_SECTIONS = [
 
 import AlbumGrid from '@/components/PhotoAlbum/AlbumGrid';
 import AlbumView from '@/components/PhotoAlbum/AlbumView';
+import AlbumFormModal, { type AlbumFormValues } from '@/components/PhotoAlbum/AlbumFormModal';
+import { deleteAlbum } from '@/components/PhotoAlbum/photoActions';
 
 interface Album {
   id: string;
@@ -26,7 +28,7 @@ export default function PhotoAlbum() {
   // Track which sections users actually read
   useSectionTracking(TRACKED_SECTIONS);
 
-  const { user, loading: authLoading, hasAlbumAccess } = useAuth();
+  const { user, loading: authLoading, hasAlbumAccess, isAdmin } = useAuth();
   const location = useLocation();
   const [requestSent, setRequestSent] = useState(false);
   const [message, setMessage] = useState('');
@@ -37,6 +39,10 @@ export default function PhotoAlbum() {
   const [albums, setAlbums] = useState<Album[]>([]);
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
   const [loadingAlbums, setLoadingAlbums] = useState(true);
+
+  // Album-Verwaltung (nur Admins)
+  const [albumForm, setAlbumForm] = useState<AlbumFormValues | null>(null);
+  const [albumError, setAlbumError] = useState<string | null>(null);
 
   // Reset to album overview when navigating to this page
   useEffect(() => {
@@ -98,6 +104,31 @@ export default function PhotoAlbum() {
     }
 
     setLoadingAlbums(false);
+  };
+
+  const handleAlbumSaved = async (albumId: string) => {
+    const isNew = !albumForm?.id;
+    setAlbumForm(null);
+    await fetchAlbums();
+    if (isNew) setSelectedAlbumId(albumId);
+  };
+
+  const handleDeleteAlbum = async (album: Album) => {
+    const count = album.photo_count ?? 0;
+    const warning = count > 0 ?
+    `Album "${album.name}" mit ${count} ${count === 1 ? 'Foto' : 'Fotos'} endgültig löschen?` :
+    `Album "${album.name}" löschen?`;
+    if (!confirm(warning)) return;
+
+    setAlbumError(null);
+    try {
+      await deleteAlbum(album.id);
+      if (selectedAlbumId === album.id) setSelectedAlbumId(null);
+      await fetchAlbums();
+    } catch (err) {
+      console.error('Album löschen fehlgeschlagen:', err);
+      setAlbumError('Das Album konnte nicht gelöscht werden.');
+    }
   };
 
   const handleAccessRequest = async (e: React.FormEvent) => {
@@ -185,6 +216,10 @@ export default function PhotoAlbum() {
             onBack={() => {
               setSelectedAlbumId(null);
               fetchAlbums();
+            }}
+            onAlbumDeleted={() => {
+              setSelectedAlbumId(null);
+              fetchAlbums();
             }} /> :
 
 
@@ -194,8 +229,8 @@ export default function PhotoAlbum() {
                 Zurück zur Startseite
               </Link>
 
-              <header id="album-header" data-ev-id="ev_817853b2bb" className="mb-8">
-                <div data-ev-id="ev_373be00020" className="flex items-center gap-3 mb-2">
+              <header id="album-header" data-ev-id="ev_817853b2bb" className="mb-8 flex flex-wrap items-center justify-between gap-4">
+                <div data-ev-id="ev_373be00020" className="flex items-center gap-3">
                   <div data-ev-id="ev_6e7502ff64" className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
                     <Camera className="w-5 h-5 text-primary" />
                   </div>
@@ -204,7 +239,22 @@ export default function PhotoAlbum() {
                     <p data-ev-id="ev_58fba66764" className="text-sm text-text-muted">Wählen Sie ein Album aus</p>
                   </div>
                 </div>
+                {isAdmin &&
+              <button
+                onClick={() => setAlbumForm({ name: '', description: null })}
+                className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary-muted transition-colors">
+
+                    <FolderPlus className="w-4 h-4" />
+                    Neues Album
+                  </button>
+              }
               </header>
+
+              {albumError &&
+            <div className="mb-6 p-3 rounded-lg text-sm bg-red-500/10 border border-red-500/30 text-red-500">
+                  {albumError}
+                </div>
+            }
 
               {loadingAlbums ?
             <div data-ev-id="ev_862d24f282" className="flex items-center justify-center py-16">
@@ -212,15 +262,39 @@ export default function PhotoAlbum() {
                 </div> :
 
             <div data-ev-id="ev_b486267d66" id="album-grid">
+              {albums.length === 0 ?
+              <div className="text-center py-16 border border-dashed border-border rounded-lg">
+                  <p className="text-text-muted">Noch keine Alben vorhanden.</p>
+                  {isAdmin &&
+                <button
+                  onClick={() => setAlbumForm({ name: '', description: null })}
+                  className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors">
+
+                      <FolderPlus className="w-4 h-4" />
+                      Erstes Album anlegen
+                    </button>
+                }
+                </div> :
+
               <AlbumGrid
                 albums={albums}
-                onSelectAlbum={setSelectedAlbumId} />
+                onSelectAlbum={setSelectedAlbumId}
+                onEditAlbum={isAdmin ? (album) => setAlbumForm({ id: album.id, name: album.name, description: album.description }) : undefined}
+                onDeleteAlbum={isAdmin ? handleDeleteAlbum : undefined} />
+              }
             </div>
 
             }
             </>
           }
         </div>
+
+        {albumForm &&
+        <AlbumFormModal
+          album={albumForm}
+          onClose={() => setAlbumForm(null)}
+          onSaved={handleAlbumSaved} />
+        }
 
         <footer data-ev-id="ev_966e2d448a" className="mt-16 py-8 border-t border-border">
           <div data-ev-id="ev_e9716b164a" className="max-w-6xl mx-auto px-6 text-center text-text-subtle text-sm">

@@ -2,13 +2,14 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   X, ChevronLeft, ChevronRight, Trash2, Loader2, ImageIcon, Check,
   Download, ZoomIn, ZoomOut, RotateCw, CheckSquare, Square, FileArchive,
-  Maximize2 } from
+  Pencil, FolderInput } from
 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface Photo {
   id: string;
   title: string | null;
+  description?: string | null;
   file_name: string;
   file_path: string;
   url: string;
@@ -23,6 +24,12 @@ interface PhotoGridProps {
   onSetCover?: (photoId: string) => void;
   currentCoverId?: string | null;
   settingCoverId?: string | null;
+  /** Admin: darf alle Fotos löschen/bearbeiten */
+  canManage?: boolean;
+  onEditPhoto?: (photo: Photo) => void;
+  /** Liefert true, wenn gelöscht wurde (dann wird die Auswahl beendet) */
+  onBulkDelete?: (photoIds: string[]) => Promise<boolean>;
+  onBulkMove?: (photoIds: string[]) => void;
 }
 
 // Get or create a visitor ID for anonymous users
@@ -43,7 +50,11 @@ export default function PhotoGrid({
   deletingId,
   onSetCover,
   currentCoverId,
-  settingCoverId
+  settingCoverId,
+  canManage = false,
+  onEditPhoto,
+  onBulkDelete,
+  onBulkMove
 }: PhotoGridProps) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
@@ -55,9 +66,38 @@ export default function PhotoGrid({
   const [selectedPhotos, setSelectedPhotos] = useState<Set<string>>(new Set());
   const [selectionMode, setSelectionMode] = useState(false);
   const [zipDownloading, setZipDownloading] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   const trackedPhotos = useRef<Set<string>>(new Set());
   const lightboxRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
+
+  const canDelete = (photo: Photo) =>
+  Boolean(onDeletePhoto) && (canManage || Boolean(currentUserId) && photo.uploaded_by === currentUserId);
+
+  // Auswahl und Großansicht an geänderte Fotoliste anpassen (Löschen/Verschieben)
+  useEffect(() => {
+    setSelectedPhotos((prev) => {
+      const ids = new Set(photos.map((p) => p.id));
+      const next = new Set([...prev].filter((id) => ids.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+    setLightboxIndex((idx) => {
+      if (idx === null) return idx;
+      if (photos.length === 0) return null;
+      return Math.min(idx, photos.length - 1);
+    });
+  }, [photos]);
+
+  const handleBulkDelete = async () => {
+    if (!onBulkDelete || selectedPhotos.size === 0) return;
+    setBulkDeleting(true);
+    const deleted = await onBulkDelete([...selectedPhotos]);
+    setBulkDeleting(false);
+    if (deleted) {
+      setSelectedPhotos(new Set());
+      setSelectionMode(false);
+    }
+  };
 
   // Track photo view when lightbox opens
   const trackPhotoView = async (photoId: string) => {
@@ -272,10 +312,10 @@ export default function PhotoGrid({
     <>
       {/* Selection Toolbar */}
       {selectionMode &&
-      <div data-ev-id="ev_f1eacae37e" className="sticky top-20 z-30 flex items-center gap-3 mb-6 p-4 bg-primary/10 border border-primary/30 rounded-xl backdrop-blur-sm">
+      <div data-ev-id="ev_f1eacae37e" className="sticky top-20 z-30 flex flex-wrap items-center gap-3 mb-6 p-4 bg-primary/10 border border-primary/30 rounded-xl backdrop-blur-sm">
           <div data-ev-id="ev_f49ff5e140" className="flex items-center gap-2">
             <CheckSquare className="w-5 h-5 text-primary" />
-            <span data-ev-id="ev_df5ffdeda5" className="font-medium text-text">
+            <span data-ev-id="ev_df5ffdeda5" className="font-medium text-text whitespace-nowrap">
               {selectedPhotos.size} ausgewählt
             </span>
           </div>
@@ -299,6 +339,26 @@ export default function PhotoGrid({
           }
             ZIP herunterladen
           </button>
+          {onBulkMove &&
+        <button
+          onClick={() => onBulkMove([...selectedPhotos])}
+          disabled={selectedPhotos.size === 0}
+          className="flex items-center gap-2 px-3 py-1.5 text-sm text-text bg-surface border border-border rounded-lg hover:border-primary/30 transition-colors disabled:opacity-50">
+
+              <FolderInput className="w-4 h-4" />
+              Verschieben
+            </button>
+        }
+          {onBulkDelete &&
+        <button
+          onClick={handleBulkDelete}
+          disabled={bulkDeleting || selectedPhotos.size === 0}
+          className="flex items-center gap-2 px-3 py-1.5 text-sm text-red-500 bg-surface border border-border rounded-lg hover:border-red-500/40 transition-colors disabled:opacity-50">
+
+              {bulkDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+              Löschen
+            </button>
+        }
           <button data-ev-id="ev_c2ebf68ee6"
         onClick={clearSelection}
         className="p-2 text-text-muted hover:text-text hover:bg-muted rounded-lg transition-colors">
@@ -309,7 +369,7 @@ export default function PhotoGrid({
       }
 
       {/* Selection Mode Toggle */}
-      {!selectionMode && photos.length > 1 &&
+      {!selectionMode && photos.length > (canManage ? 0 : 1) &&
       <div data-ev-id="ev_4b57a6e829" className="flex justify-end mb-4">
           <button data-ev-id="ev_7f85dff8f4"
         onClick={() => setSelectionMode(true)}
@@ -391,6 +451,20 @@ export default function PhotoGrid({
                 </p>
                 
                 <div data-ev-id="ev_8747cbc3d6" className="flex items-center gap-2">
+                  {/* Edit button */}
+                  {onEditPhoto &&
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEditPhoto(photo);
+                }}
+                className="p-2 bg-black/50 backdrop-blur-sm hover:bg-primary text-white rounded-lg transition-all"
+                title="Bearbeiten / Verschieben">
+
+                      <Pencil className="w-4 h-4" />
+                    </button>
+              }
+
                   {/* Set as cover button */}
                   {onSetCover && currentCoverId !== photo.id &&
               <button data-ev-id="ev_b5f03565d8"
@@ -411,11 +485,11 @@ export default function PhotoGrid({
               }
                   
                   {/* Delete button */}
-                  {currentUserId && photo.uploaded_by === currentUserId && onDeletePhoto &&
+                  {canDelete(photo) &&
               <button data-ev-id="ev_93dac8c2b8"
               onClick={(e) => {
                 e.stopPropagation();
-                onDeletePhoto(photo.id);
+                onDeletePhoto?.(photo.id);
               }}
               disabled={deletingId === photo.id}
               className="p-2 bg-black/50 backdrop-blur-sm hover:bg-destructive text-white rounded-lg transition-all disabled:opacity-50"
@@ -436,7 +510,7 @@ export default function PhotoGrid({
       </div>
 
       {/* Enhanced Lightbox */}
-      {lightboxIndex !== null &&
+      {lightboxIndex !== null && photos[lightboxIndex] &&
       <div data-ev-id="ev_02d9aa8f4f"
       ref={lightboxRef}
       className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center select-none"
@@ -450,6 +524,11 @@ export default function PhotoGrid({
               <p data-ev-id="ev_1928a8988d" className="font-medium truncate max-w-[200px] sm:max-w-none">
                 {photos[lightboxIndex].title || photos[lightboxIndex].file_name}
               </p>
+              {photos[lightboxIndex].description &&
+            <p className="text-white/80 text-sm max-w-[200px] sm:max-w-xl line-clamp-2">
+                  {photos[lightboxIndex].description}
+                </p>
+            }
               <p data-ev-id="ev_fcaec942f8" className="text-white/60 text-sm">
                 {lightboxIndex + 1} / {photos.length}
               </p>
@@ -484,6 +563,21 @@ export default function PhotoGrid({
                 <RotateCw className="w-5 h-5" />
               </button>
               
+              {/* Edit */}
+              {onEditPhoto &&
+            <button
+              onClick={() => {
+                const photo = photos[lightboxIndex];
+                closeLightbox();
+                onEditPhoto(photo);
+              }}
+              className="p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
+              title="Bearbeiten">
+
+                  <Pencil className="w-5 h-5" />
+                </button>
+            }
+
               {/* Download */}
               <button data-ev-id="ev_9eb327b293"
             onClick={() => handleDownload(photos[lightboxIndex])}

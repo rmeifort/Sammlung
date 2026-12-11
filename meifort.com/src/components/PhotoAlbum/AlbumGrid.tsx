@@ -1,6 +1,6 @@
-import { Folder, Image } from 'lucide-react';
+import { Folder, Image, MoreVertical, Pencil, Trash2 } from 'lucide-react';
 import { useSectionTracking } from '@/hooks/useSectionTracking';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 interface Album {
   id: string;
@@ -13,9 +13,15 @@ interface Album {
 interface AlbumGridProps {
   albums: Album[];
   onSelectAlbum: (albumId: string) => void;
+  /** Nur für Admins gesetzt */
+  onEditAlbum?: (album: Album) => void;
+  onDeleteAlbum?: (album: Album) => void;
 }
 
-export default function AlbumGrid({ albums, onSelectAlbum }: AlbumGridProps) {
+export default function AlbumGrid({ albums, onSelectAlbum, onEditAlbum, onDeleteAlbum }: AlbumGridProps) {
+  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const canManage = Boolean(onEditAlbum || onDeleteAlbum);
+
   // Track each album card as a section
   const trackedSections = useMemo(() => 
     albums.map((album) => ({
@@ -30,12 +36,12 @@ export default function AlbumGrid({ albums, onSelectAlbum }: AlbumGridProps) {
   return (
     <div data-ev-id="ev_cc26d299be" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {albums.map((album) =>
+      <div key={album.id} className="relative group/card">
       <button
         id={`album-card-${album.id}`}
         data-ev-id="ev_bf0f984909"
-        key={album.id}
         onClick={() => onSelectAlbum(album.id)}
-        className="group bg-surface border border-border rounded-lg overflow-hidden hover:border-primary/30 transition-colors text-left">
+        className="group w-full bg-surface border border-border rounded-lg overflow-hidden hover:border-primary/30 transition-colors text-left">
 
           <div data-ev-id="ev_377c0e7df2" className="aspect-[4/3] relative bg-muted overflow-hidden">
             {album.cover_url ?
@@ -62,7 +68,52 @@ export default function AlbumGrid({ albums, onSelectAlbum }: AlbumGridProps) {
             </div>
           </div>
         </button>
+
+        {canManage &&
+        <div className="absolute top-2 right-2 z-10">
+            <button
+            onClick={() => setMenuOpenId(menuOpenId === album.id ? null : album.id)}
+            title="Album-Aktionen"
+            className={`p-2 rounded-full bg-black/50 text-white hover:bg-black/70 transition-opacity ${
+            menuOpenId === album.id ? 'opacity-100' : 'opacity-100 sm:opacity-0 sm:group-hover/card:opacity-100'}`}>
+
+              <MoreVertical className="w-4 h-4" />
+            </button>
+            {menuOpenId === album.id &&
+          <div className="absolute right-0 top-10 w-44 bg-surface border border-border rounded-lg shadow-xl overflow-hidden z-20">
+                {onEditAlbum &&
+            <button
+              onClick={() => {
+                setMenuOpenId(null);
+                onEditAlbum(album);
+              }}
+              className="w-full px-4 py-3 text-left text-sm text-text hover:bg-muted transition-colors flex items-center gap-2">
+
+                    <Pencil className="w-4 h-4" />
+                    Bearbeiten
+                  </button>
+            }
+                {onDeleteAlbum &&
+            <button
+              onClick={() => {
+                setMenuOpenId(null);
+                onDeleteAlbum(album);
+              }}
+              className="w-full px-4 py-3 text-left text-sm text-red-500 hover:bg-muted transition-colors flex items-center gap-2">
+
+                    <Trash2 className="w-4 h-4" />
+                    Löschen
+                  </button>
+            }
+              </div>
+          }
+          </div>
+        }
+      </div>
       )}
+      {menuOpenId &&
+      <div className="fixed inset-0 z-[5]" onClick={() => setMenuOpenId(null)} />
+      }
     </div>);
 
 }

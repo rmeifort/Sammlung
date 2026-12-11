@@ -80,6 +80,16 @@ export default function PhotoUpload({ albumId, userId, onUploadComplete }: Photo
     setProgress(0);
 
     try {
+      // Neue Fotos vor den vorhandenen einsortieren (auch bei manueller Reihenfolge)
+      const { data: first } = await supabase.
+      from('photos').
+      select('sort_order').
+      eq('album_id', albumId).
+      order('sort_order', { ascending: true }).
+      limit(1).
+      maybeSingle();
+      let nextSortOrder = (first?.sort_order ?? 0) - files.length;
+
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         const fileExt = file.name.split('.').pop();
@@ -101,7 +111,8 @@ export default function PhotoUpload({ albumId, userId, onUploadComplete }: Photo
           file_name: file.name,
           file_size: file.size,
           mime_type: file.type,
-          uploaded_by: userId
+          uploaded_by: userId,
+          sort_order: nextSortOrder++
         });
 
         if (dbError) throw dbError;
