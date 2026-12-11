@@ -11,8 +11,9 @@ const TRACKED_SECTIONS = [
   { id: 'contact-form', name: 'Kontaktformular' },
 ];
 
-// Cloudflare Turnstile site key (production)
-const TURNSTILE_SITE_KEY = '0x4AAAAAAEW2_XdcNphGTBW6';
+// Cloudflare Turnstile site key – per VITE_TURNSTILE_SITE_KEY überschreibbar
+// (lokal: Cloudflare-Test-Key, da der Produktions-Key nur auf meifort.com gilt)
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || '0x4AAAAAAEW2_XdcNphGTBW6';
 
 declare global {
   interface Window {

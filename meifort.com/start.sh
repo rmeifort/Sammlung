@@ -1,64 +1,46 @@
 #!/bin/bash
-
-# meifort.com Website - Lokaler Start
-# Diese Skript startet die Website lokal ohne Docker
-
+# meifort.com – lokaler Betrieb auf Webserver (nginx) + lokalem Supabase-Backend
+#
+#   ./start.sh          Backend starten, Website bauen, Webserver auf :8080 starten
+#   ./start.sh dev      Backend starten, Vite-Entwicklungsserver auf :5173 (Hot Reload)
+#   ./start.sh stop     Webserver und Backend stoppen (Daten bleiben erhalten)
 set -e
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR"
+SUPABASE="npx --no-install supabase"
 
-echo "🚀 meifort.com Website - Lokaler Start"
-echo "=================================="
-echo ""
+case "${1:-web}" in
+  stop)
+    docker compose -f docker/docker-compose.yml down || true
+    $SUPABASE stop
+    exit 0
+    ;;
+esac
 
-# Prüfen ob Python installiert ist
-if ! command -v python3 &> /dev/null; then
-    echo "❌ Python 3 ist nicht installiert"
-    exit 1
+command -v docker >/dev/null || { echo "❌ Docker fehlt (Docker Desktop starten/installieren)"; exit 1; }
+[ -d node_modules ] || npm install
+[ -f supabase/functions/.env ] || cp supabase/functions/.env.example supabase/functions/.env
+
+echo "🗄  Supabase-Backend starten (DB, Auth, Storage, Edge Functions, Mailpit)…"
+$SUPABASE start >/dev/null
+$SUPABASE migration up --local
+
+if [ "${1:-web}" = "dev" ]; then
+  exec npm run dev
 fi
 
-echo "✓ Python 3 gefunden: $(python3 --version)"
+echo "🔨 Website bauen…"
+npm run build >/dev/null
 
-# Backend-Abhängigkeiten installieren
-echo ""
-echo "📦 Backend-Abhängigkeiten installieren..."
-cd backend
-if ! pip3 install -q -r requirements.txt 2>/dev/null; then
-    echo "❌ Fehler beim Installieren der Backend-Abhängigkeiten"
-    exit 1
-fi
-echo "✓ Backend-Abhängigkeiten installiert"
+echo "🌐 Webserver starten…"
+docker compose -f docker/docker-compose.yml up -d
 
-# Datenverzeichnis erstellen
-echo ""
-echo "📁 Datenverzeichnis erstellen..."
-mkdir -p ../data/uploads
-echo "✓ Datenverzeichnis erstellt"
+cat <<EOF
 
-# Backend im Hintergrund starten
-echo ""
-echo "🔧 Backend starten auf http://localhost:8001..."
-cd backend
-python3 app.py &
-BACKEND_PID=$!
-cd ..
+✅ meifort.com läuft lokal
+   Website           http://localhost:8080
+   Supabase Studio   http://127.0.0.1:54323
+   Mailpit (E-Mails) http://127.0.0.1:54324
 
-# Warten bis Backend ready ist
-sleep 2
-
-echo ""
-echo "=================================="
-echo "✅ Website ist bereit!"
-echo ""
-echo "📱 Website: http://localhost:8001"
-echo ""
-echo "Drücke STRG+C zum Stoppen"
-echo "=================================="
-echo ""
-
-# Auf Signale warten
-trap "kill $BACKEND_PID $FRONTEND_PID 2>/dev/null; exit" INT TERM
-
-# Warten
-wait
+   Stoppen: ./start.sh stop
+EOF

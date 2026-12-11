@@ -61,6 +61,9 @@ import Navbar from '@/components/Navbar';
 import WebDavHelp from '@/components/Filebox/WebDavHelp';
 import WebDavActivity from '@/components/Filebox/WebDavActivity';
 
+// WebDAV-Endpunkt der Filebox (Edge Function der jeweiligen Supabase-Instanz)
+const WEBDAV_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/webdav`;
+
 interface FileboxFolder {
   id: string;
   name: string;
@@ -3196,11 +3199,11 @@ export default function Filebox() {
                     <input data-ev-id="ev_fee15acc01"
                 type="text"
                 readOnly
-                value="https://xmwwelmutravstzhkuyp.supabase.co/functions/v1/webdav"
+                value={WEBDAV_URL}
                 className="flex-1 px-3 py-2 bg-muted border border-border rounded-lg text-text text-sm font-mono" />
 
                     <button data-ev-id="ev_8d00ef519e"
-                onClick={() => copyToClipboard('https://xmwwelmutravstzhkuyp.supabase.co/functions/v1/webdav', 'url')}
+                onClick={() => copyToClipboard(WEBDAV_URL, 'url')}
                 className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg transition-colors">
                       {webdavCopied === 'url' ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4 text-text" />}
                     </button>
@@ -3332,7 +3335,7 @@ export default function Filebox() {
       {showWebDavHelp &&
       <WebDavHelp
         onClose={() => setShowWebDavHelp(false)}
-        webdavUrl="https://xmwwelmutravstzhkuyp.supabase.co/functions/v1/webdav" />
+        webdavUrl={WEBDAV_URL} />
 
       }
     </div>);

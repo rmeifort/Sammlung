@@ -1,167 +1,84 @@
-# MEIFORT Website - Lokale Installation
+# meifort.com – lokaler Betrieb
 
-Lokale Nachbildung der Website meifort.com mit allen Bereichen:
-- **Homepage** - Öffentliche Startseite
-- **Lebenslauf** - Beruflicher Werdegang
-- **Kontakt** - Kontaktformular
-- **Fotoalbum** - Login-geschützt
-- **Musikbox** - Login-geschützt
-- **Filebox** - Login-geschützt
-- **Admin Dashboard** - Admin-Auswertungen (login-geschützt)
+Lokale Kopie von www.meifort.com, gebaut aus dem Repository `elegant-portfolio-album`.
+Sie hat alle Unterseiten und Funktionen der Live-Website.
 
-## Technologie-Stack
+| Bereich | Pfad | Zugang |
+|---|---|---|
+| Startseite | `/` | öffentlich |
+| Lebenslauf (+ PDF) | `/lebenslauf` | öffentlich |
+| Kontakt (Turnstile-Captcha, E-Mail) | `/kontakt` | öffentlich |
+| Anmelden / Registrieren | `/anmelden` | öffentlich |
+| Fotoalbum | `/fotoalbum` | Login + Freigabe durch Admin |
+| Musikbox | `/musikbox` | Login + Musikrechte |
+| Filebox (inkl. WebDAV) | `/filebox` | Login |
+| Admin | `/admin` | Admin |
+| Passwort zurücksetzen / ändern | `/passwort-zuruecksetzen`, `/passwort-aendern` | – |
 
-- **Frontend**: HTML5, CSS3, Vanilla JavaScript
-- **Backend**: Python Flask
-- **Datenbank**: SQLite
-- **Server**: Docker + Nginx
+## Architektur
 
-## Schnellstart mit Docker
+```
+Browser ──► nginx (Docker, :8080) ──► dist/  (React-SPA, gebaut mit Vite)
+   │
+   └──────► lokaler Supabase-Stack (:54321)
+              PostgreSQL + RLS, Auth, Storage (photos/music/filebox),
+              Edge Functions (send-contact-email, send-access-notification, webdav),
+              Mailpit (:54324) für ausgehende E-Mails
+```
 
-### 1. Docker Compose starten
+## Voraussetzungen
+
+- Docker Desktop (läuft)
+- Node.js ≥ 20
+- Supabase-CLI v3 (wird über `npm install` mitgeliefert und mit `npx supabase` aufgerufen)
+
+## Starten
 
 ```bash
-cd ~/Sammlung/MEIFORT
-docker-compose up -d
+cd ~/Sammlung/meifort.com
+./start.sh          # Backend + Build + Webserver  ->  http://localhost:8080
+./start.sh dev      # Backend + Vite-Dev-Server mit Hot Reload  ->  http://localhost:5173
+./start.sh stop     # alles stoppen (Daten bleiben erhalten)
 ```
 
-Die Website ist dann unter http://localhost:8080 erreichbar.
+| Dienst | URL |
+|---|---|
+| Website (Webserver) | http://localhost:8080 |
+| Website (Entwicklung) | http://localhost:5173 |
+| Supabase Studio (DB, Benutzer, Dateien) | http://127.0.0.1:54323 |
+| Mailpit (alle lokal versendeten E-Mails) | http://127.0.0.1:54324 |
+| WebDAV der Filebox | http://127.0.0.1:54321/functions/v1/webdav |
 
-### 2. Backend-Entwicklungsserver (optional)
+## Konfiguration
 
-Für die Entwicklung kannst du das Backend separat starten:
+**Frontend:** `.env.local`
+- `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY`: die lokale Supabase-Instanz
+- `VITE_TURNSTILE_SITE_KEY`: lokal der Test-Key von Cloudflare. Der Produktions-Key funktioniert nur auf meifort.com.
 
-```bash
-cd backend
-pip install -r requirements.txt
-python app.py
-```
+**Edge Functions:** `supabase/functions/.env` (Vorlage: `.env.example`, nicht im Git)
+- `SITE_URL`, `MAIL_FROM`, `CONTACT_TO_EMAIL`, `TURNSTILE_SECRET_KEY`
+- E-Mail-Versand: Ohne weitere Angaben landen alle Mails in **Mailpit**.
+  Für echten Versand trägst du entweder `RESEND_API_KEY` (wie in der Produktion) oder `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASS` ein.
+  Nach jeder Änderung `./start.sh stop && ./start.sh` ausführen.
 
-Das Backend läuft dann unter http://localhost:5000
+## Benutzer und Admins
 
-## Manuelles Starten (ohne Docker)
+Neue Benutzer registrieren sich unter `/anmelden`. Admin-Rechte bestehen aus
+zwei Teilen: `profiles.is_admin = true` **und** einem Eintrag in
+`public.admin_users`. Die Datenbank-Policies prüfen den Eintrag in `admin_users`.
+Ein Trigger verhindert, dass Nicht-Admins diese Spalten ändern. Ein vorhandener
+Admin kann im Admin-Bereich weitere Rechte vergeben.
 
-### 1. Backend installieren und starten
+## Datenbank
 
-```bash
-cd ~/Sammlung/MEIFORT/backend
-pip3 install -r requirements.txt
-python3 app.py
-```
+Die Migrationen liegen in `supabase/migrations/` (Stand wie Produktion). Dazu kommen:
+- `000_init_storage.sql`: legt die Buckets privat an, damit `supabase db reset` durchläuft.
+- `20261211120000_local_fix_storage_permissions.sql`: entfernt zu weit gefasste Storage-Policies einer früheren lokalen Version.
 
-### 2. Frontend starten
+Neu aufsetzen (**löscht alle lokalen Daten**): `npx supabase db reset`
 
-```bash
-cd ~/Sammlung/MEIFORT/frontend
-python3 -m http.server 8080
-```
+## Unterschiede zur Live-Website
 
-Oder mit einem anderen Webserver deiner Wahl.
-
-## Login-Daten
-
-Nach der ersten Installation musst du einen Admin-Benutzer anlegen.
-
-### Admin-Benutzer anlegen
-
-```bash
-cd ~/Sammlung/MEIFORT/backend
-python3 -c "
-import sqlite3
-import hashlib
-
-conn = sqlite3.connect('/data/site.db')
-c = conn.cursor()
-
-username = 'admin'
-password = 'dein-passwort'  # Ändere dies!
-password_hash = hashlib.sha256(password.encode()).hexdigest()
-
-c.execute('INSERT INTO users (username, password_hash, email) VALUES (?, ?, ?)',
-          (username, password_hash, 'admin@meifort.com'))
-conn.commit()
-conn.close()
-print('Admin-Benutzer angelegt')
-"
-```
-
-## Verzeichnisstruktur
-
-```
-MEIFORT/
-├── frontend/           # Statische Dateien
-│   ├── index.html      # Homepage
-│   ├── lebenslauf.html # Lebenslauf
-│   ├── kontakt.html    # Kontaktformular
-│   ├── anmelden.html   # Login-Seite
-│   ├── fotoalbum.html  # Geschützter Bereich
-│   ├── musikbox.html   # Geschützter Bereich
-│   ├── filebox.html    # Geschützter Bereich
-│   ├── admin.html      # Admin Dashboard
-│   ├── css/
-│   │   └── style.css
-│   └── js/
-│       └── app.js
-├── backend/            # Flask API
-│   ├── app.py          # Hauptanwendung
-│   ├── requirements.txt
-│   └── Dockerfile
-├── docker/             # Docker-Konfiguration
-│   ├── docker-compose.yml
-│   └── nginx.conf
-├── data/               # Datenbank & Uploads
-│   └── uploads/        # Hochgeladene Dateien
-└── README.md
-```
-
-## API-Endpunkte
-
-### Authentication
-- `POST /api/login` - Benutzer anmelden
-- `POST /api/logout` - Benutzer abmelden
-- `GET /api/user` - Aktueller Benutzerstatus
-
-### Daten
-- `GET /api/photos` - Fotos auflisten
-- `POST /api/photos` - Foto hochladen
-- `GET /api/music` - Musik auflisten
-- `GET /api/files` - Dateien auflisten
-
-### Admin
-- `GET /api/admin/stats` - Statistik
-- `GET /api/admin/logs` - Aktivitäts-Logs
-
-## Anpassungen
-
-### Design anpassen
-
-Bearbeite `frontend/css/style.css`:
-
-```css
-:root {
-    --background: #0a0a0a;    /* Hintergrund */
-    --surface: #1a1a1a;        /* Karten-Hintergrund */
-    --primary: #8b5cf6;        /* Akzentfarbe */
-    --text: #ffffff;           /* Textfarbe */
-    --text-muted: #a1a1aa;     /* Muted Text */
-    --border: #27272a;         /* Rahmen */
-}
-```
-
-### Inhalte anpassen
-
-Bearbeite die HTML-Dateien im `frontend/` Verzeichnis.
-
-## Produktion
-
-Vor dem Einsatz in Produktion:
-
-1. `SECRET_KEY` in der Backend-Konfiguration ändern
-2. HTTPS konfigurieren
-3. Passwort-Hashing auf bcrypt oder argon2 upgraden
-4. Rate-Limiting für Login aktivieren
-5. Regelmäßige Backups der Datenbank
-
-## Lizenz
-
-© 2026 Ralf Meifort. Alle Rechte vorbehalten.
+- Inhalte (Fotos, Musik, Dateien, Benutzer) der Live-Instanz sind nicht im Git
+  und müssen lokal neu hochgeladen bzw. angelegt werden.
+- E-Mails gehen standardmäßig an Mailpit statt an echte Empfänger.

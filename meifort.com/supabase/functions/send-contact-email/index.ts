@@ -1,4 +1,6 @@
-// Keine npm-Abhängigkeiten - nur native Deno fetch
+// Kontaktformular: Captcha prüfen und Nachricht per E-Mail weiterleiten.
+// Versand über _shared/mail.ts (Resend, SMTP oder lokal Mailpit).
+import { sendMail, escapeHtml } from '../_shared/mail.ts';
 
 interface ContactEmailPayload {
   name: string;
@@ -47,42 +49,6 @@ async function verifyCaptcha(token: string): Promise<boolean> {
   }
 }
 
-async function sendEmailViaResend(
-  apiKey: string,
-  from: string,
-  to: string,
-  replyTo: string,
-  subject: string,
-  html: string
-): Promise<{ success: boolean; id?: string; error?: string }> {
-  try {
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        reply_to: replyTo,
-        subject,
-        html,
-      }),
-    });
-
-    const data = await response.json();
-    
-    if (!response.ok) {
-      return { success: false, error: data.message || 'Failed to send email' };
-    }
-
-    return { success: true, id: data.id };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
-  }
-}
-
 Deno.serve(async (req: Request) => {
   // Handle CORS
   if (req.method === 'OPTIONS') {
@@ -90,11 +56,6 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const resendApiKey = Deno.env.get('RESEND_API_KEY');
-    if (!resendApiKey) {
-      throw new Error('RESEND_API_KEY not configured');
-    }
-
     const { name, email, subject, message, captchaToken }: ContactEmailPayload = await req.json();
 
     // Validate required fields
@@ -114,7 +75,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const fromEmail = Deno.env.get('RESEND_FROM_EMAIL') || 'Kontaktformular <onboarding@resend.dev>';
+    const fromEmail = Deno.env.get('RESEND_FROM_EMAIL') || Deno.env.get('MAIL_FROM') || 'Kontaktformular <noreply@meifort.com>';
     const toEmail = Deno.env.get('CONTACT_TO_EMAIL') || 'ralf@meifort.com';
 
     const htmlContent = `
@@ -147,20 +108,19 @@ Deno.serve(async (req: Request) => {
       </div>
     `;
 
-    const result = await sendEmailViaResend(
-      resendApiKey,
-      fromEmail,
-      toEmail,
-      email,
-      `Kontaktanfrage: ${subject}`,
-      htmlContent
-    );
+    const result = await sendMail({
+      from: fromEmail,
+      to: toEmail,
+      replyTo: email,
+      subject: `Kontaktanfrage: ${subject}`,
+      html: htmlContent,
+    });
 
     if (!result.success) {
       throw new Error(result.error);
     }
 
-    console.log('Email sent successfully:', result.id);
+    console.log(`Email sent via ${result.transport}:`, result.id);
 
     return new Response(
       JSON.stringify({ success: true, messageId: result.id }),
@@ -175,13 +135,3 @@ Deno.serve(async (req: Request) => {
   }
 });
 
-function escapeHtml(text: string): string {
-  const map: Record<string, string> = {
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#039;',
-  };
-  return text.replace(/[&<>"']/g, (char) => map[char]);
-}
