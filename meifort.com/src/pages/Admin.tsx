@@ -37,6 +37,11 @@ interface MusicAccessRequest {
   };
 }
 
+/** Dieses Admin-Konto kann nie gelöscht werden (wird auch serverseitig geprüft). */
+const PROTECTED_ADMIN_EMAIL = 'ralf@meifort.com';
+const isProtectedAccount = (profile: {email: string | null;}) =>
+(profile.email ?? '').toLowerCase() === PROTECTED_ADMIN_EMAIL;
+
 interface UserProfile {
   id: string;
   email: string | null;
@@ -539,8 +544,8 @@ export default function Admin() {
   };
 
   const handleDeleteUser = async (userProfile: UserProfile) => {
-    if (userProfile.is_admin) {
-      setMessage({ type: 'error', text: 'Admin-Konten können nicht gelöscht werden.' });
+    if (isProtectedAccount(userProfile)) {
+      setMessage({ type: 'error', text: `Das Konto ${PROTECTED_ADMIN_EMAIL} kann nicht gelöscht werden.` });
       return;
     }
     if (userProfile.id === user?.id) {
@@ -549,7 +554,7 @@ export default function Admin() {
     }
 
     const confirmed = window.confirm(
-      `Benutzer ${userProfile.email} endgültig löschen?\n\n` +
+      `${userProfile.is_admin ? 'Admin' : 'Benutzer'} ${userProfile.email} endgültig löschen?\n\n` +
       'Gelöscht werden: das Konto, alle Filebox-Ordner und -Dateien, Freigaben, Playlists, Favoriten und Zugangsrechte.\n' +
       'Erhalten bleiben: hochgeladene Fotos sowie Musiktitel und Musik-Alben (gehen an dich über).\n\n' +
       'Dies kann nicht rückgängig gemacht werden.'
@@ -1551,7 +1556,6 @@ export default function Admin() {
                             }
 														</button>
 														{!userProfile.is_admin &&
-                          <>
                           <button data-ev-id="ev_ee1e494e8e"
                           onClick={() => handleRevokeAllAccess(userProfile)}
                           disabled={actionLoading === userProfile.id}
@@ -1560,7 +1564,8 @@ export default function Admin() {
 
 																<ShieldOff className="w-4 h-4" />
 															</button>
-                          {userProfile.id !== user?.id &&
+                          }
+                          {userProfile.id !== user?.id && !isProtectedAccount(userProfile) &&
                             <button
                             onClick={() => handleDeleteUser(userProfile)}
                             disabled={actionLoading === `delete-${userProfile.id}`}
@@ -1570,8 +1575,7 @@ export default function Admin() {
                               {actionLoading === `delete-${userProfile.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserMinus className="w-4 h-4" />}
                             </button>
                             }
-                          </>
-                          }
+
 													</div>
 												</td>
 											</tr>

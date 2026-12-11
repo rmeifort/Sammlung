@@ -3,6 +3,7 @@
 //   { action: 'reset-password', userId, redirectTo }  -> Mail an die E-Mail-Adresse des Kontos
 //   { action: 'delete',         userId }
 // Aufrufer muss angemeldet und Admin sein (profiles.is_admin oder Eintrag in admin_users).
+// Löschen: auch Admins, außer dem eigenen Konto und ralf@meifort.com.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const corsHeaders = {
@@ -13,6 +14,9 @@ const corsHeaders = {
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+
+// Dieses Admin-Konto bleibt immer erhalten (andere Admins dürfen gelöscht werden).
+const PROTECTED_EMAIL = 'ralf@meifort.com';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -78,12 +82,8 @@ Deno.serve(async (req) => {
 
       case 'delete': {
         if (userId === caller.id) return json({ error: 'Du kannst dein eigenes Konto nicht löschen' }, 400);
-        const [{ data: targetProfile }, { data: targetAdmin }] = await Promise.all([
-          admin.from('profiles').select('is_admin').eq('id', userId).maybeSingle(),
-          admin.from('admin_users').select('user_id').eq('user_id', userId).maybeSingle(),
-        ]);
-        if (targetProfile?.is_admin || targetAdmin) {
-          return json({ error: 'Admin-Konten können nicht gelöscht werden' }, 400);
+        if ((target.email ?? '').toLowerCase() === PROTECTED_EMAIL) {
+          return json({ error: `Das Konto ${PROTECTED_EMAIL} kann nicht gelöscht werden` }, 400);
         }
 
         // 1. Daten aufräumen, Musikbibliothek übertragen, Dateiliste holen
