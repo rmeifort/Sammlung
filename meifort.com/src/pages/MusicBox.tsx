@@ -784,6 +784,35 @@ export default function MusicBox() {
                     Zurück zu Alben
                   </button>
             }
+                {selectedAlbum && selectedAlbum.id !== UNASSIGNED_ALBUM.id && (() => {
+              const info = albums.find((a) => a.id === selectedAlbum.id) ?? selectedAlbum;
+              return (
+                <div className="flex items-start gap-4 mb-6">
+                      <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden bg-muted shrink-0 flex items-center justify-center border border-border">
+                        {info.coverUrl ?
+                    <img src={info.coverUrl} alt={info.title} className="w-full h-full object-cover" /> :
+                    <Music className="w-10 h-10 text-text-muted" />}
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="text-xl font-semibold text-text truncate">{info.title}</h2>
+                        {(info.artist || info.release_year) &&
+                    <p className="text-sm text-text-muted">{[info.artist, info.release_year].filter(Boolean).join(' · ')}</p>
+                    }
+                        {info.description &&
+                    <p className="text-sm text-text-muted mt-2 whitespace-pre-line">{info.description}</p>
+                    }
+                        {filteredTracks.length > 0 &&
+                    <button
+                      onClick={() => handlePlayAll(filteredTracks)}
+                      className="mt-3 flex items-center gap-2 px-4 py-1.5 bg-primary text-primary-foreground rounded-full text-sm hover:bg-primary-muted transition-colors">
+
+                            <Play className="w-4 h-4" /> Album abspielen
+                          </button>
+                    }
+                      </div>
+                    </div>);
+
+            })()}
 
                 {filteredTracks.length === 0 ?
             <div data-ev-id="ev_5057f4a6c7" className="text-center py-12 text-text-muted">

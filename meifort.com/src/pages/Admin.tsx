@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
-import { Shield, Users, CheckCircle, XCircle, Trash2, Mail, Loader2, Key, Bell, Clock, Folder, Image, MessageSquare, Eye, EyeOff, BarChart3, Music, Upload, LayoutDashboard, TrendingUp, ArrowRight, UserCheck, UserX, AlertCircle, Activity, ChevronDown, ChevronUp, Download, Share2, FolderPlus, Pencil, Lock, ArrowLeft, File, Settings } from 'lucide-react';
+import { Shield, Users, CheckCircle, XCircle, Trash2, Mail, Loader2, Key, Bell, Clock, Folder, Image, MessageSquare, Eye, EyeOff, BarChart3, Music, Upload, LayoutDashboard, TrendingUp, ArrowRight, UserCheck, UserX, AlertCircle, Activity, ChevronDown, ChevronUp, Download, Share2, FolderPlus, Pencil, Lock, ArrowLeft, File, Settings, Volume2, Copy } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import PhotoAlbumManager from '@/components/Admin/PhotoAlbumManager';
@@ -231,17 +231,33 @@ export default function Admin() {
     setMessage(null);
 
     try {
+      // Grant album access to user (fall back to e-mail if request has no user id)
+      let targetUserId = request.user_id;
+      if (!targetUserId) {
+        const { data: profileByEmail } = await supabase.
+        from('profiles').
+        select('id').
+        ilike('email', request.email).
+        maybeSingle();
+        targetUserId = profileByEmail?.id ?? null;
+      }
+      if (!targetUserId) {
+        setMessage({ type: 'error', text: `Zu ${request.email} existiert kein Benutzerkonto. Der Benutzer muss sich zuerst registrieren.` });
+        return;
+      }
+
+      const { error: accessError } = await supabase.
+      from('profiles').
+      update({ has_album_access: true }).
+      eq('id', targetUserId);
+      if (accessError) throw accessError;
+
       // Update request status
-      await supabase.
+      const { error: statusError } = await supabase.
       from('album_access_requests').
       update({ status: 'approved' }).
       eq('id', request.id);
-
-      // Grant album access to user
-      await supabase.
-      from('profiles').
-      update({ has_album_access: true }).
-      eq('id', request.user_id);
+      if (statusError) throw statusError;
 
       // Send notification email
       const emailResult = await sendAccessNotification(request.email, request.name);
@@ -267,10 +283,11 @@ export default function Admin() {
     setMessage(null);
 
     try {
-      await supabase.
+      const { error } = await supabase.
       from('album_access_requests').
       update({ status: 'denied' }).
       eq('id', request.id);
+      if (error) throw error;
 
       setMessage({ type: 'success', text: `Anfrage von ${request.name} wurde abgelehnt.` });
       fetchData();
@@ -288,15 +305,6 @@ export default function Admin() {
     setMessage(null);
 
     try {
-      // Update request status
-      await supabase.
-      from('music_access_requests').
-      update({
-        status: 'approved',
-        processed_at: new Date().toISOString()
-      }).
-      eq('id', request.id);
-
       // Check if permission exists
       const { data: existingPerm } = await supabase.
       from('music_permissions').
@@ -307,22 +315,32 @@ export default function Admin() {
       const canListen = true;
       const canUpload = request.request_type === 'upload';
 
-      if (existingPerm) {
-        await supabase.
-        from('music_permissions').
-        update({
-          can_listen: canListen,
-          can_upload: existingPerm.can_upload || canUpload,
-          updated_at: new Date().toISOString()
-        }).
-        eq('id', existingPerm.id);
-      } else {
-        await supabase.from('music_permissions').insert({
-          user_id: request.user_id,
-          can_listen: canListen,
-          can_upload: canUpload
-        });
-      }
+      const { error: permError } = existingPerm ?
+      await supabase.
+      from('music_permissions').
+      update({
+        can_listen: canListen,
+        can_upload: existingPerm.can_upload || canUpload,
+        updated_at: new Date().toISOString()
+      }).
+      eq('id', existingPerm.id) :
+      await supabase.from('music_permissions').insert({
+        user_id: request.user_id,
+        can_listen: canListen,
+        can_upload: canUpload
+      });
+      if (permError) throw permError;
+
+      // Update request status
+      const { error: statusError } = await supabase.
+      from('music_access_requests').
+      update({
+        status: 'approved',
+        processed_at: new Date().toISOString(),
+        processed_by: user?.id ?? null
+      }).
+      eq('id', request.id);
+      if (statusError) throw statusError;
 
       setMessage({
         type: 'success',
@@ -344,13 +362,15 @@ export default function Admin() {
     setMessage(null);
 
     try {
-      await supabase.
+      const { error } = await supabase.
       from('music_access_requests').
       update({
         status: 'rejected',
-        processed_at: new Date().toISOString()
+        processed_at: new Date().toISOString(),
+        processed_by: user?.id ?? null
       }).
       eq('id', request.id);
+      if (error) throw error;
 
       setMessage({
         type: 'success',
@@ -398,22 +418,21 @@ export default function Admin() {
       eq('user_id', userProfile.id).
       maybeSingle();
 
-      if (existingPerm) {
-        await supabase.
-        from('music_permissions').
-        update({
-          can_listen: newListen,
-          can_upload: newUpload,
-          updated_at: new Date().toISOString()
-        }).
-        eq('user_id', userProfile.id);
-      } else {
-        await supabase.from('music_permissions').insert({
-          user_id: userProfile.id,
-          can_listen: newListen,
-          can_upload: newUpload
-        });
-      }
+      const { error } = existingPerm ?
+      await supabase.
+      from('music_permissions').
+      update({
+        can_listen: newListen,
+        can_upload: newUpload,
+        updated_at: new Date().toISOString()
+      }).
+      eq('user_id', userProfile.id) :
+      await supabase.from('music_permissions').insert({
+        user_id: userProfile.id,
+        can_listen: newListen,
+        can_upload: newUpload
+      });
+      if (error) throw error;
 
       setMessage({
         type: 'success',
@@ -433,10 +452,11 @@ export default function Admin() {
     setMessage(null);
 
     try {
-      await supabase.
+      const { error } = await supabase.
       from('profiles').
       update({ has_album_access: !userProfile.has_album_access }).
       eq('id', userProfile.id);
+      if (error) throw error;
 
       setMessage({
         type: 'success',
@@ -479,22 +499,29 @@ export default function Admin() {
       return;
     }
 
-    const confirmed = window.confirm(`Möchten Sie den Benutzer ${userProfile.email} wirklich löschen?`);
+    const confirmed = window.confirm(
+      `Alle Zugänge für ${userProfile.email} entziehen?\n\n` +
+      'Fotoalbum, Musikbox und Filebox werden gesperrt. Das Konto und die Dateien des Benutzers bleiben erhalten.'
+    );
     if (!confirmed) return;
 
     setActionLoading(userProfile.id);
     setMessage(null);
 
     try {
-      await supabase.
-      from('profiles').
-      update({ has_album_access: false }).
-      eq('id', userProfile.id);
+      const results = await Promise.all([
+      supabase.from('profiles').update({ has_album_access: false }).eq('id', userProfile.id),
+      supabase.from('music_permissions').delete().eq('user_id', userProfile.id),
+      supabase.from('filebox_permissions').delete().eq('user_id', userProfile.id)]
+      );
+      const failed = results.find((r) => r.error);
+      if (failed?.error) throw failed.error;
 
-      setMessage({ type: 'success', text: `Zugang für ${userProfile.email} wurde entzogen.` });
+      setMessage({ type: 'success', text: `Alle Zugänge für ${userProfile.email} wurden entzogen.` });
       fetchData();
     } catch (err) {
-      setMessage({ type: 'error', text: 'Fehler beim Entfernen des Benutzers.' });
+      console.error('Error revoking access:', err);
+      setMessage({ type: 'error', text: 'Fehler beim Entziehen der Zugänge.' });
     } finally {
       setActionLoading(null);
     }
@@ -541,7 +568,7 @@ export default function Admin() {
 
       const { data } = await query;
 
-      setUserActivityLog(data || []);
+      setUserActivityLog((data || []) as typeof userActivityLog);
     } catch (err) {
       console.error('Error fetching activity log:', err);
       setUserActivityLog([]);
@@ -1271,7 +1298,7 @@ export default function Admin() {
                     </div>
                     <div data-ev-id="ev_ae58b03880">
                       <p data-ev-id="ev_457b29b10c" className="text-text font-medium">Benutzer verwalten</p>
-                      <p data-ev-id="ev_f060f670c8" className="text-text-muted text-sm">Rechte bearbeiten & löschen</p>
+                      <p data-ev-id="ev_f060f670c8" className="text-text-muted text-sm">Rechte bearbeiten & entziehen</p>
                     </div>
                   </button>
                   <button data-ev-id="ev_aba4edf544"
@@ -1405,7 +1432,7 @@ export default function Admin() {
                           onClick={() => handleDeleteUser(userProfile)}
                           disabled={actionLoading === userProfile.id}
                           className="p-2 bg-destructive/10 text-destructive rounded-lg hover:bg-destructive/20 transition-colors disabled:opacity-50"
-                          title="Zugang entziehen">
+                          title="Alle Zugänge entziehen">
 
 																<Trash2 className="w-4 h-4" />
 															</button>

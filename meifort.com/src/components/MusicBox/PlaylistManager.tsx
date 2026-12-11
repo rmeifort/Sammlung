@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import ReactCrop, { type Crop, centerCrop, makeAspectCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
-import { Plus, X, Music, MoreVertical, Trash2, Play, ChevronRight, ImageIcon, ImageOff, Loader2, Save } from 'lucide-react';
+import { Plus, X, Music, MoreVertical, Trash2, Play, Pause, ChevronRight, ImageIcon, ImageOff, Loader2, Save, Disc3 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useMusic } from '@/contexts/MusicContext';
 import type { MusicPlaylist, MusicTrack } from './types';
@@ -13,7 +13,7 @@ interface PlaylistManagerProps {
 }
 
 export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: PlaylistManagerProps) {
-  const { playlists, createPlaylist, deletePlaylist, refreshPlaylists } = useMusic();
+  const { playlists, createPlaylist, deletePlaylist, refreshPlaylists, playTrack, setTrackList, currentTrack, isPlaying } = useMusic();
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedPlaylist, setSelectedPlaylist] = useState<MusicPlaylist | null>(null);
@@ -266,6 +266,12 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
     }
   };
 
+  /** Einzelnen Titel abspielen – die Playlist wird zur Warteschlange (weiter mit dem nächsten Titel) */
+  const handlePlayTrack = (track: MusicTrack) => {
+    if (currentTrack?.id !== track.id) setTrackList(playlistTracks);
+    playTrack(track);
+  };
+
   const removeTrackFromPlaylist = async (trackId: string) => {
     if (!supabase || !selectedPlaylist) return;
 
@@ -285,9 +291,10 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
       <div data-ev-id="ev_52ad1822bd" className="p-4">
         {coverUi}
         {/* Header */}
-        <div data-ev-id="ev_6fecec600a" className="flex items-center gap-4 mb-6">
+        <div data-ev-id="ev_6fecec600a" className="flex items-start gap-4 mb-6">
           <button data-ev-id="ev_3342906c6a"
           onClick={() => setSelectedPlaylist(null)}
+          title="Zurück zu Playlists"
           className="p-2 rounded-full hover:bg-muted transition-colors">
 
             <ChevronRight className="w-5 h-5 rotate-180" />
@@ -296,13 +303,13 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
           <button
           onClick={() => triggerCoverUpload(currentPlaylist.id)}
           title="Cover ändern"
-          className="relative w-20 h-20 rounded-lg overflow-hidden flex-shrink-0 group/cover">
+          className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden bg-muted shrink-0 border border-border group/cover">
 
             {currentPlaylist.coverUrl ?
             <img src={currentPlaylist.coverUrl} alt={currentPlaylist.name} className="w-full h-full object-cover" /> :
 
             <div className="w-full h-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
-                <Music className="w-8 h-8 text-primary/50" />
+                <Music className="w-10 h-10 text-primary/50" />
               </div>
             }
             <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover/cover:opacity-100 transition-opacity">
@@ -310,25 +317,23 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
             </div>
           </button>
           
-          <div data-ev-id="ev_209959eb20" className="flex-1">
-            <h2 data-ev-id="ev_53f5ef0b8d" className="text-xl font-bold">{currentPlaylist.name}</h2>
-            {currentPlaylist.description &&
-            <p data-ev-id="ev_5090073376" className="text-sm text-text-muted">{currentPlaylist.description}</p>
-            }
-            <p data-ev-id="ev_1d34c843d6" className="text-xs text-text-muted mt-1">
+          <div data-ev-id="ev_209959eb20" className="min-w-0">
+            <h2 data-ev-id="ev_53f5ef0b8d" className="text-xl font-semibold text-text truncate">{currentPlaylist.name}</h2>
+            <p data-ev-id="ev_1d34c843d6" className="text-sm text-text-muted">
               {playlistTracks.length} Titel
             </p>
-          </div>
-          
-          {playlistTracks.length > 0 &&
-          <button data-ev-id="ev_dde3434109"
-          onClick={handlePlayPlaylist}
-          className="px-4 py-2 bg-primary text-primary-foreground rounded-full hover:bg-primary/90 transition-colors flex items-center gap-2">
+            {currentPlaylist.description &&
+            <p data-ev-id="ev_5090073376" className="text-sm text-text-muted mt-2 whitespace-pre-line">{currentPlaylist.description}</p>
+            }
+            {playlistTracks.length > 0 &&
+            <button data-ev-id="ev_dde3434109"
+            onClick={handlePlayPlaylist}
+            className="mt-3 flex items-center gap-2 px-4 py-1.5 bg-primary text-primary-foreground rounded-full text-sm hover:bg-primary-muted transition-colors">
 
-              <Play className="w-4 h-4" />
-              Abspielen
-            </button>
-          }
+                <Play className="w-4 h-4" /> Playlist abspielen
+              </button>
+            }
+          </div>
         </div>
         
         {/* Track list */}
@@ -347,34 +352,49 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
             {playlistTracks.map((track, index) =>
           <div data-ev-id="ev_09ead8fe9f"
           key={track.id}
-          className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors group">
+          role="button"
+          tabIndex={0}
+          onClick={() => handlePlayTrack(track)}
+          onKeyDown={(e) => {if (e.key === 'Enter' || e.key === ' ') {e.preventDefault();handlePlayTrack(track);}}}
+          title={currentTrack?.id === track.id && isPlaying ? 'Pausieren' : 'Abspielen'}
+          className={`flex items-center gap-2.5 p-2.5 rounded-lg cursor-pointer transition-all group ${
+          currentTrack?.id === track.id ? 'bg-primary/10 border border-primary/20' : 'hover:bg-muted/60'}`
+          }>
 
                 <span data-ev-id="ev_939ed71914" className="w-6 text-center text-sm text-text-muted">
                   {index + 1}
                 </span>
-                
-                {track.coverUrl ?
-            <img data-ev-id="ev_18ba95fd21"
-            src={track.coverUrl}
-            alt={track.title}
-            className="w-10 h-10 rounded object-cover" /> :
 
+                <div className="relative">
+                  {track.coverUrl ?
+              <img data-ev-id="ev_18ba95fd21"
+              src={track.coverUrl}
+              alt={track.title}
+              className="w-12 h-12 rounded-lg object-cover" /> :
 
-            <div data-ev-id="ev_15ae11f628" className="w-10 h-10 rounded bg-muted flex items-center justify-center">
-                    <Music className="w-4 h-4 text-text-muted" />
+              <div data-ev-id="ev_15ae11f628"
+              className="w-12 h-12 rounded-lg flex items-center justify-center"
+              style={{ background: `linear-gradient(135deg, hsl(${track.title.charCodeAt(0) * 7 % 360}, 70%, 60%), hsl(${(track.title.charCodeAt(0) * 7 + 40) % 360}, 70%, 45%))` }}>
+
+                      <Disc3 className={`w-6 h-6 text-white/90 ${currentTrack?.id === track.id && isPlaying ? 'animate-spin' : ''}`} style={{ animationDuration: '3s' }} />
+                    </div>
+              }
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                    {currentTrack?.id === track.id && isPlaying ? <Pause className="w-5 h-5 text-white" /> : <Play className="w-5 h-5 text-white" />}
                   </div>
-            }
+                </div>
                 
                 <div data-ev-id="ev_ecb89debbf" className="flex-1 min-w-0">
-                  <p data-ev-id="ev_27417c3098" className="font-medium truncate">{track.title}</p>
+                  <p data-ev-id="ev_27417c3098" className={`font-medium truncate ${currentTrack?.id === track.id ? 'text-primary' : ''}`}>{track.title}</p>
                   <p data-ev-id="ev_90301c72f3" className="text-sm text-text-muted truncate">
                     {track.artist || 'Unbekannt'}
                   </p>
                 </div>
                 
                 <button data-ev-id="ev_5f8203468a"
-            onClick={() => removeTrackFromPlaylist(track.id)}
-            className="p-2 rounded-full opacity-0 group-hover:opacity-100 hover:bg-red-500/10 text-text-muted hover:text-red-500 transition-all">
+            onClick={(e) => {e.stopPropagation();removeTrackFromPlaylist(track.id);}}
+            title="Aus Playlist entfernen"
+            className="p-2 rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-red-500/10 text-text-muted hover:text-red-500 transition-all">
 
                   <Trash2 className="w-4 h-4" />
                 </button>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { ArrowLeft, Loader2, Pencil, Trash2, ArrowUpDown } from 'lucide-react';
+import { ArrowLeft, Loader2, Pencil, Trash2, ArrowUpDown, ImageIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSectionTracking } from '@/hooks/useSectionTracking';
@@ -199,6 +199,9 @@ export default function AlbumView({ albumId, userId, onBack, onAlbumDeleted }: A
     }
   };
 
+  // Gewähltes Cover, sonst das erste Foto
+  const coverPhoto = photos.find((p) => p.id === album?.cover_photo_id && p.url) ?? photos.find((p) => p.url);
+
   if (loading && !album) {
     return (
       <div data-ev-id="ev_bccfa770cf" className="flex items-center justify-center py-16">
@@ -229,6 +232,25 @@ export default function AlbumView({ albumId, userId, onBack, onAlbumDeleted }: A
 
 						<ArrowLeft className="w-5 h-5 text-text" />
 					</button>
+					{coverPhoto &&
+          (isAdmin ?
+          <button
+            onClick={() => setEditingAlbum(true)}
+            title="Coverbild ändern"
+            className="relative shrink-0 w-16 h-16 rounded-lg overflow-hidden border border-border hover:border-primary/50 transition-colors group/cover">
+
+								<img src={coverPhoto.url} alt={`Cover ${album.name}`} className="w-full h-full object-cover" />
+								<span className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover/cover:bg-black/40 transition-colors">
+									<ImageIcon className="w-5 h-5 text-white opacity-0 group-hover/cover:opacity-100 transition-opacity" />
+								</span>
+							</button> :
+
+          <img
+            src={coverPhoto.url}
+            alt={`Cover ${album.name}`}
+            className="shrink-0 w-16 h-16 rounded-lg object-cover border border-border" />)
+
+          }
 					<div data-ev-id="ev_44676c3da8" className="min-w-0">
 						<h2 data-ev-id="ev_68c2dc3464" className="text-2xl font-semibold text-text truncate">{album.name}</h2>
 						{album.description &&

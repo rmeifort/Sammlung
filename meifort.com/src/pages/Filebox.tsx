@@ -52,17 +52,49 @@ import {
   Settings,
   Link as LinkIcon,
   Copy,
-  RefreshCw } from
+  RefreshCw,
+  FolderUp,
+  FolderInput,
+  FolderOpen } from
 'lucide-react';
 import { Link } from 'react-router';
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 import { useAuth } from '@/contexts/AuthContext';
 import Navbar from '@/components/Navbar';
 import WebDavHelp from '@/components/Filebox/WebDavHelp';
 import WebDavActivity from '@/components/Filebox/WebDavActivity';
+import RenameDialog from '@/components/Filebox/RenameDialog';
+import FolderPickerDialog from '@/components/Filebox/FolderPickerDialog';
+import {
+  buildStoragePath,
+  collectDroppedEntries,
+  collectZipEntries,
+  copyItems,
+  deletePermanently,
+  emptyTrash,
+  ensureFolderPath,
+  moveItems,
+  namesInFolder,
+  renameItem,
+  restoreItems,
+  trashItems,
+  uniqueName,
+  validateName,
+  type BatchResult,
+  type ItemRef,
+  type UploadEntry } from
+'@/components/Filebox/fileboxOps';
 
-// WebDAV-Endpunkt der Filebox (Edge Function der jeweiligen Supabase-Instanz)
-const WEBDAV_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/webdav`;
+// WebDAV-Endpunkt der Filebox:
+//  - Webserver (nginx, Port 8080): <Website>/webdav – nginx leitet an die Edge Function weiter
+//  - Vite-Entwicklungsserver: direkt die Edge Function der Supabase-Instanz
+//  - VITE_WEBDAV_URL überschreibt beides (z. B. für eine eigene Domain)
+const WEBDAV_URL: string =
+import.meta.env.VITE_WEBDAV_URL || (
+import.meta.env.DEV ?
+`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/webdav` :
+`${window.location.origin}/webdav`);
 
 interface FileboxFolder {
   id: string;
@@ -220,9 +252,19 @@ export default function Filebox() {
   const [showSidebar, setShowSidebar] = useState(true);
   const [totalStorageUsed, setTotalStorageUsed] = useState<number>(0);
   const [totalFileCount, setTotalFileCount] = useState<number>(0);
-  const STORAGE_LIMIT = isAdmin ? 5 * 1024 * 1024 * 1024 * 1024 : 1 * 1024 * 1024 * 1024 * 1024; // Admin: 5 TB, User: 1 TB
+  // Speicherlimit aus filebox_permissions (vom Admin gesetzt); Admins ohne Eintrag: 5 TB
+  const [storageLimitMb, setStorageLimitMb] = useState<number | null>(null);
+  const STORAGE_LIMIT = storageLimitMb !== null ?
+  storageLimitMb * 1024 * 1024 :
+  5 * 1024 * 1024 * 1024 * 1024;
   const MAX_FILE_SIZE = 1 * 1024 * 1024 * 1024; // 1 GB max per file
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
+
+  // Dialoge für Umbenennen / Verschieben / Kopieren
+  const [renameTarget, setRenameTarget] = useState<ItemRef | null>(null);
+  const [pickerState, setPickerState] = useState<{mode: 'move' | 'copy';items: ItemRef[];} | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<{done: number;total: number;} | null>(null);
 
   // Drag & Drop state
   const [isDraggingOver, setIsDraggingOver] = useState(false);
@@ -270,8 +312,9 @@ export default function Filebox() {
       from('filebox_permissions').
       select('*').
       eq('user_id', user.id).
-      single();
+      maybeSingle();
 
+      setStorageLimitMb(data?.storage_limit_mb ?? null);
       setHasAccess(!!data || isAdmin);
       setLoading(false);
     };
@@ -279,103 +322,10 @@ export default function Filebox() {
   }, [user, isAdmin]);
 
   useEffect(() => {
-    const doFetch = async () => {
-      if (!hasAccess || !supabase || !user) return;
-      setLoading(true);
-
-      if (showSharedWithMe) {
-        // Get shares where current user is shared_with
-        const { data: sharesData } = await supabase.
-        from('filebox_shares').
-        select('*').
-        eq('shared_with_id', user.id);
-
-        if (sharesData && sharesData.length > 0) {
-          const folderIds = sharesData.filter((s) => s.item_type === 'folder').map((s) => s.item_id);
-          const fileIds = sharesData.filter((s) => s.item_type === 'file').map((s) => s.item_id);
-
-          if (folderIds.length > 0) {
-            const { data: sharedFolders } = await supabase.
-            from('filebox_folders').
-            select('*').
-            in('id', folderIds);
-            setFolders(sharedFolders || []);
-          } else {
-            setFolders([]);
-          }
-
-          if (fileIds.length > 0) {
-            const { data: sharedFiles } = await supabase.
-            from('filebox_files').
-            select('*').
-            in('id', fileIds);
-
-            if (sharedFiles) {
-              const filesWithUrls = await Promise.all(
-                sharedFiles.map(async (file) => {
-                  const { data } = await supabase.storage.
-                  from('filebox').
-                  createSignedUrl(file.file_path, 3600);
-                  return { ...file, url: data?.signedUrl };
-                })
-              );
-              setFiles(filesWithUrls);
-            }
-          } else {
-            setFiles([]);
-          }
-        } else {
-          setFolders([]);
-          setFiles([]);
-        }
-      } else {
-        // Fetch own folders - use .is() for null, .eq() for non-null
-        let foldersQuery = supabase.
-        from('filebox_folders').
-        select('*').
-        eq('owner_id', user.id);
-
-        if (currentFolder === null) {
-          foldersQuery = foldersQuery.is('parent_id', null);
-        } else {
-          foldersQuery = foldersQuery.eq('parent_id', currentFolder);
-        }
-
-        const { data: foldersData } = await foldersQuery.order('name');
-        setFolders(foldersData || []);
-
-        // Fetch own files - use .is() for null, .eq() for non-null
-        let filesQuery = supabase.
-        from('filebox_files').
-        select('*').
-        eq('owner_id', user.id);
-
-        if (currentFolder === null) {
-          filesQuery = filesQuery.is('folder_id', null);
-        } else {
-          filesQuery = filesQuery.eq('folder_id', currentFolder);
-        }
-
-        const { data: filesData } = await filesQuery.order('name');
-
-        if (filesData) {
-          const filesWithUrls = await Promise.all(
-            filesData.map(async (file) => {
-              const { data } = await supabase.storage.
-              from('filebox').
-              createSignedUrl(file.file_path, 3600);
-              return { ...file, url: data?.signedUrl };
-            })
-          );
-          setFiles(filesWithUrls);
-        } else {
-          setFiles([]);
-        }
-      }
-
-      setLoading(false);
-    };
-    doFetch();
+    if (!hasAccess || !user) return;
+    if (showSharedWithMe) fetchSharedWithMe();else
+    fetchContents();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasAccess, currentFolder, showSharedWithMe, user]);
 
   useEffect(() => {
@@ -483,23 +433,6 @@ export default function Filebox() {
     return allFolders.some((f) => f.parent_id === folderId);
   };
 
-  const checkAccess = async () => {
-    if (!supabase || !user) {
-      setHasAccess(false);
-      setLoading(false);
-      return;
-    }
-
-    const { data } = await supabase.
-    from('filebox_permissions').
-    select('*').
-    eq('user_id', user.id).
-    single();
-
-    setHasAccess(!!data || isAdmin);
-    setLoading(false);
-  };
-
   const fetchContents = async () => {
     if (!supabase || !user) return;
     setLoading(true);
@@ -542,19 +475,7 @@ export default function Filebox() {
         console.error('Error fetching files:', filesError);
       }
 
-      if (filesData) {
-        const filesWithUrls = await Promise.all(
-          filesData.map(async (file) => {
-            const { data } = await supabase.storage
-              .from('filebox')
-              .createSignedUrl(file.file_path, 3600);
-            return { ...file, url: data?.signedUrl };
-          })
-        );
-        setFiles(filesWithUrls);
-      } else {
-        setFiles([]);
-      }
+      setFiles(await withSignedUrls(filesData || []));
     } catch (err) {
       console.error('Error in fetchContents:', err);
       setMessage({ type: 'error', text: 'Fehler beim Laden der Inhalte' });
@@ -563,16 +484,37 @@ export default function Filebox() {
     }
   };
 
+  /** Signierte URLs für Vorschau/Download in einem Aufruf erzeugen */
+  const withSignedUrls = async (rows: FileboxFile[]): Promise<FileboxFile[]> => {
+    if (!supabase || rows.length === 0) return rows;
+    const { data } = await supabase.storage.
+    from('filebox').
+    createSignedUrls(rows.map((f) => f.file_path), 3600);
+    return rows.map((f, i) => ({ ...f, url: data?.[i]?.signedUrl ?? undefined }));
+  };
+
   const fetchSharedWithMe = async () => {
     if (!supabase || !user) return;
     setLoading(true);
 
     try {
-      // Get shares where current user is shared_with
-      const { data: sharesData, error: sharesError } = await supabase
-        .from('filebox_shares')
-        .select('*')
-        .eq('shared_with_id', user.id);
+      // In einem freigegebenen Ordner: dessen Inhalt anzeigen (RLS lässt nur Freigegebenes durch)
+      if (currentFolder) {
+        const [{ data: subFolders }, { data: folderFiles }] = await Promise.all([
+        supabase.from('filebox_folders').select('*').eq('parent_id', currentFolder).is('deleted_at', null).order('name'),
+        supabase.from('filebox_files').select('*').eq('folder_id', currentFolder).is('deleted_at', null).order('name')]
+        );
+        setFolders(subFolders || []);
+        setFiles(await withSignedUrls(folderFiles || []));
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const { data: sharesData, error: sharesError } = await supabase.
+      from('filebox_shares').
+      select('*').
+      eq('shared_with_id', user.id).
+      or(`expires_at.is.null,expires_at.gt.${now}`);
 
       if (sharesError) {
         console.error('Error fetching shares:', sharesError);
@@ -581,56 +523,20 @@ export default function Filebox() {
         return;
       }
 
-      if (sharesData && sharesData.length > 0) {
-        const folderIds = sharesData.filter((s) => s.item_type === 'folder').map((s) => s.item_id);
-        const fileIds = sharesData.filter((s) => s.item_type === 'file').map((s) => s.item_id);
+      const folderIds = (sharesData || []).filter((s) => s.item_type === 'folder').map((s) => s.item_id);
+      const fileIds = (sharesData || []).filter((s) => s.item_type === 'file').map((s) => s.item_id);
 
-        if (folderIds.length > 0) {
-          const { data: sharedFolders, error: foldersError } = await supabase
-            .from('filebox_folders')
-            .select('*')
-            .in('id', folderIds)
-            .is('deleted_at', null);
-          
-          if (foldersError) {
-            console.error('Error fetching shared folders:', foldersError);
-          }
-          setFolders(sharedFolders || []);
-        } else {
-          setFolders([]);
-        }
+      const [{ data: sharedFolders }, { data: sharedFiles }] = await Promise.all([
+      folderIds.length > 0 ?
+      supabase.from('filebox_folders').select('*').in('id', folderIds).is('deleted_at', null).order('name') :
+      Promise.resolve({ data: [] as FileboxFolder[] }),
+      fileIds.length > 0 ?
+      supabase.from('filebox_files').select('*').in('id', fileIds).is('deleted_at', null).order('name') :
+      Promise.resolve({ data: [] as FileboxFile[] })]
+      );
 
-        if (fileIds.length > 0) {
-          const { data: sharedFiles, error: filesError } = await supabase
-            .from('filebox_files')
-            .select('*')
-            .in('id', fileIds)
-            .is('deleted_at', null);
-
-          if (filesError) {
-            console.error('Error fetching shared files:', filesError);
-          }
-
-          if (sharedFiles) {
-            const filesWithUrls = await Promise.all(
-              sharedFiles.map(async (file) => {
-                const { data } = await supabase.storage
-                  .from('filebox')
-                  .createSignedUrl(file.file_path, 3600);
-                return { ...file, url: data?.signedUrl };
-              })
-            );
-            setFiles(filesWithUrls);
-          } else {
-            setFiles([]);
-          }
-        } else {
-          setFiles([]);
-        }
-      } else {
-        setFolders([]);
-        setFiles([]);
-      }
+      setFolders(sharedFolders || []);
+      setFiles(await withSignedUrls(sharedFiles || []));
     } catch (err) {
       console.error('Error in fetchSharedWithMe:', err);
       setMessage({ type: 'error', text: 'Fehler beim Laden der geteilten Inhalte' });
@@ -643,7 +549,7 @@ export default function Filebox() {
 
   const navigateToFolder = async (folderId: string | null, folderName?: string) => {
     if (folderId === null) {
-      setBreadcrumbs([{ id: null, name: 'Meine Dateien' }]);
+      setBreadcrumbs([{ id: null, name: showSharedWithMe ? 'Geteilt mit mir' : 'Meine Dateien' }]);
     } else if (folderName) {
       setBreadcrumbs((prev) => [...prev, { id: folderId, name: folderName }]);
     }
@@ -677,148 +583,157 @@ export default function Filebox() {
     }
   };
 
+  /** Nach Änderungen: aktuelle Ansicht, Ordnerbaum und ggf. Papierkorb neu laden */
+  const refreshView = () => {
+    if (showSharedWithMe) fetchSharedWithMe();else
+    fetchContents();
+    refreshAllFolders();
+    if (showTrash) fetchTrash();
+  };
+
+  const describeBatch = (verb: string, result: BatchResult): {type: 'success' | 'error';text: string;} => {
+    const n = result.done.length;
+    if (result.skipped.length === 0) {
+      return { type: 'success', text: n === 1 ? `"${result.done[0].name}" ${verb}` : `${n} Elemente ${verb}` };
+    }
+    const reasons = Array.from(new Set(result.skipped.map((s) => s.reason))).join('; ');
+    return { type: 'error', text: `${n} ${verb}, ${result.skipped.length} übersprungen: ${reasons}` };
+  };
+
   const handleCreateFolder = async () => {
-    if (!supabase || !user || !newFolderName.trim()) return;
+    if (!supabase || !user) return;
+    const name = newFolderName.trim();
+    const invalid = validateName(name);
+    if (invalid) {
+      setMessage({ type: 'error', text: invalid });
+      return;
+    }
 
     setActionLoading('create-folder');
-    const { error } = await supabase.
-    from('filebox_folders').
-    insert({
-      name: newFolderName.trim(),
-      parent_id: currentFolder,
-      owner_id: user.id
-    });
-
-    if (error) {
-      setMessage({ type: 'error', text: 'Fehler beim Erstellen des Ordners' });
-    } else {
-      // Get the created folder ID for logging
-      const { data: newFolder } = await supabase.
-      from('filebox_folders').
-      select('id').
-      eq('name', newFolderName.trim()).
-      eq('owner_id', user.id).
-      order('created_at', { ascending: false }).
-      limit(1).
-      single();
-
-      if (newFolder) {
-        await logActivity('create_folder', 'folder', newFolder.id, newFolderName.trim());
+    try {
+      const taken = await namesInFolder(user.id, currentFolder);
+      if (Array.from(taken).some((n) => n.toLowerCase() === name.toLowerCase())) {
+        setMessage({ type: 'error', text: `In diesem Ordner gibt es bereits "${name}"` });
+        return;
       }
+
+      const { data: newFolder, error } = await supabase.
+      from('filebox_folders').
+      insert({ name, parent_id: currentFolder, owner_id: user.id }).
+      select('id').
+      single();
+      if (error) throw error;
+
+      await logActivity('create_folder', 'folder', newFolder.id, name);
       setMessage({ type: 'success', text: 'Ordner erstellt' });
       setNewFolderName('');
       setShowNewFolderDialog(false);
       fetchContents();
       refreshAllFolders();
+    } catch (err) {
+      console.error('Create folder error:', err);
+      setMessage({ type: 'error', text: 'Fehler beim Erstellen des Ordners' });
+    } finally {
+      setActionLoading(null);
     }
-    setActionLoading(null);
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!supabase || !user || !e.target.files?.length) return;
-
-    setUploading(true);
-    const uploadedFiles: string[] = [];
-    const failedFiles: string[] = [];
-    const oversizedFiles: string[] = [];
-
-    for (const file of Array.from(e.target.files)) {
-      // Check file size limit (1 GB)
-      if (file.size > MAX_FILE_SIZE) {
-        console.warn(`File too large: ${file.name} (${(file.size / 1024 / 1024 / 1024).toFixed(2)} GB)`);
-        oversizedFiles.push(`${file.name} (${(file.size / 1024 / 1024 / 1024).toFixed(2)} GB)`);
-        continue;
-      }
-
-      const filePath = `${user.id}/${currentFolder || 'root'}/${Date.now()}_${file.name}`;
-
-      // Step 1: Upload to storage
-      const { error: uploadError } = await supabase.storage
-        .from('filebox')
-        .upload(filePath, file);
-
-      if (uploadError) {
-        console.error('Storage upload error for', file.name, uploadError);
-        failedFiles.push(file.name);
-        continue;
-      }
-
-      // Step 2: Create database record
-      const { error: dbError } = await supabase
-        .from('filebox_files')
-        .insert({
-          name: file.name,
-          file_path: filePath,
-          file_size: file.size,
-          mime_type: file.type,
-          folder_id: currentFolder,
-          owner_id: user.id
-        });
-
-      if (dbError) {
-        // Database insert failed - clean up the orphaned storage file
-        console.error('DB insert error for', file.name, dbError);
-        const { error: cleanupError } = await supabase.storage
-          .from('filebox')
-          .remove([filePath]);
-        
-        if (cleanupError) {
-          console.error('Failed to clean up orphaned storage file:', filePath, cleanupError);
-        } else {
-          console.log('Cleaned up orphaned storage file:', filePath);
-        }
-        
-        failedFiles.push(file.name);
-        continue;
-      }
-
-      // Step 3: Log activity
-      uploadedFiles.push(file.name);
-      const { data: insertedFile } = await supabase
-        .from('filebox_files')
-        .select('id')
-        .eq('file_path', filePath)
-        .single();
-      
-      if (insertedFile) {
-        await logActivity('upload', 'file', insertedFile.id, file.name, { size: file.size });
-      }
+  /**
+   * Lädt Dateien (optional mit Ordnerstruktur) in den aktuellen Ordner.
+   * Gleichnamige Dateien werden nicht überschrieben, sondern als "Name (1).ext" abgelegt.
+   */
+  const uploadEntries = async (entries: UploadEntry[]) => {
+    if (!supabase || !user || entries.length === 0) return;
+    if (showSharedWithMe || showTrash || showFavorites || showRecent) {
+      setMessage({ type: 'error', text: 'Hochladen ist nur unter "Meine Dateien" möglich' });
+      return;
     }
 
-    // Show appropriate message based on results
-    const totalFailed = failedFiles.length + oversizedFiles.length;
-    
-    if (uploadedFiles.length > 0 && totalFailed > 0) {
-      // Partial success
-      const errorDetails: string[] = [];
-      if (oversizedFiles.length > 0) {
-        errorDetails.push(`${oversizedFiles.length} zu groß (max. 1 GB)`);
+    const oversized = entries.filter((e) => e.file.size > MAX_FILE_SIZE);
+    const valid = entries.filter((e) => e.file.size <= MAX_FILE_SIZE);
+    const totalNew = valid.reduce((sum, e) => sum + e.file.size, 0);
+    if (totalStorageUsed + totalNew > STORAGE_LIMIT) {
+      setMessage({ type: 'error', text: `Nicht genug Speicherplatz (frei: ${formatFileSize(Math.max(0, STORAGE_LIMIT - totalStorageUsed))})` });
+      return;
+    }
+
+    setUploading(true);
+    setUploadProgress({ done: 0, total: valid.length });
+    const failed: string[] = [];
+    let uploaded = 0;
+    const folderCache = new Map<string, string | null>();
+    const namesCache = new Map<string, Set<string>>();
+
+    for (const { file, dir } of valid) {
+      try {
+        const folderId = await ensureFolderPath(user.id, currentFolder, dir, folderCache);
+        const key = folderId ?? 'root';
+        if (!namesCache.has(key)) namesCache.set(key, await namesInFolder(user.id, folderId));
+        const taken = namesCache.get(key)!;
+        const name = uniqueName(file.name, taken);
+        const filePath = buildStoragePath(user.id, folderId, name);
+
+        const { error: uploadError } = await supabase.storage.
+        from('filebox').
+        upload(filePath, file, { contentType: file.type || undefined });
+        if (uploadError) throw uploadError;
+
+        const { data: inserted, error: dbError } = await supabase.
+        from('filebox_files').
+        insert({
+          name,
+          file_path: filePath,
+          file_size: file.size,
+          mime_type: file.type || null,
+          folder_id: folderId,
+          owner_id: user.id
+        }).
+        select('id').
+        single();
+
+        if (dbError) {
+          await supabase.storage.from('filebox').remove([filePath]);
+          throw dbError;
+        }
+
+        taken.add(name);
+        uploaded++;
+        await logActivity('upload', 'file', inserted.id, name, { size: file.size });
+      } catch (err) {
+        console.error('Upload error for', file.name, err);
+        failed.push(file.name);
       }
-      if (failedFiles.length > 0) {
-        errorDetails.push(`${failedFiles.length} fehlgeschlagen`);
-      }
-      setMessage({ 
-        type: 'error', 
-        text: `${uploadedFiles.length} hochgeladen, ${errorDetails.join(', ')}` 
-      });
-      fetchContents();
-    } else if (uploadedFiles.length > 0) {
-      // All successful
-      setMessage({ type: 'success', text: `${uploadedFiles.length} Datei(en) hochgeladen` });
-      fetchContents();
-    } else if (oversizedFiles.length > 0) {
-      // Only oversized files
-      setMessage({ 
-        type: 'error', 
-        text: `Dateien über 1 GB nicht unterstützt: ${oversizedFiles.slice(0, 3).join(', ')}${oversizedFiles.length > 3 ? '...' : ''}` 
-      });
-    } else if (failedFiles.length > 0) {
-      // Only failed files
-      setMessage({ type: 'error', text: `Upload fehlgeschlagen: ${failedFiles.slice(0, 3).join(', ')}${failedFiles.length > 3 ? '...' : ''}` });
+      setUploadProgress((prev) => prev ? { ...prev, done: prev.done + 1 } : prev);
+    }
+
+    const problems: string[] = [];
+    if (oversized.length > 0) problems.push(`${oversized.length} zu groß (max. 1 GB)`);
+    if (failed.length > 0) problems.push(`${failed.length} fehlgeschlagen: ${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ' …' : ''}`);
+
+    if (problems.length > 0) {
+      setMessage({ type: 'error', text: `${uploaded} hochgeladen, ${problems.join(', ')}` });
+    } else {
+      setMessage({ type: 'success', text: `${uploaded} Datei(en) hochgeladen` });
     }
 
     setUploading(false);
-    if (e.target) e.target.value = '';
+    setUploadProgress(null);
+    if (uploaded > 0 || folderCache.size > 0) {
+      fetchContents();
+      refreshAllFolders();
+    }
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const list = Array.from(input.files ?? []);
+    // Bei Ordner-Upload liefert der Browser "Ordner/Unterordner/datei.txt"
+    const entries = list.map((file) => {
+      const rel = (file as File & {webkitRelativePath?: string;}).webkitRelativePath || '';
+      return { file, dir: rel.split('/').slice(0, -1).join('/') };
+    });
+    input.value = '';
+    await uploadEntries(entries);
   };
 
   // Drag & Drop file upload handler
@@ -844,56 +759,14 @@ export default function Filebox() {
     e.stopPropagation();
     setIsDraggingOver(false);
 
-    // Handle file drops from desktop
-    if (e.dataTransfer.files?.length > 0) {
-      await handleFileDrop(e.dataTransfer.files);
-      return;
+    // Dateien und Ordner vom Desktop
+    if (e.dataTransfer.types.includes('Files')) {
+      const entries = await collectDroppedEntries(e.dataTransfer);
+      await uploadEntries(entries);
     }
   };
 
-  const handleFileDrop = async (fileList: FileList) => {
-    if (!supabase || !user) return;
-
-    setUploading(true);
-    const uploadedFiles: string[] = [];
-
-    for (const file of Array.from(fileList)) {
-      const filePath = `${user.id}/${currentFolder || 'root'}/${Date.now()}_${file.name}`;
-
-      const { error: uploadError } = await supabase.storage.
-      from('filebox').
-      upload(filePath, file);
-
-      if (uploadError) {
-        setMessage({ type: 'error', text: `Fehler beim Hochladen von ${file.name}` });
-        continue;
-      }
-
-      const { error: dbError } = await supabase.
-      from('filebox_files').
-      insert({
-        name: file.name,
-        file_path: filePath,
-        file_size: file.size,
-        mime_type: file.type,
-        folder_id: currentFolder,
-        owner_id: user.id
-      });
-
-      if (!dbError) {
-        uploadedFiles.push(file.name);
-      }
-    }
-
-    if (uploadedFiles.length > 0) {
-      setMessage({ type: 'success', text: `${uploadedFiles.length} Datei(en) per Drag & Drop hochgeladen` });
-      fetchContents();
-    }
-
-    setUploading(false);
-  };
-
-  // Drag & Drop for moving files/folders
+  // Drag & Drop zum Verschieben (bei Mehrfachauswahl werden alle markierten Elemente verschoben)
   const handleItemDragStart = (e: React.DragEvent, type: 'file' | 'folder', id: string, name: string) => {
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('application/json', JSON.stringify({ type, id, name }));
@@ -905,12 +778,15 @@ export default function Filebox() {
     setDropTargetFolder(null);
   };
 
-  const handleFolderDragOver = (e: React.DragEvent, folderId: string) => {
+  const ROOT_DROP_ID = '__root__';
+
+  const handleFolderDragOver = (e: React.DragEvent, folderId: string | null) => {
+    if (!draggedItem) return;
     e.preventDefault();
     e.stopPropagation();
-    if (draggedItem && draggedItem.id !== folderId) {
+    if (draggedItem.id !== folderId) {
       e.dataTransfer.dropEffect = 'move';
-      setDropTargetFolder(folderId);
+      setDropTargetFolder(folderId ?? ROOT_DROP_ID);
     }
   };
 
@@ -920,231 +796,191 @@ export default function Filebox() {
     setDropTargetFolder(null);
   };
 
-  const handleFolderDrop = async (e: React.DragEvent, targetFolderId: string) => {
+  /** Elemente, auf die sich eine Aktion bezieht: die Auswahl, falls das Element dazugehört */
+  const itemsFor = (item: ItemRef): ItemRef[] =>
+  selectedItems.has(`${item.type}-${item.id}`) && selectedItems.size > 1 ? getSelectedRefs() : [item];
+
+  const handleFolderDrop = async (e: React.DragEvent, targetFolderId: string | null) => {
     e.preventDefault();
     e.stopPropagation();
     setDropTargetFolder(null);
 
-    if (!supabase || !user || !draggedItem) return;
-    if (draggedItem.id === targetFolderId) return;
-
-    // Prevent dropping a folder into itself or its children
-    if (draggedItem.type === 'folder') {
-      const isChild = await isFolderDescendant(draggedItem.id, targetFolderId);
-      if (isChild) {
-        setMessage({ type: 'error', text: 'Ein Ordner kann nicht in sich selbst verschoben werden' });
-        setDraggedItem(null);
-        return;
-      }
-    }
-
-    const table = draggedItem.type === 'file' ? 'filebox_files' : 'filebox_folders';
-    const updateField = draggedItem.type === 'file' ? 'folder_id' : 'parent_id';
-
-    const { error } = await supabase.
-    from(table).
-    update({ [updateField]: targetFolderId, updated_at: new Date().toISOString() }).
-    eq('id', draggedItem.id).
-    eq('owner_id', user.id);
-
-    if (error) {
-      setMessage({ type: 'error', text: 'Fehler beim Verschieben' });
-    } else {
-      const targetFolderName = targetFolderId ?
-      allFolders.find((f) => f.id === targetFolderId)?.name || 'Unbekannt' :
-      'Meine Dateien';
-      await logActivity('move', draggedItem.type, draggedItem.id, draggedItem.name, { to_folder: targetFolderName });
-      setMessage({ type: 'success', text: `"${draggedItem.name}" verschoben` });
-      fetchContents();
-      refreshAllFolders();
-    }
-
+    if (!user || !draggedItem) return;
+    const items = itemsFor(draggedItem);
     setDraggedItem(null);
+    if (items.length === 1 && items[0].id === targetFolderId) return;
+    await performMove(items, targetFolderId);
   };
 
-  const isFolderDescendant = async (parentId: string, childId: string): Promise<boolean> => {
-    if (parentId === childId) return true;
-    const folder = allFolders.find((f) => f.id === childId);
-    if (!folder || !folder.parent_id) return false;
-    if (folder.parent_id === parentId) return true;
-    return isFolderDescendant(parentId, folder.parent_id);
-    if (fileInputRef.current) fileInputRef.current.value = '';
+  const performMove = async (items: ItemRef[], targetFolderId: string | null) => {
+    if (!user) return;
+    try {
+      const result = await moveItems(user.id, items, targetFolderId);
+      const targetName = targetFolderId ?
+      allFolders.find((f) => f.id === targetFolderId)?.name || 'Unbekannt' :
+      'Meine Dateien';
+      for (const item of result.done) {
+        await logActivity('move', item.type, item.id, item.name, { to_folder: targetName });
+      }
+      setMessage(describeBatch(`nach "${targetName}" verschoben`, result));
+      clearSelection();
+      refreshView();
+    } catch (err) {
+      console.error('Move error:', err);
+      setMessage({ type: 'error', text: 'Fehler beim Verschieben' });
+    }
+  };
+
+  const performCopy = async (items: ItemRef[], targetFolderId: string | null) => {
+    if (!user) return;
+    try {
+      const result = await copyItems(user.id, items, targetFolderId);
+      for (const item of result.done) {
+        await logActivity('copy', item.type, item.id, item.name, { to_folder: targetFolderId });
+      }
+      setMessage(describeBatch('kopiert', result));
+      clearSelection();
+      refreshView();
+    } catch (err) {
+      console.error('Copy error:', err);
+      setMessage({ type: 'error', text: 'Fehler beim Kopieren' });
+    }
+  };
+
+  const handleRename = async (item: ItemRef, newName: string) => {
+    if (!user) return;
+    const parentId = item.type === 'folder' ?
+    allFolders.find((f) => f.id === item.id)?.parent_id ?? null :
+    files.find((f) => f.id === item.id)?.folder_id ?? currentFolder;
+    await renameItem(user.id, item, newName, parentId);
+    await logActivity('rename', item.type, item.id, newName, { old_name: item.name });
+    setRenameTarget(null);
+    setMessage({ type: 'success', text: `Umbenannt in "${newName}"` });
+    // Breadcrumbs aktualisieren, falls ein Ordner im Pfad umbenannt wurde
+    if (item.type === 'folder') {
+      setBreadcrumbs((prev) => prev.map((c) => c.id === item.id ? { ...c, name: newName } : c));
+    }
+    refreshView();
+  };
+
+  /** Ausgewählte Elemente als Referenzen (für Stapelaktionen) */
+  const getSelectedRefs = (): ItemRef[] => {
+    const refs: ItemRef[] = [];
+    selectedItems.forEach((key) => {
+      const [type, ...rest] = key.split('-');
+      const id = rest.join('-');
+      if (type === 'folder') {
+        const f = folders.find((x) => x.id === id);
+        if (f) refs.push({ type: 'folder', id, name: f.name });
+      } else {
+        const f = files.find((x) => x.id === id);
+        if (f) refs.push({ type: 'file', id, name: f.name });
+      }
+    });
+    return refs;
+  };
+
+  const handleBulkDelete = async () => {
+    const items = getSelectedRefs();
+    if (!user || items.length === 0) return;
+    setActionLoading('bulk-delete');
+    try {
+      const result = await trashItems(user.id, items);
+      for (const item of result.done) await logActivity('delete', item.type, item.id, item.name);
+      setMessage(describeBatch('in den Papierkorb verschoben', result));
+      clearSelection();
+      refreshView();
+    } catch (err) {
+      console.error('Bulk delete error:', err);
+      setMessage({ type: 'error', text: 'Fehler beim Löschen' });
+    } finally {
+      setActionLoading(null);
+    }
   };
 
   const handleDelete = async (type: 'file' | 'folder', id: string) => {
-    if (!supabase || !user) {
-      console.error('Delete failed: supabase or user not available');
-      return;
-    }
-
+    if (!user) return;
     setActionLoading(`delete-${id}`);
-
-    // Get item name before deleting - check both folders and allFolders
     const itemName = type === 'folder' ?
-      (folders.find((f) => f.id === id)?.name || allFolders.find((f) => f.id === id)?.name || 'Unbekannt') :
-      files.find((f) => f.id === id)?.name || 'Unbekannt';
+    folders.find((f) => f.id === id)?.name || allFolders.find((f) => f.id === id)?.name || 'Unbekannt' :
+    files.find((f) => f.id === id)?.name || 'Unbekannt';
 
     try {
-      // Soft delete - move to trash
-      const table = type === 'folder' ? 'filebox_folders' : 'filebox_files';
-      
-      console.log('Attempting to delete:', { type, id, table, userId: user.id });
-      
-      const { error } = await supabase
-        .from(table)
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', id)
-        .eq('owner_id', user.id);
-
-      if (error) {
-        console.error('Delete error:', error);
-        setMessage({ type: 'error', text: `Fehler beim Löschen: ${error.message}` });
-      } else {
-        console.log('Delete successful for:', { type, id });
-        await logActivity('delete', type, id, itemName);
-        setMessage({ type: 'success', text: `${type === 'folder' ? 'Ordner' : 'Datei'} in Papierkorb verschoben` });
-        fetchContents();
-        if (type === 'folder') refreshAllFolders();
-      }
+      const result = await trashItems(user.id, [{ type, id, name: itemName }]);
+      if (result.skipped.length > 0) throw new Error(result.skipped[0].reason);
+      await logActivity('delete', type, id, itemName);
+      setMessage({ type: 'success', text: `${type === 'folder' ? 'Ordner' : 'Datei'} in Papierkorb verschoben` });
+      setSelectedItems((prev) => {
+        const next = new Set(prev);
+        next.delete(`${type}-${id}`);
+        return next;
+      });
+      refreshView();
     } catch (err) {
-      console.error('Delete exception:', err);
-      setMessage({ type: 'error', text: 'Unerwarteter Fehler beim Löschen' });
+      console.error('Delete error:', err);
+      setMessage({ type: 'error', text: `Fehler beim Löschen: ${err instanceof Error ? err.message : ''}` });
     }
 
     setActionLoading(null);
     setContextMenu(null);
   };
 
-  // Restore from trash
+  // Aus dem Papierkorb wiederherstellen (ist der Ordner weg, landet es in "Meine Dateien")
   const handleRestore = async (type: 'file' | 'folder', id: string) => {
-    if (!supabase || !user) return;
-
+    if (!user) return;
     setActionLoading(`restore-${id}`);
-    const table = type === 'folder' ? 'filebox_folders' : 'filebox_files';
-
-    const { error } = await supabase.
-    from(table).
-    update({ deleted_at: null }).
-    eq('id', id).
-    eq('owner_id', user.id);
-
-    if (error) {
-      setMessage({ type: 'error', text: 'Fehler beim Wiederherstellen' });
-    } else {
-      const itemName = type === 'folder' ?
-      trashedFolders.find((f) => f.id === id)?.name || 'Unbekannt' :
-      trashedFiles.find((f) => f.id === id)?.name || 'Unbekannt';
+    const itemName = type === 'folder' ?
+    trashedFolders.find((f) => f.id === id)?.name || 'Unbekannt' :
+    trashedFiles.find((f) => f.id === id)?.name || 'Unbekannt';
+    try {
+      await restoreItems(user.id, [{ type, id, name: itemName }]);
       await logActivity('restore', type, id, itemName);
       setMessage({ type: 'success', text: 'Wiederhergestellt' });
       fetchTrash();
-      if (type === 'folder') refreshAllFolders();
+      refreshAllFolders();
+    } catch (err) {
+      console.error('Restore error:', err);
+      setMessage({ type: 'error', text: 'Fehler beim Wiederherstellen' });
     }
     setActionLoading(null);
   };
 
-  // Permanently delete
+  // Endgültig löschen (Ordner inkl. aller enthaltenen Dateien im Speicher)
   const handlePermanentDelete = async (type: 'file' | 'folder', id: string) => {
-    if (!supabase || !user) return;
+    if (!user) return;
+    const itemName = type === 'folder' ?
+    trashedFolders.find((f) => f.id === id)?.name :
+    trashedFiles.find((f) => f.id === id)?.name;
+    if (!confirm(`"${itemName ?? 'Element'}" endgültig löschen? Dies kann nicht rückgängig gemacht werden.`)) return;
 
     setActionLoading(`perm-delete-${id}`);
-
-    if (type === 'folder') {
-      const { error } = await supabase.
-      from('filebox_folders').
-      delete().
-      eq('id', id).
-      eq('owner_id', user.id);
-
-      if (error) {
-        setMessage({ type: 'error', text: 'Fehler beim endgültigen Löschen' });
-      } else {
-        setMessage({ type: 'success', text: 'Ordner endgültig gelöscht' });
-        fetchTrash();
-        refreshAllFolders();
-      }
-    } else {
-      const file = trashedFiles.find((f) => f.id === id);
-      if (!file) {
-        setMessage({ type: 'error', text: 'Datei nicht gefunden' });
-        setActionLoading(null);
-        return;
-      }
-      
-      // Delete from storage first
-      const { error: storageError } = await supabase.storage.from('filebox').remove([file.file_path]);
-      if (storageError) {
-        console.error('Storage delete error:', storageError);
-        // Continue with DB delete even if storage fails (file might already be gone)
-      }
-      
-      const { error } = await supabase
-        .from('filebox_files')
-        .delete()
-        .eq('id', id)
-        .eq('owner_id', user.id);
-
-      if (error) {
-        setMessage({ type: 'error', text: 'Fehler beim endgültigen Löschen' });
-      } else {
-        setMessage({ type: 'success', text: 'Datei endgültig gelöscht' });
-        fetchTrash();
-      }
+    try {
+      await deletePermanently(user.id, [{ type, id, name: itemName ?? '' }]);
+      setMessage({ type: 'success', text: `${type === 'folder' ? 'Ordner' : 'Datei'} endgültig gelöscht` });
+      fetchTrash();
+      if (type === 'folder') refreshAllFolders();
+    } catch (err) {
+      console.error('Permanent delete error:', err);
+      setMessage({ type: 'error', text: 'Fehler beim endgültigen Löschen' });
     }
     setActionLoading(null);
   };
 
-  // Empty entire trash
+  // Papierkorb vollständig leeren
   const handleEmptyTrash = async () => {
-    if (!supabase || !user) return;
+    if (!user) return;
     if (!confirm('Papierkorb endgültig leeren? Diese Aktion kann nicht rückgängig gemacht werden.')) return;
 
     setActionLoading('empty-trash');
-    let hasErrors = false;
-
     try {
-      // Delete files from storage first
-      for (const file of trashedFiles) {
-        const { error: storageError } = await supabase.storage.from('filebox').remove([file.file_path]);
-        if (storageError) {
-          console.error('Storage delete error for', file.name, storageError);
-          // Continue - file might already be deleted from storage
-        }
-      }
-
-      // Delete file records
-      const { error: filesError } = await supabase
-        .from('filebox_files')
-        .delete()
-        .eq('owner_id', user.id)
-        .not('deleted_at', 'is', null);
-
-      if (filesError) {
-        console.error('Error deleting file records:', filesError);
-        hasErrors = true;
-      }
-
-      // Delete folder records
-      const { error: foldersError } = await supabase
-        .from('filebox_folders')
-        .delete()
-        .eq('owner_id', user.id)
-        .not('deleted_at', 'is', null);
-
-      if (foldersError) {
-        console.error('Error deleting folder records:', foldersError);
-        hasErrors = true;
-      }
-
-      if (hasErrors) {
-        setMessage({ type: 'error', text: 'Einige Elemente konnten nicht gelöscht werden' });
-      } else {
-        setMessage({ type: 'success', text: 'Papierkorb geleert' });
-      }
+      await emptyTrash(user.id);
+      setMessage({ type: 'success', text: 'Papierkorb geleert' });
     } catch (err) {
       console.error('Error emptying trash:', err);
       setMessage({ type: 'error', text: 'Fehler beim Leeren des Papierkorbs' });
     } finally {
       fetchTrash();
+      refreshAllFolders();
       setActionLoading(null);
     }
   };
@@ -1286,7 +1122,7 @@ export default function Filebox() {
 
   // Log activity
   const logActivity = async (
-  action: 'upload' | 'download' | 'delete' | 'restore' | 'move' | 'rename' | 'share' | 'unshare' | 'create_folder' | 'view',
+  action: 'upload' | 'download' | 'delete' | 'restore' | 'move' | 'rename' | 'copy' | 'share' | 'unshare' | 'create_folder' | 'view',
   itemType: 'file' | 'folder',
   itemId: string,
   itemName: string,
@@ -1302,7 +1138,7 @@ export default function Filebox() {
       item_type: itemType,
       item_id: itemId,
       item_name: itemName,
-      details: details || {}
+      details: (details || {}) as Json
     });
   };
 
@@ -1405,61 +1241,83 @@ export default function Filebox() {
     setSelectionMode(false);
   };
 
-  // ZIP Download for multiple files
-  const handleZipDownload = async () => {
-    if (!supabase || selectedItems.size === 0) return;
+  // ZIP-Download: Dateien und (unter "Meine Dateien") ganze Ordner mit Unterordnern
+  const downloadZip = async (items: ItemRef[], zipName: string) => {
+    if (!supabase || !user || items.length === 0) return;
 
     setZipDownloading(true);
-    const fileIds = Array.from(selectedItems).
-    filter((id) => id.startsWith('file-')).
-    map((id) => id.replace('file-', ''));
-
-    if (fileIds.length === 0) {
-      setMessage({ type: 'error', text: 'Bitte wählen Sie Dateien zum Herunterladen aus' });
-      setZipDownloading(false);
-      return;
-    }
-
     try {
-      // Import JSZip dynamically
-      const JSZip = (await import('jszip')).default;
-      const zip = new JSZip();
-
-      // Get file details and download each file
-      for (const fileId of fileIds) {
-        const file = files.find((f) => f.id === fileId);
-        if (!file) continue;
-
-        const { data } = await supabase.storage.
-        from('filebox').
-        download(file.file_path);
-
-        if (data) {
-          zip.file(file.name, data);
-          await logActivity('download', 'file', file.id, file.name, { via: 'zip' });
-        }
+      const usable = showSharedWithMe ? items.filter((i) => i.type === 'file') : items;
+      const entries = await collectZipEntries(user.id, usable);
+      if (entries.length === 0) {
+        setMessage({ type: 'error', text: 'Keine Dateien zum Herunterladen' });
+        return;
       }
 
-      // Generate and download ZIP
+      const JSZip = (await import('jszip')).default;
+      const zip = new JSZip();
+      const usedPaths = new Set<string>();
+      for (const { path, file } of entries) {
+        const { data } = await supabase.storage.from('filebox').download(file.file_path);
+        if (!data) continue;
+        // Doppelte Namen im ZIP vermeiden
+        let zipPath = path;
+        if (usedPaths.has(zipPath.toLowerCase())) {
+          const dir = zipPath.includes('/') ? zipPath.slice(0, zipPath.lastIndexOf('/') + 1) : '';
+          const taken = Array.from(usedPaths).filter((p) => p.startsWith(dir.toLowerCase())).map((p) => p.slice(dir.length));
+          zipPath = dir + uniqueName(zipPath.slice(dir.length), taken);
+        }
+        usedPaths.add(zipPath.toLowerCase());
+        zip.file(zipPath, data);
+      }
+      for (const item of usable) await logActivity('download', item.type, item.id, item.name, { via: 'zip' });
+
       const content = await zip.generateAsync({ type: 'blob' });
       const url = URL.createObjectURL(content);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `filebox-download-${new Date().toISOString().slice(0, 10)}.zip`;
+      link.download = zipName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      setMessage({ type: 'success', text: `${fileIds.length} Datei(en) als ZIP heruntergeladen` });
-      clearSelection();
+      setMessage({ type: 'success', text: `${entries.length} Datei(en) als ZIP heruntergeladen` });
     } catch (err) {
       console.error('ZIP download error:', err);
       setMessage({ type: 'error', text: 'ZIP-Download fehlgeschlagen' });
+    } finally {
+      setZipDownloading(false);
     }
-
-    setZipDownloading(false);
   };
+
+  const handleZipDownload = async () => {
+    await downloadZip(getSelectedRefs(), `filebox-download-${new Date().toISOString().slice(0, 10)}.zip`);
+    clearSelection();
+  };
+
+  // Tastaturkürzel: Entf = Papierkorb, F2 = Umbenennen, Esc = Auswahl aufheben
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (renameTarget || pickerState || showNewFolderDialog || showShareDialog || previewFile) return;
+      if (showSharedWithMe || showTrash || showFavorites || showRecent) return;
+
+      if (e.key === 'Escape' && selectedItems.size > 0) {
+        clearSelection();
+      } else if (e.key === 'Delete' && selectedItems.size > 0) {
+        e.preventDefault();
+        handleBulkDelete();
+      } else if (e.key === 'F2' && selectedItems.size === 1) {
+        e.preventDefault();
+        const [ref] = getSelectedRefs();
+        if (ref) setRenameTarget(ref);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   // Load favorites on mount
   useEffect(() => {
@@ -1812,6 +1670,7 @@ export default function Filebox() {
               setShowRecent(false);
 
               setCurrentFolder(null);
+              setSelectedItems(new Set());
               setBreadcrumbs([{ id: null, name: 'Meine Dateien' }]);
             }}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
@@ -1820,7 +1679,15 @@ export default function Filebox() {
               Meine Dateien
             </button>
             <button data-ev-id="ev_342c57a7bd"
-            onClick={() => {setShowSharedWithMe(true);setShowTrash(false);}}
+            onClick={() => {
+              setShowSharedWithMe(true);
+              setShowTrash(false);
+              setShowFavorites(false);
+              setShowRecent(false);
+              setCurrentFolder(null);
+              setSelectedItems(new Set());
+              setBreadcrumbs([{ id: null, name: 'Geteilt mit mir' }]);
+            }}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
             showSharedWithMe && !showTrash ? 'bg-primary text-primary-foreground' : 'bg-muted text-text hover:bg-muted/80'}`
             }>
@@ -1972,10 +1839,29 @@ export default function Filebox() {
                 className="flex items-center gap-2 px-4 py-2 bg-muted text-text rounded-lg hover:bg-muted/80 transition-colors text-sm font-medium disabled:opacity-50">
 
                 {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-                Hochladen
+                {uploadProgress ? `${uploadProgress.done}/${uploadProgress.total}` : 'Hochladen'}
+              </button>
+              <button
+                onClick={() => folderInputRef.current?.click()}
+                disabled={uploading}
+                title="Ganzen Ordner mit Unterordnern hochladen"
+                className="flex items-center gap-2 px-3 py-2 bg-muted text-text rounded-lg hover:bg-muted/80 transition-colors text-sm font-medium disabled:opacity-50">
+
+                <FolderUp className="w-4 h-4" />
+                <span className="hidden xl:inline">Ordner hochladen</span>
               </button>
               <input data-ev-id="ev_f5b384c732"
                 ref={fileInputRef}
+                type="file"
+                multiple
+                onChange={handleFileUpload}
+                className="hidden" />
+              <input
+                ref={(el) => {
+                  folderInputRef.current = el;
+                  // webkitdirectory ist kein React-Attribut – direkt setzen
+                  if (el) {el.setAttribute('webkitdirectory', '');el.setAttribute('directory', '');}
+                }}
                 type="file"
                 multiple
                 onChange={handleFileUpload}
@@ -2061,18 +1947,22 @@ export default function Filebox() {
             }
 
         {/* Breadcrumbs */}
-        {!showSharedWithMe &&
+        {!showTrash && !showFavorites && !showRecent &&
             <div data-ev-id="ev_1f620fc718" className="flex items-center gap-2 mb-4 text-sm overflow-x-auto pb-2">
             {breadcrumbs.map((crumb, index) =>
               <div data-ev-id="ev_2b9e54be00" key={index} className="flex items-center gap-2 shrink-0">
                 {index > 0 && <ChevronRight className="w-4 h-4 text-text-muted" />}
                 <button data-ev-id="ev_87f1105f01"
                 onClick={() => navigateToBreadcrumb(index)}
+                onDragOver={!showSharedWithMe && index < breadcrumbs.length - 1 ? (e) => handleFolderDragOver(e, crumb.id) : undefined}
+                onDragLeave={!showSharedWithMe ? handleFolderDragLeave : undefined}
+                onDrop={!showSharedWithMe && index < breadcrumbs.length - 1 ? (e) => handleFolderDrop(e, crumb.id) : undefined}
                 className={`flex items-center gap-1 px-2 py-1 rounded hover:bg-muted transition-colors ${
+                dropTargetFolder === (crumb.id ?? ROOT_DROP_ID) ? 'bg-primary/15 ring-2 ring-primary/40' : ''} ${
                 index === breadcrumbs.length - 1 ? 'text-text font-medium' : 'text-text-muted'}`
                 }>
 
-                  {index === 0 && <Home className="w-4 h-4" />}
+                  {index === 0 && (showSharedWithMe ? <Users className="w-4 h-4" /> : <Home className="w-4 h-4" />)}
                   {crumb.name}
                 </button>
               </div>
@@ -2101,7 +1991,7 @@ export default function Filebox() {
             <button
                 data-ev-id="ev_zip_download_btn"
                 onClick={handleZipDownload}
-                disabled={zipDownloading || Array.from(selectedItems).filter((id) => id.startsWith('file-')).length === 0}
+                disabled={zipDownloading || showSharedWithMe && Array.from(selectedItems).filter((id) => id.startsWith('file-')).length === 0}
                 className="flex items-center gap-2 px-4 py-1.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors text-sm font-medium disabled:opacity-50">
 
               {zipDownloading ?
@@ -2111,6 +2001,41 @@ export default function Filebox() {
                 }
               ZIP herunterladen
             </button>
+            {!showSharedWithMe &&
+              <>
+                <button
+                  onClick={() => setPickerState({ mode: 'move', items: getSelectedRefs() })}
+                  className="flex items-center gap-2 px-3 py-1.5 text-sm text-text bg-surface border border-border hover:border-primary/40 rounded-lg transition-colors">
+
+                  <FolderInput className="w-4 h-4" />
+                  <span className="hidden sm:inline">Verschieben</span>
+                </button>
+                <button
+                  onClick={() => setPickerState({ mode: 'copy', items: getSelectedRefs() })}
+                  className="flex items-center gap-2 px-3 py-1.5 text-sm text-text bg-surface border border-border hover:border-primary/40 rounded-lg transition-colors">
+
+                  <Copy className="w-4 h-4" />
+                  <span className="hidden sm:inline">Kopieren</span>
+                </button>
+                {selectedItems.size === 1 &&
+                <button
+                  onClick={() => {const [ref] = getSelectedRefs();if (ref) setRenameTarget(ref);}}
+                  className="flex items-center gap-2 px-3 py-1.5 text-sm text-text bg-surface border border-border hover:border-primary/40 rounded-lg transition-colors">
+
+                    <Pencil className="w-4 h-4" />
+                    <span className="hidden sm:inline">Umbenennen</span>
+                  </button>
+                }
+                <button
+                  onClick={handleBulkDelete}
+                  disabled={actionLoading === 'bulk-delete'}
+                  className="flex items-center gap-2 px-3 py-1.5 text-sm text-destructive bg-destructive/10 hover:bg-destructive/20 rounded-lg transition-colors disabled:opacity-50">
+
+                  {actionLoading === 'bulk-delete' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                  <span className="hidden sm:inline">Löschen</span>
+                </button>
+              </>
+              }
             <button
                 data-ev-id="ev_clear_selection_btn"
                 onClick={clearSelection}
@@ -2365,7 +2290,7 @@ export default function Filebox() {
                   return (
                     <div data-ev-id="ev_fa9b856828"
                     key={folder.id}
-                    draggable
+                    draggable={!showSharedWithMe}
                     onDragStart={(e) => handleItemDragStart(e, 'folder', folder.id, folder.name)}
                     onDragEnd={handleItemDragEnd}
                     onDragOver={(e) => handleFolderDragOver(e, folder.id)}
@@ -2401,7 +2326,7 @@ export default function Filebox() {
                       <Sparkles className="w-3 h-3" /> Neu
                     </span>
                       }
-                  {recency === 'week' && recency !== 'today' && !selectedItems.has(`folder-${folder.id}`) &&
+                  {recency === 'week' && !selectedItems.has(`folder-${folder.id}`) &&
                       <span data-ev-id="ev_a3b35531c8" className="absolute top-2 left-8 px-2 py-0.5 bg-primary/20 text-primary text-xs font-medium rounded-full">
                       Aktuell
                     </span>
@@ -2438,7 +2363,7 @@ export default function Filebox() {
                   return (
                     <div data-ev-id="ev_1cba90b828"
                     key={file.id}
-                    draggable
+                    draggable={!showSharedWithMe}
                     onDragStart={(e) => handleItemDragStart(e, 'file', file.id, file.name)}
                     onDragEnd={handleItemDragEnd}
                     className={`group relative bg-surface border rounded-xl overflow-hidden hover:shadow-lg transition-all ${
@@ -2470,7 +2395,7 @@ export default function Filebox() {
                       <Sparkles className="w-3 h-3" /> Neu
                     </span>
                       }
-                  {recency === 'week' && recency !== 'today' && !selectedItems.has(`file-${file.id}`) &&
+                  {recency === 'week' && !selectedItems.has(`file-${file.id}`) &&
                       <span data-ev-id="ev_516248c81b" className="absolute top-2 left-10 z-10 px-2 py-0.5 bg-primary/20 text-primary text-xs font-medium rounded-full">
                       Aktuell
                     </span>
@@ -2669,11 +2594,27 @@ export default function Filebox() {
                       return (
                         <tr data-ev-id="ev_cd13558690"
                         key={folder.id}
-                        className={`cursor-pointer ${recency === 'today' ? 'bg-primary/5' : recency === 'week' ? 'bg-primary/[0.02]' : 'hover:bg-muted/30'}`}
-                        onDoubleClick={() => navigateToFolder(folder.id, folder.name)}>
+                        draggable={!showSharedWithMe}
+                        onDragStart={(e) => handleItemDragStart(e, 'folder', folder.id, folder.name)}
+                        onDragEnd={handleItemDragEnd}
+                        onDragOver={(e) => handleFolderDragOver(e, folder.id)}
+                        onDragLeave={handleFolderDragLeave}
+                        onDrop={(e) => handleFolderDrop(e, folder.id)}
+                        className={`cursor-pointer ${dropTargetFolder === folder.id ? 'bg-primary/15 outline outline-2 outline-primary' : selectedItems.has(`folder-${folder.id}`) ? 'bg-primary/10' : recency === 'today' ? 'bg-primary/5' : recency === 'week' ? 'bg-primary/[0.02]' : 'hover:bg-muted/30'}`}
+                        onDoubleClick={() => navigateToFolder(folder.id, folder.name)}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          setContextMenu({ x: e.clientX, y: e.clientY, item: { type: 'folder', id: folder.id, name: folder.name } });
+                        }}>
 
                       <td data-ev-id="ev_7ad5818af9" className="px-4 py-3">
                         <div data-ev-id="ev_4800da16d0" className="flex items-center gap-3">
+                          <button
+                                onClick={(e) => {e.stopPropagation();toggleItemSelection(`folder-${folder.id}`);setSelectionMode(true);}}
+                                className="shrink-0 text-text-muted hover:text-primary"
+                                title="Auswählen">
+                            {selectedItems.has(`folder-${folder.id}`) ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4" />}
+                          </button>
                           <Folder className={`w-5 h-5 shrink-0 ${recency === 'today' ? 'text-primary' : 'text-primary/70'}`} />
                           <span data-ev-id="ev_56400847a5" className="text-text font-medium truncate">{folder.name}</span>
                           {recency === 'today' &&
@@ -2681,7 +2622,7 @@ export default function Filebox() {
                               <Sparkles className="w-3 h-3" /> Neu
                             </span>
                               }
-                          {recency === 'week' && recency !== 'today' &&
+                          {recency === 'week' &&
                               <span data-ev-id="ev_e77b0e1430" className="px-2 py-0.5 bg-primary/20 text-primary text-xs font-medium rounded-full shrink-0">
                               Aktuell
                             </span>
@@ -2712,11 +2653,24 @@ export default function Filebox() {
                       return (
                         <tr data-ev-id="ev_2e70a72007"
                         key={file.id}
-                        className={`cursor-pointer ${recency === 'today' ? 'bg-primary/5' : recency === 'week' ? 'bg-primary/[0.02]' : 'hover:bg-muted/30'}`}
-                        onDoubleClick={() => previewable ? setPreviewFile(file) : handleDownload(file)}>
+                        draggable={!showSharedWithMe}
+                        onDragStart={(e) => handleItemDragStart(e, 'file', file.id, file.name)}
+                        onDragEnd={handleItemDragEnd}
+                        className={`cursor-pointer ${selectedItems.has(`file-${file.id}`) ? 'bg-primary/10' : recency === 'today' ? 'bg-primary/5' : recency === 'week' ? 'bg-primary/[0.02]' : 'hover:bg-muted/30'}`}
+                        onDoubleClick={() => previewable ? setPreviewFile(file) : handleDownload(file)}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          setContextMenu({ x: e.clientX, y: e.clientY, item: { type: 'file', id: file.id, name: file.name } });
+                        }}>
 
                       <td data-ev-id="ev_2cd294cc36" className="px-4 py-3">
                         <div data-ev-id="ev_06282cd534" className="flex items-center gap-3">
+                          <button
+                                onClick={(e) => {e.stopPropagation();toggleItemSelection(`file-${file.id}`);setSelectionMode(true);}}
+                                className="shrink-0 text-text-muted hover:text-primary"
+                                title="Auswählen">
+                            {selectedItems.has(`file-${file.id}`) ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4" />}
+                          </button>
                           <span data-ev-id="ev_c1db17fdcd" className="text-xl shrink-0">{getFileIcon(file.mime_type, file.name)}</span>
                           <span data-ev-id="ev_eebe80c6cd" className="text-text truncate">{file.name}</span>
                           {previewable &&
@@ -2733,7 +2687,7 @@ export default function Filebox() {
                               <Sparkles className="w-3 h-3" /> Neu
                             </span>
                               }
-                          {recency === 'week' && recency !== 'today' &&
+                          {recency === 'week' &&
                               <span data-ev-id="ev_d920e0320c" className="px-2 py-0.5 bg-primary/20 text-primary text-xs font-medium rounded-full shrink-0">
                               Aktuell
                             </span>
@@ -2768,51 +2722,133 @@ export default function Filebox() {
       </main>
 
       {/* Context Menu */}
-      {contextMenu &&
-      <>
-          <div data-ev-id="ev_f0b9758eec" className="fixed inset-0 z-40" onClick={() => setContextMenu(null)} />
+      {contextMenu && (() => {
+        const item = contextMenu.item;
+        const file = item.type === 'file' ? files.find((f) => f.id === item.id) : undefined;
+        const own = !showSharedWithMe;
+        const targets = itemsFor(item);
+        const multi = targets.length > 1;
+        // Menü im sichtbaren Bereich halten
+        const left = Math.min(contextMenu.x, window.innerWidth - 230);
+        const top = Math.min(contextMenu.y, window.innerHeight - (own ? 400 : 140));
+        const close = () => setContextMenu(null);
+        const entry = 'w-full px-4 py-2 text-left text-sm text-text hover:bg-muted flex items-center gap-3';
+
+        return (
+          <>
+          <div data-ev-id="ev_f0b9758eec" className="fixed inset-0 z-40" onClick={close} onContextMenu={(e) => {e.preventDefault();close();}} />
           <div data-ev-id="ev_c6cc9b6266"
-        className="fixed z-50 bg-surface border border-border rounded-xl shadow-xl py-2 min-w-48"
-        style={{ left: contextMenu.x, top: contextMenu.y }}>
+            className="fixed z-50 bg-surface border border-border rounded-xl shadow-xl py-2 min-w-52"
+            style={{ left: Math.max(8, left), top: Math.max(8, top) }}>
 
-            {contextMenu.item.type === 'file' &&
-          <button data-ev-id="ev_6557392aaa"
-          onClick={() => {
-            const file = files.find((f) => f.id === contextMenu.item.id);
-            if (file) handleDownload(file);
-            setContextMenu(null);
-          }}
-          className="w-full px-4 py-2 text-left text-sm text-text hover:bg-muted flex items-center gap-3">
+            {multi &&
+              <p className="px-4 pb-2 mb-1 text-xs text-text-muted border-b border-border">{targets.length} Elemente ausgewählt</p>
+              }
 
+            {!multi && item.type === 'folder' &&
+              <button className={entry} onClick={() => {close();navigateToFolder(item.id, item.name);}}>
+                <FolderOpen className="w-4 h-4" />
+                Öffnen
+              </button>
+              }
+            {!multi && file && canPreview(file) &&
+              <button className={entry} onClick={() => {close();setPreviewFile(file);updateLastAccessed(file.id);}}>
+                <Eye className="w-4 h-4" />
+                Vorschau
+              </button>
+              }
+            {!multi && file &&
+              <button data-ev-id="ev_6557392aaa" className={entry} onClick={() => {close();handleDownload(file);}}>
                 <Download className="w-4 h-4" />
                 Herunterladen
               </button>
-          }
-            {!showSharedWithMe &&
-          <button data-ev-id="ev_6395d48b2a"
-          onClick={() => openShareDialog(contextMenu.item.type, contextMenu.item.id, contextMenu.item.name)}
-          className="w-full px-4 py-2 text-left text-sm text-text hover:bg-muted flex items-center gap-3">
+              }
+            {(multi || own && item.type === 'folder') &&
+              <button
+                className={entry}
+                disabled={zipDownloading}
+                onClick={() => {
+                  close();
+                  downloadZip(targets, `${multi ? 'filebox-download' : item.name}.zip`);
+                }}>
 
-                <Share2 className="w-4 h-4" />
-                Teilen
+                <FileArchive className="w-4 h-4" />
+                Als ZIP herunterladen
               </button>
-          }
-            {!showSharedWithMe &&
-          <button data-ev-id="ev_a7313ce0d0"
-          onClick={() => handleDelete(contextMenu.item.type, contextMenu.item.id)}
-          disabled={actionLoading === `delete-${contextMenu.item.id}`}
-          className="w-full px-4 py-2 text-left text-sm text-destructive hover:bg-destructive/10 flex items-center gap-3">
+              }
 
-                {actionLoading === `delete-${contextMenu.item.id}` ?
-            <Loader2 className="w-4 h-4 animate-spin" /> :
+            {own &&
+              <>
+                <div className="my-1 border-t border-border" />
+                {!multi &&
+                <button className={entry} onClick={() => {close();setRenameTarget(item);}}>
+                    <Pencil className="w-4 h-4" />
+                    Umbenennen
+                    <span className="ml-auto text-xs text-text-muted">F2</span>
+                  </button>
+                }
+                <button className={entry} onClick={() => {close();setPickerState({ mode: 'move', items: targets });}}>
+                  <FolderInput className="w-4 h-4" />
+                  Verschieben nach …
+                </button>
+                <button className={entry} onClick={() => {close();setPickerState({ mode: 'copy', items: targets });}}>
+                  <Copy className="w-4 h-4" />
+                  Kopieren nach …
+                </button>
+                {!multi &&
+                <button className={entry} onClick={() => {close();toggleFavorite(item.type, item.id);}}>
+                    <Star className={`w-4 h-4 ${isFavorite(item.type, item.id) ? 'text-yellow-500 fill-yellow-500' : ''}`} />
+                    {isFavorite(item.type, item.id) ? 'Aus Favoriten entfernen' : 'Zu Favoriten'}
+                  </button>
+                }
+                {!multi &&
+                <button data-ev-id="ev_6395d48b2a" className={entry} onClick={() => openShareDialog(item.type, item.id, item.name)}>
+                    <Share2 className="w-4 h-4" />
+                    Teilen
+                  </button>
+                }
+                <div className="my-1 border-t border-border" />
+                <button data-ev-id="ev_a7313ce0d0"
+                onClick={() => {
+                  if (multi) {close();handleBulkDelete();} else
+                  handleDelete(item.type, item.id);
+                }}
+                disabled={actionLoading === `delete-${item.id}`}
+                className="w-full px-4 py-2 text-left text-sm text-destructive hover:bg-destructive/10 flex items-center gap-3">
 
-            <Trash2 className="w-4 h-4" />
-            }
-                Löschen
-              </button>
-          }
+                  {actionLoading === `delete-${item.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                  In den Papierkorb
+                  <span className="ml-auto text-xs opacity-70">Entf</span>
+                </button>
+              </>
+              }
           </div>
-        </>
+        </>);
+
+      })()}
+
+      {/* Umbenennen */}
+      {renameTarget &&
+      <RenameDialog
+        item={renameTarget}
+        onClose={() => setRenameTarget(null)}
+        onRename={(newName) => handleRename(renameTarget, newName)} />
+      }
+
+      {/* Verschieben / Kopieren */}
+      {pickerState &&
+      <FolderPickerDialog
+        mode={pickerState.mode}
+        items={pickerState.items}
+        folders={allFolders}
+        currentFolderId={currentFolder}
+        onClose={() => setPickerState(null)}
+        onConfirm={async (target) => {
+          const { mode, items } = pickerState;
+          setPickerState(null);
+          if (mode === 'move') await performMove(items, target);else
+          await performCopy(items, target);
+        }} />
       }
 
       {/* New Folder Dialog */}
@@ -3288,7 +3324,7 @@ export default function Filebox() {
             className="w-full mt-3 flex items-center justify-center gap-2 px-4 py-2.5 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-colors text-sm font-medium">
 
                   <HardDrive className="w-4 h-4" />
-                  Windows Explorer Anleitung
+                  Anleitung: Windows, macOS, Linux
                 </button>
 
                 {/* WebDAV Activity */}
@@ -3317,10 +3353,17 @@ export default function Filebox() {
             <div data-ev-id="ev_30676d7a4e" className="mt-6 pt-4 border-t border-border">
               <h4 data-ev-id="ev_caeb297b90" className="text-sm font-medium text-text mb-3">Schnellanleitung</h4>
               <div data-ev-id="ev_a8fca6cd9f" className="space-y-2 text-xs text-text-muted">
-                <p data-ev-id="ev_c70b601dd0"><strong data-ev-id="ev_cbecb333d4" className="text-text">Windows:</strong> Rechtsklick auf "Dieser PC" → "Netzlaufwerk verbinden" → URL eingeben</p>
-                <p data-ev-id="ev_a8e3c73efe"><strong data-ev-id="ev_8ac876e789" className="text-text">macOS:</strong> Finder → Gehe zu → Mit Server verbinden → URL eingeben</p>
-                <p data-ev-id="ev_d3ccffc607"><strong data-ev-id="ev_f38bee84c3" className="text-text">Linux:</strong> Dateimanager → Mit Server verbinden → davs://... eingeben</p>
+                <p data-ev-id="ev_c70b601dd0"><strong data-ev-id="ev_cbecb333d4" className="text-text">Windows:</strong> Explorer → Rechtsklick auf „Dieser PC“ → „Netzlaufwerk verbinden“ → Server-URL eingeben{WEBDAV_URL.startsWith('http:') ? ' (vorher einmalig Registry anpassen, siehe Anleitung)' : ''}</p>
+                <p data-ev-id="ev_a8e3c73efe"><strong data-ev-id="ev_8ac876e789" className="text-text">macOS:</strong> Finder → Gehe zu → Mit Server verbinden (⌘K) → Server-URL eingeben</p>
+                <p data-ev-id="ev_d3ccffc607"><strong data-ev-id="ev_f38bee84c3" className="text-text">Linux:</strong> Dateimanager → Mit Server verbinden → <code className="font-mono">{WEBDAV_URL.replace(/^https:/, 'davs:').replace(/^http:/, 'dav:')}</code></p>
+                <p><strong className="text-text">Anmeldung:</strong> Benutzername = Ihre E-Mail, Passwort = WebDAV-Token (nicht Ihr Login-Passwort)</p>
               </div>
+              <button
+                onClick={() => setShowWebDavHelp(true)}
+                className="mt-3 text-xs text-primary hover:underline">
+
+                Ausführliche Anleitung für Windows, macOS und Linux
+              </button>
               <p data-ev-id="ev_13ea0f0660" className="text-xs text-text-muted mt-3 pt-3 border-t border-border">
                 <strong data-ev-id="ev_6886efc6ec">Alternative Clients:</strong>{' '}
                 <a data-ev-id="ev_7889d9d87f" href="https://cyberduck.io" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Cyberduck</a>,{' '}

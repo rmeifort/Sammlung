@@ -1,11 +1,19 @@
-import { useState } from 'react';
-import { X, Loader2, Save, FolderPlus } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { X, Loader2, Save, FolderPlus, Check, ImageIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface AlbumFormValues {
   id?: string;
   name: string;
   description: string | null;
+  cover_photo_id?: string | null;
+}
+
+interface CoverCandidate {
+  id: string;
+  title: string | null;
+  file_name: string;
+  url: string;
 }
 
 interface AlbumFormModalProps {
@@ -21,6 +29,43 @@ export default function AlbumFormModal({ album, onClose, onSaved }: AlbumFormMod
   const [description, setDescription] = useState(album?.description ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [coverId, setCoverId] = useState<string | null>(album?.cover_photo_id ?? null);
+  const [candidates, setCandidates] = useState<CoverCandidate[]>([]);
+  const [loadingCandidates, setLoadingCandidates] = useState(false);
+
+  // Fotos des Albums als Cover-Kandidaten laden (nur beim Bearbeiten)
+  useEffect(() => {
+    const albumId = album?.id;
+    if (!supabase || !albumId) return;
+    let cancelled = false;
+
+    const load = async () => {
+      setLoadingCandidates(true);
+      const { data: photos } = await supabase.
+      from('photos').
+      select('id, title, file_name, file_path').
+      eq('album_id', albumId).
+      order('sort_order', { ascending: true }).
+      order('created_at', { ascending: false });
+
+      if (photos && photos.length > 0) {
+        const { data: signed } = await supabase.storage.
+        from('photos').
+        createSignedUrls(photos.map((p) => p.file_path), 3600);
+        if (!cancelled) {
+          setCandidates(photos.map((p, i) => ({
+            id: p.id,
+            title: p.title,
+            file_name: p.file_name,
+            url: signed?.[i]?.signedUrl ?? ''
+          })));
+        }
+      }
+      if (!cancelled) setLoadingCandidates(false);
+    };
+    load();
+    return () => {cancelled = true;};
+  }, [album?.id]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,7 +82,7 @@ export default function AlbumFormModal({ album, onClose, onSaved }: AlbumFormMod
       if (isEdit && album?.id) {
         const { error: updateError } = await supabase.
         from('photo_albums').
-        update({ ...values, updated_at: new Date().toISOString() }).
+        update({ ...values, cover_photo_id: coverId, updated_at: new Date().toISOString() }).
         eq('id', album.id);
         if (updateError) throw updateError;
         onSaved(album.id);
@@ -62,7 +107,7 @@ export default function AlbumFormModal({ album, onClose, onSaved }: AlbumFormMod
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="bg-surface border border-border rounded-xl w-full max-w-md shadow-2xl">
+        className={`bg-surface border border-border rounded-xl w-full ${isEdit ? 'max-w-2xl' : 'max-w-md'} max-h-[90vh] flex flex-col shadow-2xl`}>
 
         <div className="flex items-center justify-between p-4 border-b border-border">
           <h3 className="text-lg font-semibold text-text">
@@ -77,7 +122,7 @@ export default function AlbumFormModal({ album, onClose, onSaved }: AlbumFormMod
           </button>
         </div>
 
-        <div className="p-4 flex flex-col gap-4">
+        <div className="p-4 flex flex-col gap-4 overflow-y-auto">
           <div>
             <label htmlFor="album-name" className="block text-sm font-medium text-text mb-1">Name</label>
             <input
@@ -104,6 +149,56 @@ export default function AlbumFormModal({ album, onClose, onSaved }: AlbumFormMod
               className="w-full px-4 py-2 bg-background border border-border rounded-lg text-text focus:border-primary focus:outline-none resize-none" />
 
           </div>
+
+          {isEdit &&
+          <div>
+              <span className="block text-sm font-medium text-text mb-1">Coverbild</span>
+              <p className="text-xs text-text-muted mb-2">
+                Wählen Sie ein Foto aus diesem Album. Ohne Auswahl wird automatisch das erste Foto verwendet.
+              </p>
+              {loadingCandidates ?
+            <div className="flex justify-center py-6">
+                  <Loader2 className="w-5 h-5 text-primary animate-spin" />
+                </div> :
+            candidates.length === 0 ?
+            <p className="text-sm text-text-muted py-4 text-center bg-background border border-border rounded-lg">
+                  Dieses Album enthält noch keine Fotos.
+                </p> :
+
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-72 overflow-y-auto p-1">
+                  <button
+                type="button"
+                onClick={() => setCoverId(null)}
+                title="Automatisch (erstes Foto)"
+                className={`relative aspect-square rounded-lg border-2 flex flex-col items-center justify-center gap-1 text-xs text-text-muted bg-background transition-colors ${
+                coverId === null ? 'border-primary' : 'border-border hover:border-primary/40'}`
+                }>
+
+                    <ImageIcon className="w-5 h-5" />
+                    Automatisch
+                    {coverId === null && <Check className="absolute top-1 right-1 w-4 h-4 p-0.5 bg-primary text-primary-foreground rounded-full" />}
+                  </button>
+                  {candidates.map((c) =>
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setCoverId(c.id)}
+                title={c.title || c.file_name}
+                aria-pressed={coverId === c.id}
+                className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-colors ${
+                coverId === c.id ? 'border-primary ring-2 ring-primary/40' : 'border-transparent hover:border-primary/40'}`
+                }>
+
+                      {c.url ?
+                <img src={c.url} alt={c.title || c.file_name} loading="lazy" className="w-full h-full object-cover" /> :
+                <div className="w-full h-full bg-muted" />}
+                      {coverId === c.id && <Check className="absolute top-1 right-1 w-4 h-4 p-0.5 bg-primary text-primary-foreground rounded-full" />}
+                    </button>
+              )}
+                </div>
+            }
+            </div>
+          }
 
           {error && <p className="text-sm text-red-500">{error}</p>}
         </div>

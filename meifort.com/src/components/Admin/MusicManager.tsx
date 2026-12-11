@@ -130,10 +130,10 @@ export default function MusicManager() {
     let recentTracksWithAlbums: (MusicTrack & {album?: MusicAlbum;})[] = [];
     if (recentTracksData) {
       const albumIds = [...new Set(recentTracksData.filter((t) => t.album_id).map((t) => t.album_id!))];
-      const { data: albumsData } = albumIds.length > 0 ?
-      await supabase.from('music_albums').select('*').in('id', albumIds) :
-      { data: [] };
-      const albumMap = new Map(albumsData?.map((a) => [a.id, a]) || []);
+      const albumsData: MusicAlbum[] = albumIds.length > 0 ?
+      ((await supabase.from('music_albums').select('*').in('id', albumIds)).data ?? []) as MusicAlbum[] :
+      [];
+      const albumMap = new Map<string, MusicAlbum>(albumsData.map((a) => [a.id, a]));
       recentTracksWithAlbums = recentTracksData.map((t) => ({
         ...t,
         album: t.album_id ? albumMap.get(t.album_id) : undefined
@@ -279,43 +279,41 @@ export default function MusicManager() {
     setMessage(null);
 
     try {
-      // Update request status
+      // Check if permission exists
+      const { data: existingPerm } = await supabase.
+      from('music_permissions').
+      select('id, can_listen, can_upload').
+      eq('user_id', request.user_id).
+      maybeSingle();
+
+      const canListen = true;
+      const canUpload = request.request_type === 'upload';
+
+      const { error: permError } = existingPerm ?
       await supabase.
+      from('music_permissions').
+      update({
+        can_listen: canListen,
+        can_upload: existingPerm.can_upload || canUpload,
+        updated_at: new Date().toISOString()
+      }).
+      eq('id', existingPerm.id) :
+      await supabase.from('music_permissions').insert({
+        user_id: request.user_id,
+        can_listen: canListen,
+        can_upload: canUpload
+      });
+      if (permError) throw permError;
+
+      // Update request status
+      const { error: statusError } = await supabase.
       from('music_access_requests').
       update({
         status: 'approved',
         processed_at: new Date().toISOString()
       }).
       eq('id', request.id);
-
-      // Check if permission exists
-      const { data: existingPerm } = await supabase.
-      from('music_permissions').
-      select('id, can_listen, can_upload').
-      eq('user_id', request.user_id).
-      single();
-
-      const canListen = true;
-      const canUpload = request.request_type === 'upload';
-
-      if (existingPerm) {
-        // Update existing permission
-        await supabase.
-        from('music_permissions').
-        update({
-          can_listen: canListen,
-          can_upload: existingPerm.can_upload || canUpload,
-          updated_at: new Date().toISOString()
-        }).
-        eq('id', existingPerm.id);
-      } else {
-        // Create new permission
-        await supabase.from('music_permissions').insert({
-          user_id: request.user_id,
-          can_listen: canListen,
-          can_upload: canUpload
-        });
-      }
+      if (statusError) throw statusError;
 
       setMessage({
         type: 'success',
@@ -339,13 +337,14 @@ export default function MusicManager() {
     setMessage(null);
 
     try {
-      await supabase.
+      const { error } = await supabase.
       from('music_access_requests').
       update({
         status: 'rejected',
         processed_at: new Date().toISOString()
       }).
       eq('id', request.id);
+      if (error) throw error;
 
       setMessage({
         type: 'success',
@@ -382,10 +381,11 @@ export default function MusicManager() {
         updates.can_upload = false;
       }
 
-      await supabase.
+      const { error } = await supabase.
       from('music_permissions').
       update(updates).
       eq('id', permission.id);
+      if (error) throw error;
 
       setMessage({
         type: 'success',
@@ -414,7 +414,8 @@ export default function MusicManager() {
     setMessage(null);
 
     try {
-      await supabase.from('music_permissions').delete().eq('id', permission.id);
+      const { error } = await supabase.from('music_permissions').delete().eq('id', permission.id);
+      if (error) throw error;
 
       setMessage({
         type: 'success',
@@ -439,11 +440,10 @@ export default function MusicManager() {
     setMessage(null);
 
     try {
-      // Delete from storage
+      // Delete from database first, then the files
+      const { error } = await supabase.from('music_tracks').delete().eq('id', track.id);
+      if (error) throw error;
       await supabase.storage.from('music').remove([track.file_path]);
-
-      // Delete from database
-      await supabase.from('music_tracks').delete().eq('id', track.id);
 
       setMessage({ type: 'success', text: `"${track.title}" wurde gelöscht.` });
       fetchData();
@@ -1190,14 +1190,17 @@ export default function MusicManager() {
                     if (!confirmed) return;
                     setActionLoading(album.id);
                     try {
-                      await supabase.
+                      const { error: detachError } = await supabase.
                       from('music_tracks').
                       update({ album_id: null, track_number: null }).
                       eq('album_id', album.id);
-                      if (album.cover_image_path) {
+                      if (detachError) throw detachError;
+                      const { error: deleteError } = await supabase.from('music_albums').delete().eq('id', album.id);
+                      if (deleteError) throw deleteError;
+                      // Only delete covers uploaded for the album, not covers borrowed from a track
+                      if (album.cover_image_path?.startsWith('album-covers/')) {
                         await supabase.storage.from('music').remove([album.cover_image_path]);
                       }
-                      await supabase.from('music_albums').delete().eq('id', album.id);
                       setMessage({ type: 'success', text: `Album "${album.title}" wurde gelöscht.` });
                       fetchData();
                     } catch (err) {

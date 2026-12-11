@@ -22,6 +22,7 @@ interface Album {
   description: string | null;
   photo_count?: number;
   cover_url?: string | null;
+  cover_photo_id?: string | null;
 }
 
 export default function PhotoAlbum() {
@@ -75,21 +76,33 @@ export default function PhotoAlbum() {
           select('*', { count: 'exact', head: true }).
           eq('album_id', album.id);
 
-          // Get cover photo if exists
+          // Cover: gewähltes Foto, sonst das erste Foto des Albums
           let cover_url = null;
+          let coverPath: string | null = null;
           if (album.cover_photo_id) {
             const { data: coverPhoto } = await supabase.
             from('photos').
             select('file_path').
             eq('id', album.cover_photo_id).
-            single();
-
-            if (coverPhoto) {
-              const { data } = await supabase.storage.
-              from('photos').
-              createSignedUrl(coverPhoto.file_path, 3600);
-              cover_url = data?.signedUrl || null;
-            }
+            maybeSingle();
+            coverPath = coverPhoto?.file_path ?? null;
+          }
+          if (!coverPath && count) {
+            const { data: firstPhoto } = await supabase.
+            from('photos').
+            select('file_path').
+            eq('album_id', album.id).
+            order('sort_order', { ascending: true }).
+            order('created_at', { ascending: false }).
+            limit(1).
+            maybeSingle();
+            coverPath = firstPhoto?.file_path ?? null;
+          }
+          if (coverPath) {
+            const { data } = await supabase.storage.
+            from('photos').
+            createSignedUrl(coverPath, 3600);
+            cover_url = data?.signedUrl || null;
           }
 
           return {
@@ -279,7 +292,7 @@ export default function PhotoAlbum() {
               <AlbumGrid
                 albums={albums}
                 onSelectAlbum={setSelectedAlbumId}
-                onEditAlbum={isAdmin ? (album) => setAlbumForm({ id: album.id, name: album.name, description: album.description }) : undefined}
+                onEditAlbum={isAdmin ? (album) => setAlbumForm({ id: album.id, name: album.name, description: album.description, cover_photo_id: album.cover_photo_id }) : undefined}
                 onDeleteAlbum={isAdmin ? handleDeleteAlbum : undefined} />
               }
             </div>

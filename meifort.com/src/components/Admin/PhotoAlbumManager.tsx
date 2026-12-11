@@ -423,12 +423,12 @@ export default function PhotoAlbumManager() {
         sort_order: index + 1
       }));
 
-      for (const update of updates) {
-        await supabase.
-        from('photos').
-        update({ sort_order: update.sort_order }).
-        eq('id', update.id);
-      }
+      const results = await Promise.all(updates.map((update) => supabase!.
+      from('photos').
+      update({ sort_order: update.sort_order }).
+      eq('id', update.id)));
+      const failed = results.find((r) => r.error);
+      if (failed?.error) throw failed.error;
 
       setMessage({ type: 'success', text: 'Reihenfolge gespeichert.' });
     } catch (err) {

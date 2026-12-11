@@ -810,6 +810,51 @@ export type Database = {
         }
         Relationships: []
       }
+      site_config: {
+        Row: {
+          id: number
+          maintenance_mode: boolean
+          password_min_length: number
+          password_require_lowercase: boolean
+          password_require_numbers: boolean
+          password_require_symbols: boolean
+          password_require_uppercase: boolean
+          refresh_token_lifetime_days: number
+          session_timeout_minutes: number
+          site_name: string
+          token_lifetime_hours: number
+          updated_at: string
+        }
+        Insert: {
+          id?: number
+          maintenance_mode?: boolean
+          password_min_length?: number
+          password_require_lowercase?: boolean
+          password_require_numbers?: boolean
+          password_require_symbols?: boolean
+          password_require_uppercase?: boolean
+          refresh_token_lifetime_days?: number
+          session_timeout_minutes?: number
+          site_name?: string
+          token_lifetime_hours?: number
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          maintenance_mode?: boolean
+          password_min_length?: number
+          password_require_lowercase?: boolean
+          password_require_numbers?: boolean
+          password_require_symbols?: boolean
+          password_require_uppercase?: boolean
+          refresh_token_lifetime_days?: number
+          session_timeout_minutes?: number
+          site_name?: string
+          token_lifetime_hours?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       webdav_locks: {
         Row: {
           created_at: string

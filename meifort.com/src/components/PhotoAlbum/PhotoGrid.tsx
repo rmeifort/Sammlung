@@ -58,6 +58,18 @@ export default function PhotoGrid({
 }: PhotoGridProps) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
+
+  // Spaltenzahl wie zuvor die Tailwind-Breakpoints sm/lg/xl
+  const getColumnCount = () => {
+    const w = typeof window === 'undefined' ? 1280 : window.innerWidth;
+    return w >= 1280 ? 4 : w >= 1024 ? 3 : w >= 640 ? 2 : 1;
+  };
+  const [columnCount, setColumnCount] = useState(getColumnCount);
+  useEffect(() => {
+    const onResize = () => setColumnCount(getColumnCount());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [panPosition, setPanPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -381,16 +393,19 @@ export default function PhotoGrid({
         </div>
       }
 
-      {/* Masonry Grid */}
-      <div data-ev-id="ev_2a1f9409ee" className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4">
-        {photos.map((photo, index) =>
+      {/* Masonry-Raster: feste Spalten, Fotos zeilenweise verteilt (1, 2, 3 … von links nach rechts).
+          Anders als CSS-Spalten entstehen beim Löschen/Nachladen keine Lücken. */}
+      <div data-ev-id="ev_2a1f9409ee" className="flex items-start gap-4">
+        {Array.from({ length: columnCount }, (_, col) =>
+        <div key={col} className="flex-1 min-w-0 flex flex-col gap-4">
+        {photos.map((photo, index) => index % columnCount !== col ? null :
         <div data-ev-id="ev_61c17abbe1"
         key={photo.id}
-        className="relative mb-4 break-inside-avoid group">
+        className="relative group">
 
             {/* Skeleton loader */}
             {!loadedImages.has(photo.id) &&
-          <div data-ev-id="ev_bbdd87308d" className="absolute inset-0 bg-muted animate-pulse rounded-lg" />
+          <div data-ev-id="ev_bbdd87308d" className="absolute inset-0 min-h-40 bg-muted animate-pulse rounded-lg" />
           }
             
             {/* Selection checkbox */}
@@ -421,8 +436,8 @@ export default function PhotoGrid({
               <img data-ev-id="ev_191177cad2"
             src={photo.url}
             alt={photo.title || photo.file_name}
-            className={`w-full h-auto object-cover transition-transform duration-300 group-hover:scale-[1.02] ${
-            loadedImages.has(photo.id) ? 'opacity-100' : 'opacity-0'}`
+            className={`block w-full h-auto object-cover transition-transform duration-300 group-hover:scale-[1.02] ${
+            loadedImages.has(photo.id) ? 'opacity-100' : 'opacity-0 min-h-40'}`
             }
             loading="lazy"
             onLoad={() => handleImageLoad(photo.id)} />
@@ -506,6 +521,8 @@ export default function PhotoGrid({
               </div>
           }
           </div>
+        )}
+        </div>
         )}
       </div>
 

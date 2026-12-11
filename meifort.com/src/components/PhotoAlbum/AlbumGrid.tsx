@@ -8,6 +8,7 @@ interface Album {
   description: string | null;
   photo_count?: number;
   cover_url?: string | null;
+  cover_photo_id?: string | null;
 }
 
 interface AlbumGridProps {

@@ -12,12 +12,15 @@ import {
   ImagePlus,
   GripVertical,
   Music,
-  FolderOpen } from
+  FolderOpen,
+  MoreVertical,
+  ImageOff,
+  Check } from
 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { type MusicAlbum, UNASSIGNED_ALBUM } from './types';
 
-export type { MusicAlbum };
+export type { MusicAlbum, MusicTrack } from './types';
 
 interface AlbumManagerProps {
   userId: string;
@@ -63,6 +66,15 @@ export default function AlbumManager({
 
   // Unassigned tracks count
   const [unassignedCount, setUnassignedCount] = useState(0);
+
+  // Kartenmenü und Cover-Auswahl im Bearbeiten-Formular
+  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const [trackCovers, setTrackCovers] = useState<{path: string;url: string;title: string;}[]>([]);
+  const [coverChoice, setCoverChoice] = useState<string | null | undefined>(undefined);
+
+  const canEditAlbum = (album: MusicAlbum) => isAdmin || canUpload && album.created_by === userId;
+  /** Nur selbst hochgeladene Album-Cover löschen – Titel-Cover gehören dem Titel */
+  const isOwnAlbumCover = (path: string | null | undefined) => !!path && path.startsWith('album-covers/');
 
   useEffect(() => {
     fetchAlbums();
@@ -115,14 +127,33 @@ export default function AlbumManager({
     setFormData({ title: '', artist: '', description: '', release_year: '' });
   };
 
-  const handleEdit = (album: MusicAlbum) => {
+  const handleEdit = async (album: MusicAlbum) => {
+    setCreating(false);
     setEditingId(album.id);
+    setMenuOpenId(null);
+    setCoverChoice(undefined);
+    setTrackCovers([]);
     setFormData({
       title: album.title,
       artist: album.artist || '',
       description: album.description || '',
       release_year: album.release_year?.toString() || ''
     });
+
+    // Cover der Titel im Album als Auswahl anbieten
+    if (!supabase) return;
+    const { data: tracks } = await supabase.
+    from('music_tracks').
+    select('title, cover_image_path').
+    eq('album_id', album.id).
+    not('cover_image_path', 'is', null).
+    order('track_number', { ascending: true });
+    const unique = Array.from(new Map((tracks ?? []).map((t) => [t.cover_image_path as string, t.title])).entries());
+    if (unique.length === 0) return;
+    const { data: signed } = await supabase.storage.
+    from('music').
+    createSignedUrls(unique.map(([path]) => path), 3600);
+    setTrackCovers(unique.map(([path, title], i) => ({ path, title, url: signed?.[i]?.signedUrl ?? '' })).filter((c) => c.url));
   };
 
   const handleSave = async () => {
@@ -160,11 +191,19 @@ export default function AlbumManager({
           artist: formData.artist.trim() || null,
           description: formData.description.trim() || null,
           release_year: formData.release_year ? parseInt(formData.release_year) : null,
+          ...(coverChoice !== undefined ? { cover_image_path: coverChoice } : {}),
           updated_at: new Date().toISOString()
         }).
         eq('id', editingId);
 
         if (error) throw error;
+
+        // Altes, selbst hochgeladenes Cover aufräumen, wenn es ersetzt/entfernt wurde
+        const before = albums.find((a) => a.id === editingId)?.cover_image_path;
+        if (coverChoice !== undefined && coverChoice !== before && isOwnAlbumCover(before)) {
+          await supabase.storage.from('music').remove([before!]);
+        }
+        setCoverChoice(undefined);
         setMessage({ type: 'success', text: 'Album wurde aktualisiert.' });
         setEditingId(null);
       }
@@ -180,6 +219,7 @@ export default function AlbumManager({
 
   const handleDelete = async (album: MusicAlbum) => {
     if (!supabase || !isAdmin) return;
+    setMenuOpenId(null);
 
     const confirmed = window.confirm(
       `Möchten Sie das Album "${album.title}" wirklich löschen? Die Titel im Album werden nicht gelöscht.`
@@ -193,8 +233,8 @@ export default function AlbumManager({
       update({ album_id: null, track_number: null }).
       eq('album_id', album.id);
 
-      // Delete cover if exists
-      if (album.cover_image_path) {
+      // Eigenes Album-Cover löschen (Titel-Cover bleiben erhalten)
+      if (isOwnAlbumCover(album.cover_image_path)) {
         await supabase.storage.from('music').remove([album.cover_image_path]);
       }
 
@@ -310,8 +350,8 @@ export default function AlbumManager({
       replace(/\.[^.]+$/, '.jpg');
       const fileName = `album-covers/${userId}/${Date.now()}_${sanitizedName}`;
 
-      if (album.cover_image_path) {
-        await supabase.storage.from('music').remove([album.cover_image_path]);
+      if (isOwnAlbumCover(album.cover_image_path)) {
+        await supabase.storage.from('music').remove([album.cover_image_path!]);
       }
 
       const { error: uploadError } = await supabase.storage.
@@ -328,7 +368,10 @@ export default function AlbumManager({
       if (updateError) throw updateError;
 
       setMessage({ type: 'success', text: 'Album-Cover wurde aktualisiert.' });
+      // Im offenen Formular nicht mit einer alten Auswahl überschreiben
+      if (editingId === album.id) setCoverChoice(undefined);
       fetchAlbums();
+      onRefresh();
     } catch (err) {
       setMessage({ type: 'error', text: 'Fehler beim Hochladen des Covers.' });
     } finally {
@@ -348,8 +391,28 @@ export default function AlbumManager({
   };
 
   const triggerCoverUpload = (albumId: string) => {
+    setMenuOpenId(null);
     setSelectedAlbumForCover(albumId);
     coverInputRef.current?.click();
+  };
+
+  const removeCover = async (album: MusicAlbum) => {
+    if (!supabase) return;
+    setMenuOpenId(null);
+    const { error } = await supabase.
+    from('music_albums').
+    update({ cover_image_path: null, updated_at: new Date().toISOString() }).
+    eq('id', album.id);
+    if (error) {
+      setMessage({ type: 'error', text: 'Cover konnte nicht entfernt werden.' });
+      return;
+    }
+    if (isOwnAlbumCover(album.cover_image_path)) {
+      await supabase.storage.from('music').remove([album.cover_image_path!]);
+    }
+    setMessage({ type: 'success', text: 'Cover entfernt.' });
+    fetchAlbums();
+    onRefresh();
   };
 
   // Drag & Drop for reordering
@@ -504,22 +567,91 @@ export default function AlbumManager({
             max="2100" />
 
             </div>
-            <div data-ev-id="ev_c642544b0c">
+            <div data-ev-id="ev_c642544b0c" className="md:col-span-2">
               <label data-ev-id="ev_f06eadc646" className="block text-text-muted text-sm mb-1">Beschreibung</label>
-              <input data-ev-id="ev_9661be4d6d"
-            type="text"
+              <textarea data-ev-id="ev_9661be4d6d"
             value={formData.description}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-            className="w-full px-3 py-2 bg-background border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-primary/50"
+            rows={3}
+            maxLength={1000}
+            className="w-full px-3 py-2 bg-background border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-primary/50 resize-y"
             placeholder="Optionale Beschreibung" />
 
             </div>
           </div>
+
+          {/* Cover (nur beim Bearbeiten) */}
+          {editingId && (() => {
+          const album = albums.find((a) => a.id === editingId);
+          if (!album) return null;
+          const effectivePath = coverChoice !== undefined ? coverChoice : album.cover_image_path;
+          const previewUrl = coverChoice === undefined ?
+          album.coverUrl :
+          coverChoice === null ? undefined : trackCovers.find((c) => c.path === coverChoice)?.url;
+          return (
+            <div className="mt-4">
+                <label className="block text-text-muted text-sm mb-2">Cover</label>
+                <div className="flex flex-wrap items-start gap-4">
+                  <div className="w-24 h-24 rounded-lg overflow-hidden bg-muted border border-border flex items-center justify-center shrink-0">
+                    {previewUrl ?
+                  <img src={previewUrl} alt="Cover" className="w-full h-full object-cover" /> :
+                  <Disc3 className="w-8 h-8 text-text-muted" />}
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <button
+                    type="button"
+                    onClick={() => triggerCoverUpload(album.id)}
+                    disabled={uploadingCoverId !== null}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-muted text-text rounded-lg hover:bg-muted/80 text-sm disabled:opacity-50">
+
+                      {uploadingCoverId === album.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4" />}
+                      Bild hochladen …
+                    </button>
+                    {effectivePath &&
+                  <button
+                    type="button"
+                    onClick={() => setCoverChoice(null)}
+                    className="flex items-center gap-2 px-3 py-1.5 text-destructive hover:bg-destructive/10 rounded-lg text-sm">
+
+                        <ImageOff className="w-4 h-4" />
+                        Cover entfernen
+                      </button>
+                  }
+                  </div>
+                </div>
+                {trackCovers.length > 0 &&
+              <div className="mt-3">
+                    <p className="text-xs text-text-muted mb-2">Oder ein Cover aus den Titeln dieses Albums wählen:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {trackCovers.map((c) =>
+                  <button
+                    key={c.path}
+                    type="button"
+                    title={c.title}
+                    onClick={() => setCoverChoice(c.path)}
+                    className={`relative w-16 h-16 rounded-lg overflow-hidden border-2 transition-colors ${
+                    effectivePath === c.path ? 'border-primary ring-2 ring-primary/40' : 'border-transparent hover:border-primary/40'}`
+                    }>
+
+                          <img src={c.url} alt={c.title} className="w-full h-full object-cover" />
+                          {effectivePath === c.path && <Check className="absolute top-0.5 right-0.5 w-4 h-4 p-0.5 bg-primary text-primary-foreground rounded-full" />}
+                        </button>
+                  )}
+                    </div>
+                  </div>
+              }
+                {coverChoice !== undefined &&
+              <p className="text-xs text-primary mt-2">Die Cover-Änderung wird mit „Speichern“ übernommen.</p>
+              }
+              </div>);
+
+        })()}
           <div data-ev-id="ev_6fc15743df" className="flex justify-end gap-2 mt-4">
             <button data-ev-id="ev_f05f26a783"
           onClick={() => {
             setCreating(false);
             setEditingId(null);
+            setCoverChoice(undefined);
           }}
           className="px-4 py-2 text-text-muted hover:text-text transition-colors">
 
@@ -553,8 +685,8 @@ export default function AlbumManager({
           {/* Horizontal scrollable albums */}
           <div data-ev-id="ev_4e4541c578" className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 scrollbar-thin">
             {albums.map((album) =>
+          <div key={album.id} className="relative flex-shrink-0 group/album">
           <button data-ev-id="ev_2c61e77355"
-          key={album.id}
           onClick={() => onAlbumSelect(album)}
           draggable={canUpload}
           onDragStart={(e) => handleDragStart(e, album.id)}
@@ -600,8 +732,63 @@ export default function AlbumManager({
                 {/* Info */}
                 <div data-ev-id="ev_4c7199ae1a" className="p-2 bg-surface">
                   <p data-ev-id="ev_62e595e36a" className="font-medium text-text text-sm truncate leading-tight">{album.title}</p>
+                  {(album.artist || album.release_year) &&
+                <p className="text-xs text-text-muted truncate mt-0.5">
+                      {[album.artist, album.release_year].filter(Boolean).join(' · ')}
+                    </p>
+                }
+                  {album.description &&
+                <p className="text-xs text-text-muted line-clamp-2 mt-0.5" title={album.description}>{album.description}</p>
+                }
                 </div>
               </button>
+
+              {/* Verwaltungsmenü */}
+              {canEditAlbum(album) &&
+            <>
+                  <button
+                onClick={(e) => {e.stopPropagation();setMenuOpenId(menuOpenId === album.id ? null : album.id);}}
+                title="Album verwalten"
+                className={`absolute top-1.5 right-1.5 p-1.5 rounded-lg bg-black/50 text-white backdrop-blur-sm transition-opacity hover:bg-black/70 ${
+                menuOpenId === album.id ? 'opacity-100' : 'opacity-100 sm:opacity-0 sm:group-hover/album:opacity-100'}`
+                }>
+
+                    <MoreVertical className="w-4 h-4" />
+                  </button>
+                  {menuOpenId === album.id &&
+              <>
+                      <div className="fixed inset-0 z-10" onClick={() => setMenuOpenId(null)} />
+                      <div className="absolute top-10 right-1.5 z-20 w-48 bg-surface border border-border rounded-lg shadow-xl py-1 text-sm">
+                        <button onClick={() => handleEdit(album)} className="w-full flex items-center gap-2 px-3 py-2 text-text hover:bg-muted text-left">
+                          <Edit2 className="w-4 h-4" /> Bearbeiten
+                        </button>
+                        <button onClick={() => handleEdit(album)} className="w-full flex items-center gap-2 px-3 py-2 text-text hover:bg-muted text-left">
+                          <Disc3 className="w-4 h-4" /> Cover wählen …
+                        </button>
+                        <button onClick={() => triggerCoverUpload(album.id)} className="w-full flex items-center gap-2 px-3 py-2 text-text hover:bg-muted text-left">
+                          <ImagePlus className="w-4 h-4" /> Cover hochladen …
+                        </button>
+                        {album.cover_image_path &&
+                  <button onClick={() => removeCover(album)} className="w-full flex items-center gap-2 px-3 py-2 text-text hover:bg-muted text-left">
+                            <ImageOff className="w-4 h-4" /> Cover entfernen
+                          </button>
+                  }
+                        {isAdmin &&
+                  <button onClick={() => handleDelete(album)} className="w-full flex items-center gap-2 px-3 py-2 text-destructive hover:bg-destructive/10 text-left">
+                            <Trash2 className="w-4 h-4" /> Löschen
+                          </button>
+                  }
+                      </div>
+                    </>
+              }
+                </>
+            }
+              {uploadingCoverId === album.id &&
+            <div className="absolute inset-x-0 top-0 aspect-square flex items-center justify-center bg-black/40 rounded-t-xl pointer-events-none">
+                  <Loader2 className="w-6 h-6 text-white animate-spin" />
+                </div>
+            }
+            </div>
           )}
 
             {/* Unassigned tracks filter - inline with albums */}
