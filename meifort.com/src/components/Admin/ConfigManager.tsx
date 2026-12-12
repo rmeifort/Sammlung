@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Settings, Shield, Clock, Key, Save, Loader2, CheckCircle, AlertCircle, Info, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useSiteConfig } from '@/contexts/SiteConfigContext';
 
 interface SiteConfig {
   // Password Policy
@@ -40,6 +41,7 @@ export default function ConfigManager() {
   const [message, setMessage] = useState<{type: 'success' | 'error' | 'info';text: string;} | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
   const [originalConfig, setOriginalConfig] = useState<SiteConfig>(DEFAULT_CONFIG);
+  const { reload: reloadSiteConfig } = useSiteConfig();
 
   useEffect(() => {
     fetchConfig();
@@ -90,7 +92,8 @@ export default function ConfigManager() {
 
       setOriginalConfig(config);
       setHasChanges(false);
-      setMessage({ type: 'success', text: 'Konfiguration erfolgreich gespeichert.' });
+      await reloadSiteConfig();
+      setMessage({ type: 'success', text: 'Konfiguration gespeichert und sofort aktiv.' });
       setTimeout(() => setMessage(null), 3000);
     } catch (err) {
       console.error('Error saving config:', err);
@@ -277,10 +280,11 @@ export default function ConfigManager() {
               min="1"
               max="24"
               value={config.token_lifetime_hours}
-              onChange={(e) => updateConfig('token_lifetime_hours', parseInt(e.target.value) || 1)}
-              className="w-full px-3 py-2 bg-input border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary" />
+              disabled
+              readOnly
+              className="w-full px-3 py-2 opacity-60 cursor-not-allowed bg-input border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary" />
 
-              <p data-ev-id="ev_d23ecd1385" className="text-xs text-text-muted mt-1">Gültigkeit des Zugriffstokens</p>
+              <p data-ev-id="ev_d23ecd1385" className="text-xs text-text-muted mt-1">Wird serverseitig in Supabase festgelegt (aktuell 1 Stunde, automatische Verlängerung) – nur zur Information.</p>
             </div>
 
             <div data-ev-id="ev_ff0b024b09">
@@ -292,10 +296,11 @@ export default function ConfigManager() {
               min="1"
               max="30"
               value={config.refresh_token_lifetime_days}
-              onChange={(e) => updateConfig('refresh_token_lifetime_days', parseInt(e.target.value) || 7)}
-              className="w-full px-3 py-2 bg-input border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary" />
+              disabled
+              readOnly
+              className="w-full px-3 py-2 opacity-60 cursor-not-allowed bg-input border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary" />
 
-              <p data-ev-id="ev_fb5822f5dd" className="text-xs text-text-muted mt-1">Wie lange "Angemeldet bleiben" gültig ist</p>
+              <p data-ev-id="ev_fb5822f5dd" className="text-xs text-text-muted mt-1">Wird serverseitig in Supabase festgelegt (Sitzungen laufen bis zur Abmeldung bzw. bis zum Session-Timeout) – nur zur Information.</p>
             </div>
           </div>
         </section>

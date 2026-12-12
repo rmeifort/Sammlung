@@ -2,6 +2,7 @@
 //   { action: 'update-name',    userId, fullName }
 //   { action: 'reset-password', userId, redirectTo }  -> Mail an die E-Mail-Adresse des Kontos
 //   { action: 'delete',         userId }
+//   { action: 'set-admin',      userId, isAdmin }   (eigenes Konto und ralf@meifort.com nie entziehen)
 // Aufrufer muss angemeldet und Admin sein (profiles.is_admin oder Eintrag in admin_users).
 // Löschen: auch Admins, außer dem eigenen Konto und ralf@meifort.com.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -42,7 +43,7 @@ Deno.serve(async (req) => {
   if (!callerProfile?.is_admin && !adminRow) return json({ error: 'Nur für Admins' }, 403);
 
   // --- Eingaben
-  let body: { action?: string; userId?: string; fullName?: string; redirectTo?: string };
+  let body: { action?: string; userId?: string; fullName?: string; redirectTo?: string; isAdmin?: boolean };
   try {
     body = await req.json();
   } catch {
@@ -113,6 +114,34 @@ Deno.serve(async (req) => {
         if (deleteError) throw deleteError;
 
         return json({ success: true, email: target.email, removedFiles });
+      }
+
+      case 'set-admin': {
+        const makeAdmin = body.isAdmin === true;
+        if (!makeAdmin) {
+          if (userId === caller.id) return json({ error: 'Du kannst dir die Admin-Rechte nicht selbst entziehen' }, 400);
+          if ((target.email ?? '').toLowerCase() === PROTECTED_EMAIL) {
+            return json({ error: `${PROTECTED_EMAIL} bleibt immer Admin` }, 400);
+          }
+        }
+        // profiles.is_admin ist per Trigger geschützt (nur Änderung durch angemeldeten Admin):
+        // deshalb mit dem Token des Aufrufers schreiben.
+        const asCaller = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+          auth: { persistSession: false, autoRefreshToken: false },
+          global: { headers: { Authorization: `Bearer ${token}` } },
+        });
+        if (makeAdmin) {
+          const { error: insertError } = await admin.from('admin_users').upsert({ user_id: userId }, { onConflict: 'user_id' });
+          if (insertError) throw insertError;
+          const { error: profileError } = await asCaller.from('profiles').update({ is_admin: true }).eq('id', userId);
+          if (profileError) throw profileError;
+        } else {
+          const { error: profileError } = await asCaller.from('profiles').update({ is_admin: false }).eq('id', userId);
+          if (profileError) throw profileError;
+          const { error: deleteError } = await admin.from('admin_users').delete().eq('user_id', userId);
+          if (deleteError) throw deleteError;
+        }
+        return json({ success: true, email: target.email, isAdmin: makeAdmin });
       }
 
       default:

@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { supabase } from '@/integrations/supabase/client';
+import { useSiteConfig, validatePassword } from '@/contexts/SiteConfigContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { Key, ArrowLeft, Loader2, CheckCircle } from 'lucide-react';
 
 export default function ChangePassword() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
+  const { config } = useSiteConfig();
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -15,9 +16,16 @@ export default function ChangePassword() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>);
+
+  }
+
   if (!user) {
-    navigate('/anmelden');
-    return null;
+    return <Navigate to="/anmelden" replace />;
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -32,8 +40,9 @@ export default function ChangePassword() {
       return;
     }
 
-    if (newPassword.length < 6) {
-      setError('Das neue Passwort muss mindestens 6 Zeichen lang sein.');
+    const pwError = validatePassword(newPassword, config);
+    if (pwError) {
+      setError(pwError);
       return;
     }
 
@@ -130,9 +139,9 @@ export default function ChangePassword() {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className="w-full px-4 py-3 bg-input border border-border rounded-lg text-text placeholder:text-text-subtle focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
-              placeholder="Mindestens 6 Zeichen"
+              placeholder={`Mindestens ${config.password_min_length} Zeichen`}
               required
-              minLength={6} />
+              minLength={config.password_min_length} />
 
 						</div>
 

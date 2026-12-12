@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { BarChart3, TrendingUp, Users, Music, Clock, Play, Calendar } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import type { MusicTrack } from './types';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 
 interface AdminStatsProps {
   tracks: MusicTrack[];
@@ -71,9 +72,9 @@ export default function AdminStats({ tracks }: AdminStatsProps) {
       setPlaysThisWeek(weekCount || 0);
 
       // Total unique users
-      const { data: usersData } = await supabase.
-      from('music_plays').
-      select('user_id');
+      const { data: usersData } = await fetchAllRows((from, to) =>
+      supabase!.from('music_plays').select('user_id').order('id').range(from, to)
+      );
       if (usersData) {
         const uniqueUsers = new Set(usersData.map((p) => p.user_id));
         setTotalUsers(uniqueUsers.size);
@@ -81,11 +82,11 @@ export default function AdminStats({ tracks }: AdminStatsProps) {
 
       // Top tracks
       const dateFilter = timeRange === '7d' ? weekStart : timeRange === '30d' ? monthStart : undefined;
-      let playsQuery = supabase.from('music_plays').select('track_id, user_id');
-      if (dateFilter) {
-        playsQuery = playsQuery.gte('played_at', dateFilter);
-      }
-      const { data: playsData } = await playsQuery;
+      const { data: playsData } = await fetchAllRows((from, to) => {
+        let q = supabase!.from('music_plays').select('track_id, user_id').order('id').range(from, to);
+        if (dateFilter) q = q.gte('played_at', dateFilter);
+        return q;
+      });
 
       if (playsData) {
         // Count per track

@@ -17,13 +17,17 @@ import ResetPassword from '@/pages/ResetPassword';
 import ChangePassword from '@/pages/ChangePassword';
 import Navbar from '@/components/Navbar';
 import { usePageTracking } from '@/hooks/usePageTracking';
+import { MaintenanceGate, SessionTimeout, useDocumentTitle } from '@/components/Site/SiteGuards';
 
 export default function App() {
   usePageTracking();
+  useDocumentTitle();
 
   return (
     <div data-ev-id="ev_7fd6a4ab1c" className="min-h-screen bg-background text-text">
 			<Navbar />
+			<SessionTimeout />
+			<MaintenanceGate>
 			<Routes>
 				<Route path="/" element={<Index />} />
 				<Route path="/lebenslauf" element={<Resume />} />
@@ -36,6 +40,7 @@ export default function App() {
 				<Route path="/passwort-zuruecksetzen" element={<ResetPassword />} />
 				<Route path="/passwort-aendern" element={<ChangePassword />} />
 			</Routes>
+			</MaintenanceGate>
 		</div>);
 
 }

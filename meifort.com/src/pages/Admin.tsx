@@ -74,6 +74,9 @@ export default function Admin() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [editingNameId, setEditingNameId] = useState<string | null>(null);
   const [editingNameValue, setEditingNameValue] = useState('');
+  const [messageQuery, setMessageQuery] = useState('');
+  const [messageFilter, setMessageFilter] = useState<'all' | 'unread'>('all');
+  const [userQuery, setUserQuery] = useState('');
   const [message, setMessage] = useState<{type: 'success' | 'error';text: string;} | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
   const [contactMessages, setContactMessages] = useState<ContactMessage[]>([]);
@@ -516,6 +519,25 @@ export default function Admin() {
     }
   };
 
+  const handleToggleAdmin = async (userProfile: UserProfile) => {
+    const makeAdmin = !userProfile.is_admin;
+    const confirmed = window.confirm(makeAdmin ?
+    `${userProfile.email} zum Admin ernennen?\n\nAdmins haben vollen Zugriff auf die Administration (Benutzer, Inhalte, Einstellungen).` :
+    `${userProfile.email} die Admin-Rechte entziehen?`);
+    if (!confirmed) return;
+    setActionLoading(`admin-${userProfile.id}`);
+    setMessage(null);
+    try {
+      await callAdminUsers({ action: 'set-admin', userId: userProfile.id, isAdmin: makeAdmin });
+      setUsers((prev) => prev.map((u) => u.id === userProfile.id ? { ...u, is_admin: makeAdmin } : u));
+      setMessage({ type: 'success', text: makeAdmin ? `${userProfile.email} ist jetzt Admin.` : `${userProfile.email} ist kein Admin mehr.` });
+    } catch (err) {
+      setMessage({ type: 'error', text: `Admin-Recht konnte nicht geändert werden: ${err instanceof Error ? err.message : 'Unbekannter Fehler'}` });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   const startEditName = (userProfile: UserProfile) => {
     setEditingNameId(userProfile.id);
     setEditingNameValue(userProfile.full_name ?? '');
@@ -810,6 +832,13 @@ export default function Admin() {
       setActionLoading(null);
     }
   };
+
+  const visibleMessages = contactMessages.filter((m) => {
+    if (messageFilter === 'unread' && m.read) return false;
+    const q = messageQuery.trim().toLowerCase();
+    if (!q) return true;
+    return [m.name, m.email, m.subject, m.message].some((v) => (v ?? '').toLowerCase().includes(q));
+  });
 
   const handleMarkAllAsRead = async () => {
     if (!supabase) return;
@@ -1413,6 +1442,13 @@ export default function Admin() {
 							</div> :
 
             <div data-ev-id="ev_8a533ee15c" className="overflow-x-auto">
+								<div className="p-3 border-b border-border">
+									<input
+                    value={userQuery}
+                    onChange={(e) => setUserQuery(e.target.value)}
+                    placeholder={`${users.length} Benutzer durchsuchen (Name oder E-Mail) …`}
+                    className="w-full sm:w-80 px-3 py-2 bg-muted border border-border rounded-lg text-sm text-text focus:border-primary focus:outline-none" />
+								</div>
 								<table data-ev-id="ev_a7d5fee336" className="w-full">
 									<thead data-ev-id="ev_525172109a" className="bg-muted">
 										<tr data-ev-id="ev_01a3b6ead6">
@@ -1427,7 +1463,10 @@ export default function Admin() {
 										</tr>
 									</thead>
 									<tbody data-ev-id="ev_19cfd271d6" className="divide-y divide-border">
-										{users.map((userProfile) =>
+										{users.filter((u) => {
+                    const q = userQuery.trim().toLowerCase();
+                    return !q || (u.email ?? '').toLowerCase().includes(q) || (u.full_name ?? '').toLowerCase().includes(q);
+                  }).map((userProfile) =>
                   <React.Fragment key={userProfile.id}>
                   <tr data-ev-id="ev_9ece668a87" className="hover:bg-muted/50">
 												<td data-ev-id="ev_225a17e13a" className="px-4 py-3 text-text">{userProfile.email}</td>
@@ -1522,15 +1561,18 @@ export default function Admin() {
 													</button>
 												</td>
 												<td data-ev-id="ev_dd63b70281" className="px-4 py-3">
-													<span data-ev-id="ev_d5e2675e0c"
-                        className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+													<button data-ev-id="ev_d5e2675e0c"
+                        onClick={() => handleToggleAdmin(userProfile)}
+                        disabled={actionLoading === `admin-${userProfile.id}` || userProfile.is_admin && (userProfile.id === user?.id || isProtectedAccount(userProfile))}
+                        title={userProfile.is_admin && (userProfile.id === user?.id || isProtectedAccount(userProfile)) ? 'Admin-Recht kann hier nicht entzogen werden' : userProfile.is_admin ? 'Admin-Recht entziehen' : 'Zum Admin ernennen'}
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium transition-colors disabled:cursor-not-allowed ${
                         userProfile.is_admin ?
-                        'bg-primary/20 text-primary' :
-                        'bg-secondary text-text-muted'}`
+                        'bg-primary/20 text-primary hover:bg-primary/30' :
+                        'bg-secondary text-text-muted hover:bg-surface-hover'}`
                         }>
-
+														{actionLoading === `admin-${userProfile.id}` && <Loader2 className="w-3 h-3 animate-spin" />}
 														{userProfile.is_admin ? 'Ja' : 'Nein'}
-													</span>
+													</button>
 												</td>
 												<td data-ev-id="ev_57984aadc2" className="px-4 py-3 text-text-muted text-sm">
 													{new Date(userProfile.created_at).toLocaleDateString('de-DE')}
@@ -1917,7 +1959,30 @@ export default function Admin() {
               }
             </div>
 
+            {contactMessages.length > 0 &&
+            <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                value={messageQuery}
+                onChange={(e) => setMessageQuery(e.target.value)}
+                placeholder="Nachrichten durchsuchen (Name, E-Mail, Betreff, Text) …"
+                className="flex-1 px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text focus:border-primary focus:outline-none" />
+                <div className="flex gap-1 bg-muted rounded-lg p-1">
+                  {(['all', 'unread'] as const).map((f) =>
+                <button
+                  key={f}
+                  onClick={() => setMessageFilter(f)}
+                  className={`px-3 py-1 rounded-md text-sm ${messageFilter === f ? 'bg-surface text-text shadow-sm' : 'text-text-muted hover:text-text'}`}>
+                      {f === 'all' ? 'Alle' : `Ungelesen (${unreadMessageCount})`}
+                    </button>
+                )}
+                </div>
+              </div>
+            }
+
             {/* Messages list */}
+            {contactMessages.length > 0 && visibleMessages.length === 0 &&
+            <p className="text-sm text-text-muted text-center py-6">Keine Nachrichten passen zur Suche bzw. zum Filter.</p>
+            }
             {contactMessages.length === 0 ?
             <div data-ev-id="ev_73cabd82a9" className="bg-surface border border-border rounded-xl p-12 text-center">
                 <div data-ev-id="ev_9d58c76842" className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -1928,7 +1993,7 @@ export default function Admin() {
               </div> :
 
             <div data-ev-id="ev_7c7624d597" className="flex flex-col gap-4">
-                {contactMessages.map((msg) =>
+                {visibleMessages.map((msg) =>
               <div data-ev-id="ev_60c87bf97d"
               key={msg.id}
               className={`bg-surface border rounded-xl overflow-hidden transition-all ${

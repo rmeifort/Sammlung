@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
+import { useSiteConfig, passwordRules, validatePassword } from '@/contexts/SiteConfigContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Mail, Lock, User, ArrowLeft, Loader2, Eye, EyeOff, Check, X } from 'lucide-react';
 import { Link } from 'react-router';
@@ -25,12 +26,19 @@ export default function Auth() {
   const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showResetForm, setShowResetForm] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { config } = useSiteConfig();
+  const rules = useMemo(() => passwordRules(config), [config]);
+  const [message, setMessage] = useState<string | null>(() =>
+  searchParams.get('grund') === 'timeout' ?
+  'Sie wurden wegen Inaktivität automatisch abgemeldet. Bitte melden Sie sich erneut an.' :
+  null
+  );
 
   const passwordStrength = useMemo(() => getPasswordStrength(password), [password]);
 
@@ -54,6 +62,11 @@ export default function Auth() {
         if (error) throw error;
         navigate('/');
       } else {
+        const pwError = validatePassword(password, config);
+        if (pwError) {
+          setError(pwError);
+          return;
+        }
         const { error } = await supabase.auth.signUp({
           email,
           password,
@@ -245,7 +258,7 @@ export default function Auth() {
                   className="w-full pl-10 pr-12 py-3 bg-input border border-border rounded-lg text-text placeholder:text-text-subtle focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
                   placeholder="••••••••"
                   required
-                  minLength={6}
+                  minLength={isLogin ? undefined : config.password_min_length}
                   autoComplete={isLogin ? 'current-password' : 'new-password'} />
 
                   <button data-ev-id="ev_629ef4472c"
@@ -278,18 +291,15 @@ export default function Auth() {
                       Passwortstärke: <span data-ev-id="ev_5c064d666d" className="font-medium">{passwordStrength.label}</span>
                     </p>
                     <ul data-ev-id="ev_cb232ff519" className="mt-2 text-xs text-text-muted flex flex-col gap-1">
-                      <li data-ev-id="ev_24b12e627e" className={`flex items-center gap-1 ${password.length >= 6 ? 'text-green-600' : ''}`}>
-                        {password.length >= 6 ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
-                        Mindestens 6 Zeichen
-                      </li>
-                      <li data-ev-id="ev_0ff293d75e" className={`flex items-center gap-1 ${/[A-Z]/.test(password) ? 'text-green-600' : ''}`}>
-                        {/[A-Z]/.test(password) ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
-                        Ein Großbuchstabe
-                      </li>
-                      <li data-ev-id="ev_e6edc2901d" className={`flex items-center gap-1 ${/[0-9]/.test(password) ? 'text-green-600' : ''}`}>
-                        {/[0-9]/.test(password) ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
-                        Eine Zahl
-                      </li>
+                      {rules.map((rule) => {
+                    const ok = rule.ok(password);
+                    return (
+                      <li key={rule.label} className={`flex items-center gap-1 ${ok ? 'text-green-600' : ''}`}>
+                            {ok ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
+                            {rule.label}
+                          </li>);
+
+                  })}
                     </ul>
                   </div>
               }

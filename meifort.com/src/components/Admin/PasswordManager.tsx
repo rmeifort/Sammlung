@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Key, Mail, Lock, Eye, EyeOff, Loader2, CheckCircle, AlertCircle, RefreshCw, ArrowLeft } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useSiteConfig, validatePassword } from '@/contexts/SiteConfigContext';
 import { Link } from 'react-router';
 import { AdminCard, AdminCardHeader } from './AdminCard';
 
@@ -10,6 +11,7 @@ interface PasswordManagerProps {
 }
 
 export default function PasswordManager({ isLoggedIn, userEmail }: PasswordManagerProps) {
+  const { config } = useSiteConfig();
   const [resetEmail, setResetEmail] = useState(userEmail || '');
   const [resetLoading, setResetLoading] = useState(false);
   const [resetSuccess, setResetSuccess] = useState(false);
@@ -76,8 +78,9 @@ export default function PasswordManager({ isLoggedIn, userEmail }: PasswordManag
       return;
     }
 
-    if (newPassword.length < 8) {
-      setChangeError('Das neue Passwort muss mindestens 8 Zeichen lang sein.');
+    const pwError = validatePassword(newPassword, config);
+    if (pwError) {
+      setChangeError(pwError);
       return;
     }
 
@@ -284,9 +287,9 @@ export default function PasswordManager({ isLoggedIn, userEmail }: PasswordManag
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className="w-full pl-10 pr-12 py-3 bg-input border border-border rounded-xl text-text placeholder:text-text-subtle focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
-              placeholder="Mindestens 8 Zeichen"
+              placeholder={`Mindestens ${config.password_min_length} Zeichen`}
               required
-              minLength={8} />
+              minLength={config.password_min_length} />
 
                 <button data-ev-id="ev_1aa98eebbf"
               type="button"

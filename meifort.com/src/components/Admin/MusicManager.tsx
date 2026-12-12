@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Music,
   CheckCircle,
@@ -21,6 +21,8 @@ import {
   AlertCircle,
   ArrowRight,
   Play,
+  Pause,
+  ImageOff,
   BarChart3 } from
 'lucide-react';
 import AdminStats from '@/components/MusicBox/AdminStats';
@@ -61,6 +63,9 @@ interface MusicTrack {
   uploaded_by: string;
   created_at: string;
   album_id: string | null;
+  cover_image_path?: string | null;
+  track_number?: number | null;
+  coverUrl?: string;
 }
 
 interface MusicAlbum {
@@ -74,7 +79,20 @@ interface MusicAlbum {
   created_by: string;
   created_at: string;
   trackCount?: number;
+  coverUrl?: string;
 }
+
+/** Signierte URLs für mehrere Pfade im Bucket "music" auf einmal */
+async function signMusicPaths(paths: (string | null | undefined)[]): Promise<Map<string, string>> {
+  const unique = [...new Set(paths.filter((p): p is string => !!p))];
+  const map = new Map<string, string>();
+  if (!supabase || unique.length === 0) return map;
+  const { data } = await supabase.storage.from('music').createSignedUrls(unique, 3600);
+  data?.forEach((d) => {if (d.path && d.signedUrl) map.set(d.path, d.signedUrl);});
+  return map;
+}
+
+const MAX_COVER_BYTES = 5 * 1024 * 1024;
 
 export default function MusicManager() {
   const [activeSubTab, setActiveSubTab] = useState<'dashboard' | 'requests' | 'permissions' | 'tracks' | 'albums' | 'stats'>('dashboard');
@@ -88,6 +106,12 @@ export default function MusicManager() {
   const [pendingCount, setPendingCount] = useState(0);
   const [editingAlbumId, setEditingAlbumId] = useState<string | null>(null);
   const [albumFormData, setAlbumFormData] = useState({ title: '', artist: '', description: '', release_year: '' });
+  const [editingTrack, setEditingTrack] = useState<MusicTrack | null>(null);
+  const [trackFormData, setTrackFormData] = useState({ title: '', artist: '', album_id: '', track_number: '' });
+  const [coverTargetAlbum, setCoverTargetAlbum] = useState<MusicAlbum | null>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchDashboardData();
@@ -95,6 +119,12 @@ export default function MusicManager() {
     fetchPendingCount();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSubTab]);
+
+  // Titel/Alben einmal laden: Zähler in den Reitern und Statistik stimmen sofort
+  useEffect(() => {
+    loadLibrary();
+    return () => {audioRef.current?.pause();};
+  }, []);
 
   // Dashboard data
   const [dashboardStats, setDashboardStats] = useState({
@@ -227,48 +257,217 @@ export default function MusicManager() {
           }))
         );
       }
-    } else if (activeSubTab === 'tracks') {
-      const { data: tracksData } = await supabase.
-      from('music_tracks').
-      select('*').
-      order('sort_order', { ascending: true });
-
-      if (tracksData) {
-        const userIds = [...new Set(tracksData.map((t) => t.uploaded_by))];
-        const { data: profiles } = await supabase.
-        from('profiles').
-        select('id, email, full_name').
-        in('id', userIds);
-
-        const profileMap = new Map(profiles?.map((p) => [p.id, p]) || []);
-        setTracks(
-          tracksData.map((t) => ({
-            ...t,
-            uploader: profileMap.get(t.uploaded_by)
-          }))
-        );
-      }
-    } else if (activeSubTab === 'albums') {
-      const { data: albumsData } = await supabase.
-      from('music_albums').
-      select('*').
-      order('sort_order', { ascending: true });
-
-      if (albumsData) {
-        const albumsWithCounts = await Promise.all(
-          albumsData.map(async (album) => {
-            const { count } = await supabase.
-            from('music_tracks').
-            select('*', { count: 'exact', head: true }).
-            eq('album_id', album.id);
-            return { ...album, trackCount: count || 0 };
-          })
-        );
-        setAlbums(albumsWithCounts);
-      }
+    } else if (activeSubTab === 'tracks' || activeSubTab === 'albums' || activeSubTab === 'stats') {
+      await loadLibrary();
     }
 
     setLoading(false);
+  };
+
+  /** Titel (mit Hochlader, Cover, Album) und Alben (mit Cover, Titelanzahl) laden */
+  const loadLibrary = async () => {
+    if (!supabase) return;
+    const [{ data: tracksData, error: tracksError }, { data: albumsData, error: albumsError }] = await Promise.all([
+    supabase.from('music_tracks').select('*').order('sort_order', { ascending: true }),
+    supabase.from('music_albums').select('*').order('sort_order', { ascending: true })]
+    );
+    if (tracksError || albumsError) {
+      setMessage({ type: 'error', text: 'Musikbibliothek konnte nicht geladen werden.' });
+      return;
+    }
+    const trackRows = (tracksData ?? []) as MusicTrack[];
+    const albumRows = (albumsData ?? []) as MusicAlbum[];
+
+    const userIds = [...new Set(trackRows.map((t) => t.uploaded_by))];
+    const [{ data: profiles }, urls] = await Promise.all([
+    userIds.length ?
+    supabase.from('profiles').select('id, email, full_name').in('id', userIds) :
+    Promise.resolve({ data: [] as UserProfile[] }),
+    signMusicPaths([...trackRows.map((t) => t.cover_image_path), ...albumRows.map((a) => a.cover_image_path)])]
+    );
+    const profileMap = new Map((profiles ?? []).map((p) => [p.id, p as UserProfile]));
+
+    setTracks(trackRows.map((t) => ({
+      ...t,
+      uploader: profileMap.get(t.uploaded_by),
+      coverUrl: t.cover_image_path ? urls.get(t.cover_image_path) : undefined
+    })));
+    setAlbums(albumRows.map((a) => ({
+      ...a,
+      trackCount: trackRows.filter((t) => t.album_id === a.id).length,
+      coverUrl: a.cover_image_path ? urls.get(a.cover_image_path) : undefined
+    })));
+  };
+
+  const refreshAll = async () => {
+    await Promise.all([loadLibrary(), fetchDashboardData()]);
+  };
+
+  // --- Probehören
+  const handleTogglePlay = async (track: MusicTrack) => {
+    if (!supabase) return;
+    if (playingTrackId === track.id) {
+      audioRef.current?.pause();
+      setPlayingTrackId(null);
+      return;
+    }
+    const { data, error } = await supabase.storage.from('music').createSignedUrl(track.file_path, 3600);
+    if (error || !data?.signedUrl) {
+      setMessage({ type: 'error', text: `"${track.title}" kann nicht abgespielt werden.` });
+      return;
+    }
+    if (!audioRef.current) {
+      audioRef.current = new Audio();
+      audioRef.current.onended = () => setPlayingTrackId(null);
+    }
+    audioRef.current.src = data.signedUrl;
+    try {
+      await audioRef.current.play();
+      setPlayingTrackId(track.id);
+    } catch {
+      setMessage({ type: 'error', text: `"${track.title}" kann nicht abgespielt werden.` });
+    }
+  };
+
+  // --- Titel bearbeiten
+  const openTrackEditor = (track: MusicTrack) => {
+    setEditingTrack(track);
+    setTrackFormData({
+      title: track.title,
+      artist: track.artist ?? '',
+      album_id: track.album_id ?? '',
+      track_number: track.track_number ? String(track.track_number) : ''
+    });
+  };
+
+  const handleSaveTrack = async () => {
+    if (!supabase || !editingTrack) return;
+    const title = trackFormData.title.trim();
+    if (!title) {
+      setMessage({ type: 'error', text: 'Der Titel darf nicht leer sein.' });
+      return;
+    }
+    const trackNumber = trackFormData.track_number.trim() ? parseInt(trackFormData.track_number, 10) : null;
+    if (trackNumber !== null && (!Number.isFinite(trackNumber) || trackNumber < 1)) {
+      setMessage({ type: 'error', text: 'Die Titelnummer muss eine positive Zahl sein.' });
+      return;
+    }
+    setActionLoading(`track-save-${editingTrack.id}`);
+    const { error } = await supabase.from('music_tracks').update({
+      title,
+      artist: trackFormData.artist.trim() || null,
+      album_id: trackFormData.album_id || null,
+      track_number: trackFormData.album_id ? trackNumber : null,
+      updated_at: new Date().toISOString()
+    }).eq('id', editingTrack.id);
+    setActionLoading(null);
+    if (error) {
+      setMessage({ type: 'error', text: `Speichern fehlgeschlagen: ${error.message}` });
+      return;
+    }
+    setMessage({ type: 'success', text: `"${title}" wurde gespeichert.` });
+    setEditingTrack(null);
+    refreshAll();
+  };
+
+  // --- Album bearbeiten
+  const openAlbumEditor = (album: MusicAlbum) => {
+    setEditingAlbumId(album.id);
+    setAlbumFormData({
+      title: album.title,
+      artist: album.artist ?? '',
+      description: album.description ?? '',
+      release_year: album.release_year ? String(album.release_year) : ''
+    });
+  };
+
+  const handleSaveAlbum = async () => {
+    if (!supabase || !editingAlbumId) return;
+    const title = albumFormData.title.trim();
+    if (!title) {
+      setMessage({ type: 'error', text: 'Der Albumtitel darf nicht leer sein.' });
+      return;
+    }
+    const year = albumFormData.release_year.trim() ? parseInt(albumFormData.release_year, 10) : null;
+    if (year !== null && (!Number.isFinite(year) || year < 1000 || year > 2999)) {
+      setMessage({ type: 'error', text: 'Bitte ein gültiges Erscheinungsjahr eingeben.' });
+      return;
+    }
+    setActionLoading(`album-save-${editingAlbumId}`);
+    const { error } = await supabase.from('music_albums').update({
+      title,
+      artist: albumFormData.artist.trim() || null,
+      description: albumFormData.description.trim() || null,
+      release_year: year,
+      updated_at: new Date().toISOString()
+    }).eq('id', editingAlbumId);
+    setActionLoading(null);
+    if (error) {
+      setMessage({ type: 'error', text: `Speichern fehlgeschlagen: ${error.message}` });
+      return;
+    }
+    setMessage({ type: 'success', text: `Album "${title}" wurde gespeichert.` });
+    setEditingAlbumId(null);
+    refreshAll();
+  };
+
+  // --- Album-Cover hochladen / entfernen
+  const handleAlbumCoverSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    const album = coverTargetAlbum;
+    setCoverTargetAlbum(null);
+    if (!supabase || !file || !album) return;
+    if (!file.type.startsWith('image/')) {
+      setMessage({ type: 'error', text: 'Bitte eine Bilddatei auswählen.' });
+      return;
+    }
+    if (file.size > MAX_COVER_BYTES) {
+      setMessage({ type: 'error', text: 'Das Bild ist zu groß (max. 5 MB).' });
+      return;
+    }
+    setActionLoading(`cover-${album.id}`);
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `album-covers/${userData.user?.id ?? 'admin'}/${Date.now()}_${safeName}`;
+      const { error: uploadError } = await supabase.storage.from('music').upload(path, file, { contentType: file.type });
+      if (uploadError) throw uploadError;
+      const { error: updateError } = await supabase.from('music_albums').
+      update({ cover_image_path: path, updated_at: new Date().toISOString() }).eq('id', album.id);
+      if (updateError) {
+        await supabase.storage.from('music').remove([path]);
+        throw updateError;
+      }
+      if (album.cover_image_path?.startsWith('album-covers/')) {
+        await supabase.storage.from('music').remove([album.cover_image_path]);
+      }
+      setMessage({ type: 'success', text: `Cover für "${album.title}" wurde gespeichert.` });
+      refreshAll();
+    } catch (err) {
+      console.error('Cover upload error:', err);
+      setMessage({ type: 'error', text: `Cover konnte nicht gespeichert werden: ${err instanceof Error ? err.message : 'Unbekannter Fehler'}` });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleRemoveAlbumCover = async (album: MusicAlbum) => {
+    if (!supabase || !album.cover_image_path) return;
+    if (!window.confirm(`Cover von "${album.title}" entfernen?`)) return;
+    setActionLoading(`cover-${album.id}`);
+    const { error } = await supabase.from('music_albums').
+    update({ cover_image_path: null, updated_at: new Date().toISOString() }).eq('id', album.id);
+    if (!error && album.cover_image_path.startsWith('album-covers/')) {
+      await supabase.storage.from('music').remove([album.cover_image_path]);
+    }
+    setActionLoading(null);
+    if (error) {
+      setMessage({ type: 'error', text: `Cover konnte nicht entfernt werden: ${error.message}` });
+      return;
+    }
+    setMessage({ type: 'success', text: `Cover von "${album.title}" wurde entfernt.` });
+    refreshAll();
   };
 
   const handleApproveRequest = async (
@@ -445,8 +644,9 @@ export default function MusicManager() {
       if (error) throw error;
       await supabase.storage.from('music').remove([track.file_path]);
 
+      if (playingTrackId === track.id) {audioRef.current?.pause();setPlayingTrackId(null);}
       setMessage({ type: 'success', text: `"${track.title}" wurde gelöscht.` });
-      fetchData();
+      refreshAll();
     } catch (err) {
       setMessage({ type: 'error', text: 'Fehler beim Löschen.' });
     } finally {
@@ -1071,6 +1271,7 @@ export default function MusicManager() {
                     <th data-ev-id="ev_1cddf39095" className="text-left px-4 py-3 text-text-muted text-sm font-medium">#</th>
                     <th data-ev-id="ev_5064075e8c" className="text-left px-4 py-3 text-text-muted text-sm font-medium">Titel</th>
                     <th data-ev-id="ev_f9e00b9b52" className="text-left px-4 py-3 text-text-muted text-sm font-medium">Künstler</th>
+                    <th className="text-left px-4 py-3 text-text-muted text-sm font-medium hidden md:table-cell">Album</th>
                     <th data-ev-id="ev_7369a8568d" className="text-left px-4 py-3 text-text-muted text-sm font-medium">Hochgeladen von</th>
                     <th data-ev-id="ev_c69851d589" className="text-left px-4 py-3 text-text-muted text-sm font-medium">Datum</th>
                     <th data-ev-id="ev_740e6fce2f" className="text-right px-4 py-3 text-text-muted text-sm font-medium">Aktionen</th>
@@ -1081,10 +1282,29 @@ export default function MusicManager() {
               <tr data-ev-id="ev_a06cffd1b2" key={track.id} className="hover:bg-muted/50 transition-colors">
                       <td data-ev-id="ev_f3960b5dbc" className="px-4 py-3 text-text-muted text-sm">{index + 1}</td>
                       <td data-ev-id="ev_328d6bbb56" className="px-4 py-3">
-                        <p data-ev-id="ev_7b96cb1255" className="text-text text-sm font-medium">{track.title}</p>
+                        <div className="flex items-center gap-3">
+                          <button
+                      onClick={() => handleTogglePlay(track)}
+                      className="relative w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 group/cover"
+                      title={playingTrackId === track.id ? 'Pausieren' : 'Probehören'}>
+
+                            {track.coverUrl ?
+                      <img src={track.coverUrl} alt="" className="w-full h-full object-cover" /> :
+                      <div className="w-full h-full bg-muted flex items-center justify-center"><Music className="w-4 h-4 text-text-muted" /></div>
+                      }
+                            <span className={`absolute inset-0 bg-black/50 flex items-center justify-center transition-opacity ${playingTrackId === track.id ? 'opacity-100' : 'opacity-0 group-hover/cover:opacity-100'}`}>
+                              {playingTrackId === track.id ? <Pause className="w-4 h-4 text-white" /> : <Play className="w-4 h-4 text-white" />}
+                            </span>
+                          </button>
+                          <p data-ev-id="ev_7b96cb1255" className={`text-sm font-medium ${playingTrackId === track.id ? 'text-primary' : 'text-text'}`}>{track.title}</p>
+                        </div>
                       </td>
                       <td data-ev-id="ev_90a44a1f78" className="px-4 py-3 text-text-muted text-sm">
                         {track.artist || '-'}
+                      </td>
+                      <td className="px-4 py-3 text-text-muted text-sm hidden md:table-cell">
+                        {albums.find((a) => a.id === track.album_id)?.title ?? '-'}
+                        {track.album_id && track.track_number ? <span className="text-text-subtle"> · Nr. {track.track_number}</span> : null}
                       </td>
                       <td data-ev-id="ev_8cddbb90e7" className="px-4 py-3">
                         <p data-ev-id="ev_3ba3db3469" className="text-text-muted text-sm">
@@ -1096,6 +1316,12 @@ export default function MusicManager() {
                       </td>
                       <td data-ev-id="ev_2ef97d8b59" className="px-4 py-3">
                         <div data-ev-id="ev_906724416d" className="flex items-center justify-end gap-1">
+                          <button
+                    onClick={() => openTrackEditor(track)}
+                    className="p-2 text-text-muted hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                    title="Bearbeiten">
+                            <Edit2 className="w-4 h-4" />
+                          </button>
                           <button data-ev-id="ev_901d17b0be"
                     onClick={() => handleDownloadTrack(track)}
                     disabled={actionLoading === `download-${track.id}`}
@@ -1157,15 +1383,21 @@ export default function MusicManager() {
                       <td data-ev-id="ev_a0d5c9bcbb" className="px-4 py-3 text-text-muted text-sm">{index + 1}</td>
                       <td data-ev-id="ev_10d6665446" className="px-4 py-3">
                         <div data-ev-id="ev_75628e0e63" className="flex items-center gap-3">
-                          <div data-ev-id="ev_204f83b16b"
-                    className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+                          {album.coverUrl ?
+                    <img src={album.coverUrl} alt={album.title} className="w-12 h-12 rounded-lg object-cover flex-shrink-0 border border-border" /> :
+                    <div data-ev-id="ev_204f83b16b"
+                    className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
                     style={{
                       background: `linear-gradient(135deg, hsl(${album.title.charCodeAt(0) * 7 % 360}, 70%, 60%), hsl(${(album.title.charCodeAt(0) * 7 + 40) % 360}, 70%, 45%))`
                     }}>
 
-                            <Disc3 className="w-5 h-5 text-white/90" />
+                              <Disc3 className="w-5 h-5 text-white/90" />
+                            </div>
+                    }
+                          <div className="min-w-0">
+                            <p data-ev-id="ev_6a6a9bcc10" className="text-text text-sm font-medium">{album.title}</p>
+                            {album.description && <p className="text-xs text-text-muted truncate max-w-xs">{album.description}</p>}
                           </div>
-                          <p data-ev-id="ev_6a6a9bcc10" className="text-text text-sm font-medium">{album.title}</p>
                         </div>
                       </td>
                       <td data-ev-id="ev_05c15ce6e3" className="px-4 py-3 text-text-muted text-sm">
@@ -1181,6 +1413,29 @@ export default function MusicManager() {
                         {new Date(album.created_at).toLocaleDateString('de-DE')}
                       </td>
                       <td data-ev-id="ev_3b6e8205a5" className="px-4 py-3 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                        <button
+                  onClick={() => openAlbumEditor(album)}
+                  className="p-2 text-text-muted hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                  title="Bearbeiten">
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                  onClick={() => {setCoverTargetAlbum(album);coverInputRef.current?.click();}}
+                  disabled={actionLoading === `cover-${album.id}`}
+                  className="p-2 text-text-muted hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                  title="Cover hochladen">
+                          {actionLoading === `cover-${album.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4" />}
+                        </button>
+                        {album.cover_image_path &&
+                  <button
+                    onClick={() => handleRemoveAlbumCover(album)}
+                    disabled={actionLoading === `cover-${album.id}`}
+                    className="p-2 text-text-muted hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
+                    title="Cover entfernen">
+                            <ImageOff className="w-4 h-4" />
+                          </button>
+                  }
                         <button data-ev-id="ev_a3287e7e83"
                   onClick={async () => {
                     if (!supabase) return;
@@ -1202,7 +1457,7 @@ export default function MusicManager() {
                         await supabase.storage.from('music').remove([album.cover_image_path]);
                       }
                       setMessage({ type: 'success', text: `Album "${album.title}" wurde gelöscht.` });
-                      fetchData();
+                      refreshAll();
                     } catch (err) {
                       setMessage({ type: 'error', text: 'Fehler beim Löschen.' });
                     } finally {
@@ -1219,6 +1474,7 @@ export default function MusicManager() {
                     <Trash2 className="w-4 h-4" />
                     }
                         </button>
+                        </div>
                       </td>
                     </tr>
               )}
@@ -1229,13 +1485,82 @@ export default function MusicManager() {
         </div>
       }
 
+      <input ref={coverInputRef} type="file" accept="image/*" className="hidden" onChange={handleAlbumCoverSelected} />
+
+      {/* Titel bearbeiten */}
+      {editingTrack &&
+      <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setEditingTrack(null)}>
+          <div className="bg-surface border border-border rounded-xl w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-text">Titel bearbeiten</h3>
+              <button onClick={() => setEditingTrack(null)} className="p-1.5 rounded-lg hover:bg-muted"><X className="w-5 h-5 text-text-muted" /></button>
+            </div>
+            <label className="block text-sm text-text">Titel
+              <input value={trackFormData.title} onChange={(e) => setTrackFormData({ ...trackFormData, title: e.target.value })} className="mt-1 w-full px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none" />
+            </label>
+            <label className="block text-sm text-text">Künstler
+              <input value={trackFormData.artist} onChange={(e) => setTrackFormData({ ...trackFormData, artist: e.target.value })} className="mt-1 w-full px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none" />
+            </label>
+            <div className="grid grid-cols-3 gap-3">
+              <label className="block text-sm text-text col-span-2">Album
+                <select value={trackFormData.album_id} onChange={(e) => setTrackFormData({ ...trackFormData, album_id: e.target.value })} className="mt-1 w-full px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none">
+                  <option value="">– kein Album –</option>
+                  {albums.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
+                </select>
+              </label>
+              <label className="block text-sm text-text">Nr.
+                <input type="number" min={1} disabled={!trackFormData.album_id} value={trackFormData.track_number} onChange={(e) => setTrackFormData({ ...trackFormData, track_number: e.target.value })} className="mt-1 w-full px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none disabled:opacity-50" />
+              </label>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button onClick={() => setEditingTrack(null)} className="px-4 py-2 rounded-lg bg-muted text-text text-sm">Abbrechen</button>
+              <button onClick={handleSaveTrack} disabled={actionLoading === `track-save-${editingTrack.id}`} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm flex items-center gap-2 disabled:opacity-50">
+                {actionLoading === `track-save-${editingTrack.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Speichern
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      {/* Album bearbeiten */}
+      {editingAlbumId &&
+      <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setEditingAlbumId(null)}>
+          <div className="bg-surface border border-border rounded-xl w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-text">Album bearbeiten</h3>
+              <button onClick={() => setEditingAlbumId(null)} className="p-1.5 rounded-lg hover:bg-muted"><X className="w-5 h-5 text-text-muted" /></button>
+            </div>
+            <label className="block text-sm text-text">Titel
+              <input value={albumFormData.title} onChange={(e) => setAlbumFormData({ ...albumFormData, title: e.target.value })} className="mt-1 w-full px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none" />
+            </label>
+            <div className="grid grid-cols-3 gap-3">
+              <label className="block text-sm text-text col-span-2">Künstler
+                <input value={albumFormData.artist} onChange={(e) => setAlbumFormData({ ...albumFormData, artist: e.target.value })} className="mt-1 w-full px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none" />
+              </label>
+              <label className="block text-sm text-text">Jahr
+                <input type="number" value={albumFormData.release_year} onChange={(e) => setAlbumFormData({ ...albumFormData, release_year: e.target.value })} className="mt-1 w-full px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none" />
+              </label>
+            </div>
+            <label className="block text-sm text-text">Beschreibung
+              <textarea rows={3} value={albumFormData.description} onChange={(e) => setAlbumFormData({ ...albumFormData, description: e.target.value })} className="mt-1 w-full px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none resize-none" />
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <button onClick={() => setEditingAlbumId(null)} className="px-4 py-2 rounded-lg bg-muted text-text text-sm">Abbrechen</button>
+              <button onClick={handleSaveAlbum} disabled={actionLoading === `album-save-${editingAlbumId}`} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm flex items-center gap-2 disabled:opacity-50">
+                {actionLoading === `album-save-${editingAlbumId}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Speichern
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
       {activeSubTab === 'stats' &&
         <AdminStats tracks={tracks.map(t => ({
           id: t.id,
           title: t.title,
           artist: t.artist,
           file_path: t.file_path,
-          cover_image_path: null,
+          cover_image_path: t.cover_image_path ?? null,
           sort_order: t.sort_order,
           uploaded_by: t.uploaded_by,
           created_at: t.created_at,

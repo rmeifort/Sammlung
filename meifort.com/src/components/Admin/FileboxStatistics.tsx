@@ -10,10 +10,12 @@ import {
   BarChart3 } from
 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 
 interface FileboxStats {
   totalUsers: number;
   totalFiles: number;
+  trashedFiles: number;
   totalFolders: number;
   totalShares: number;
   totalStorage: number;
@@ -34,22 +36,27 @@ export default function FileboxStatistics() {
 
     // Fetch all data in parallel
     const [permissionsRes, filesRes, foldersRes, sharesRes, profilesRes] = await Promise.all([
-    supabase.from('filebox_permissions').select('*'),
-    supabase.from('filebox_files').select('*'),
-    supabase.from('filebox_folders').select('*'),
-    supabase.from('filebox_shares').select('*'),
-    supabase.from('profiles').select('id, email')]
+    fetchAllRows((from, to) => supabase!.from('filebox_permissions').select('*').order('id').range(from, to)),
+    fetchAllRows((from, to) => supabase!.from('filebox_files').select('*').order('id').range(from, to)),
+    fetchAllRows((from, to) => supabase!.from('filebox_folders').select('*').order('id').range(from, to)),
+    fetchAllRows((from, to) => supabase!.from('filebox_shares').select('*').order('id').range(from, to)),
+    fetchAllRows((from, to) => supabase!.from('profiles').select('id, email').order('id').range(from, to))]
     );
 
-    const files = filesRes.data || [];
+    // Belegter Speicher inkl. Papierkorb (die Dateien liegen dort noch im Speicher),
+    // Anzahlen und Dateitypen nur für aktive Dateien/Ordner.
+    const allFiles = filesRes.data || [];
+    const files = allFiles.filter((f) => !f.deleted_at);
+    const trashedFiles = allFiles.length - files.length;
+    const activeFolders = (foldersRes.data || []).filter((f) => !f.deleted_at);
     const profiles = profilesRes.data || [];
 
     // Calculate stats
-    const totalStorage = files.reduce((sum, f) => sum + (f.file_size || 0), 0);
+    const totalStorage = allFiles.reduce((sum, f) => sum + (f.file_size || 0), 0);
 
     // Files per user
     const userFileCount: Record<string, {count: number;storage: number;}> = {};
-    files.forEach((f) => {
+    allFiles.forEach((f) => {
       if (!userFileCount[f.owner_id]) {
         userFileCount[f.owner_id] = { count: 0, storage: 0 };
       }
@@ -80,7 +87,8 @@ export default function FileboxStatistics() {
     setStats({
       totalUsers: permissionsRes.data?.length || 0,
       totalFiles: files.length,
-      totalFolders: foldersRes.data?.length || 0,
+      trashedFiles,
+      totalFolders: activeFolders.length,
       totalShares: sharesRes.data?.length || 0,
       totalStorage,
       topUsers,
@@ -162,6 +170,7 @@ export default function FileboxStatistics() {
             <span data-ev-id="ev_17022e8f42" className="text-text-muted text-sm">Dateien</span>
           </div>
           <p data-ev-id="ev_e948b605fa" className="text-2xl font-bold text-text">{stats.totalFiles}</p>
+          {stats.trashedFiles > 0 && <p className="text-xs text-text-muted mt-1">+ {stats.trashedFiles} im Papierkorb</p>}
         </div>
 
         <div data-ev-id="ev_9c50cd336d" className="bg-surface border border-border rounded-xl p-4">

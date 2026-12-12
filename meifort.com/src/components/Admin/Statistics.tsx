@@ -3,6 +3,7 @@ import { BarChart3, Users, Eye, Clock, TrendingUp, Globe, Calendar, RefreshCw, L
 import FileboxStatistics from '@/components/Admin/FileboxStatistics';
 
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 
 
 
@@ -124,6 +125,7 @@ export default function Statistics() {
   const [pageStats, setPageStats] = useState<PageStats[]>([]);
   const [dailyStats, setDailyStats] = useState<DailyStats[]>([]);
   const [referrerStats, setReferrerStats] = useState<ReferrerStats[]>([]);
+  const [entryVisits, setEntryVisits] = useState(0);
   const [topReferrers, setTopReferrers] = useState<TopReferrer[]>([]);
   const [deviceStats, setDeviceStats] = useState<DeviceStats[]>([]);
   const [browserStats, setBrowserStats] = useState<BrowserStats[]>([]);
@@ -166,12 +168,11 @@ export default function Statistics() {
       }
 
       // Build query
-      let query = supabase.from('page_visits').select('*');
-      if (startDate) {
-        query = query.gte('created_at', startDate.toISOString());
-      }
-
-      const { data: visits, error } = await query;
+      const { data: visits, error } = await fetchAllRows((from, to) => {
+        let q = supabase!.from('page_visits').select('*').order('id').range(from, to);
+        if (startDate) q = q.gte('created_at', startDate.toISOString());
+        return q;
+      });
 
       if (error) {
         console.error('Error fetching stats:', error);
@@ -232,6 +233,10 @@ export default function Statistics() {
       const searchEngines = ['google', 'bing', 'yahoo', 'duckduckgo', 'ecosia', 'baidu', 'yandex'];
       const socialMedia = ['facebook', 'twitter', 'instagram', 'linkedin', 'tiktok', 'youtube', 'pinterest', 'reddit', 'x.com', 't.co'];
 
+      // Eigene Adressen = Seitenwechsel innerhalb der Website, keine Herkunft von außen
+      const ownHosts = new Set([window.location.host, 'localhost', '127.0.0.1', 'meifort.com', 'www.meifort.com']);
+      const isInternal = (u: URL) => ownHosts.has(u.host) || ownHosts.has(u.hostname);
+      let internalCount = 0;
       let directCount = 0;
       let searchCount = 0;
       let socialCount = 0;
@@ -246,7 +251,11 @@ export default function Statistics() {
         } else {
           try {
             const url = new URL(referrer);
-            const domain = url.hostname.toLowerCase().replace('www.', '');
+            if (isInternal(url)) {
+              internalCount++;
+              return;
+            }
+            const domain = url.hostname.toLowerCase().replace(/^www\./, '');
 
             // Count domain occurrences for top referrers
             if (domain) {
@@ -267,12 +276,15 @@ export default function Statistics() {
         }
       });
 
+      // Anteile beziehen sich auf Einstiege (ohne interne Seitenwechsel)
+      setEntryVisits(visits.length - internalCount);
+      const entryTotal = visits.length - internalCount || 1;
       const total = visits.length || 1;
       setReferrerStats([
-      { source: 'Direkt', count: directCount, percentage: Math.round(directCount / total * 100), icon: 'direct' },
-      { source: 'Suchmaschinen', count: searchCount, percentage: Math.round(searchCount / total * 100), icon: 'search' },
-      { source: 'Social Media', count: socialCount, percentage: Math.round(socialCount / total * 100), icon: 'social' },
-      { source: 'Andere Websites', count: externalCount, percentage: Math.round(externalCount / total * 100), icon: 'external' }]
+      { source: 'Direkt', count: directCount, percentage: Math.round(directCount / entryTotal * 100), icon: 'direct' },
+      { source: 'Suchmaschinen', count: searchCount, percentage: Math.round(searchCount / entryTotal * 100), icon: 'search' },
+      { source: 'Social Media', count: socialCount, percentage: Math.round(socialCount / entryTotal * 100), icon: 'social' },
+      { source: 'Andere Websites', count: externalCount, percentage: Math.round(externalCount / entryTotal * 100), icon: 'external' }]
       );
 
       // Top referrers (excluding direct)
@@ -448,11 +460,11 @@ export default function Statistics() {
       setCountryStats(finalCountryStats);
 
       // Fetch music play statistics
-      let musicQuery = supabase.from('music_plays').select('track_id, user_id, played_at');
-      if (startDate) {
-        musicQuery = musicQuery.gte('played_at', startDate.toISOString());
-      }
-      const { data: playsData } = await musicQuery;
+      const { data: playsData } = await fetchAllRows((from, to) => {
+        let q = supabase!.from('music_plays').select('track_id, user_id, played_at').order('id').range(from, to);
+        if (startDate) q = q.gte('played_at', startDate.toISOString());
+        return q;
+      });
 
       if (playsData && playsData.length > 0) {
         setTotalPlays(playsData.length);
@@ -498,11 +510,11 @@ export default function Statistics() {
       }
 
       // Fetch photo view statistics
-      let photoQuery = supabase.from('photo_views').select('photo_id, user_id, viewed_at');
-      if (startDate) {
-        photoQuery = photoQuery.gte('viewed_at', startDate.toISOString());
-      }
-      const { data: photoViewsData } = await photoQuery;
+      const { data: photoViewsData } = await fetchAllRows((from, to) => {
+        let q = supabase!.from('photo_views').select('photo_id, user_id, viewed_at').order('id').range(from, to);
+        if (startDate) q = q.gte('viewed_at', startDate.toISOString());
+        return q;
+      });
 
       if (photoViewsData && photoViewsData.length > 0) {
         setTotalPhotoViews(photoViewsData.length);
@@ -587,11 +599,11 @@ export default function Statistics() {
       }
 
       // Fetch section view statistics
-      let sectionQuery = supabase.from('section_views').select('*');
-      if (startDate) {
-        sectionQuery = sectionQuery.gte('created_at', startDate.toISOString());
-      }
-      const { data: sectionViewsData } = await sectionQuery;
+      const { data: sectionViewsData } = await fetchAllRows((from, to) => {
+        let q = supabase!.from('section_views').select('*').order('id').range(from, to);
+        if (startDate) q = q.gte('created_at', startDate.toISOString());
+        return q;
+      });
 
       if (sectionViewsData && sectionViewsData.length > 0) {
         setTotalSectionViews(sectionViewsData.length);
@@ -849,191 +861,6 @@ export default function Statistics() {
         </div>
       </div>
 
-      {/* Section Analytics */}
-      {sectionStats.length > 0 &&
-      <div data-ev-id="ev_b0010ba397" className="bg-surface border border-border rounded-xl p-4">
-          <h3 data-ev-id="ev_e7a362c75e" className="text-lg font-medium text-text mb-4 flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-primary" />
-            Gelesene Abschnitte
-          </h3>
-          <p data-ev-id="ev_007eeafd08" className="text-text-muted text-sm mb-4">
-            Zeigt, welche Seitenabschnitte tatsächlich gelesen wurden (min. 1 Sekunde sichtbar)
-          </p>
-          
-          <div data-ev-id="ev_4db033d9ee" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {sectionStats.map((section, index) => {
-            const maxViews = sectionStats[0]?.view_count || 1;
-            const percentage = Math.round(section.view_count / maxViews * 100);
-            const avgSeconds = Math.round(section.avg_duration_ms / 1000);
-
-            const pageNames: Record<string, string> = {
-              '/lebenslauf': 'Lebenslauf',
-              '/': 'Startseite',
-              '/fotoalbum': 'Fotoalbum',
-              '/kontakt': 'Kontakt',
-              '/musikbox': 'Musikbox'
-            };
-
-            return (
-              <div data-ev-id="ev_542cf34830"
-              key={`${section.page_path}:${section.section_id}`}
-              className="bg-muted/30 rounded-xl p-4 hover:bg-muted/50 transition-colors">
-
-                  <div data-ev-id="ev_58050c30a3" className="flex items-start justify-between mb-3">
-                    <div data-ev-id="ev_c62f6b1672">
-                      <p data-ev-id="ev_4407ab0f73" className="font-medium text-text">{section.section_name}</p>
-                      <p data-ev-id="ev_cb0d36b5c3" className="text-text-muted text-xs flex items-center gap-1">
-                        <FileText className="w-3 h-3" />
-                        {pageNames[section.page_path] || section.page_path}
-                      </p>
-                    </div>
-                    <span data-ev-id="ev_986cade2e5" className="text-lg font-bold text-primary">
-                      #{index + 1}
-                    </span>
-                  </div>
-                  
-                  <div data-ev-id="ev_50580ba073" className="grid grid-cols-3 gap-2 text-center mb-3">
-                    <div data-ev-id="ev_34aee1ed5e" className="bg-background/50 rounded-lg p-2">
-                      <p data-ev-id="ev_2d3bb6af04" className="text-lg font-bold text-text">{section.view_count}</p>
-                      <p data-ev-id="ev_29111266fe" className="text-text-muted text-xs">Aufrufe</p>
-                    </div>
-                    <div data-ev-id="ev_b3b771c106" className="bg-background/50 rounded-lg p-2">
-                      <p data-ev-id="ev_0ba7a32a0e" className="text-lg font-bold text-text">{section.unique_viewers}</p>
-                      <p data-ev-id="ev_961dc960c6" className="text-text-muted text-xs">Besucher</p>
-                    </div>
-                    <div data-ev-id="ev_3d3ac76411" className="bg-background/50 rounded-lg p-2">
-                      <p data-ev-id="ev_e53cd1763d" className="text-lg font-bold text-text">{avgSeconds}s</p>
-                      <p data-ev-id="ev_21c735b166" className="text-text-muted text-xs">Ø Lesezeit</p>
-                    </div>
-                  </div>
-                  
-                  <div data-ev-id="ev_f6f3956aae" className="h-2 bg-muted rounded-full overflow-hidden">
-                    <div data-ev-id="ev_05554cad31"
-                  className="h-full bg-gradient-to-r from-primary to-primary/70 rounded-full transition-all"
-                  style={{ width: `${percentage}%` }} />
-
-                  </div>
-                </div>);
-
-          })}
-          </div>
-          
-          <div data-ev-id="ev_5eb95d29ec" className="mt-4 pt-4 border-t border-border text-center">
-            <p data-ev-id="ev_83110d6eb3" className="text-text-muted text-sm">
-              Insgesamt <span data-ev-id="ev_3c2f1c5b50" className="font-semibold text-text">{totalSectionViews}</span> Abschnitts-Aufrufe erfasst
-            </p>
-          </div>
-
-          {/* Hourly Heatmap */}
-          {hourlyStats.some((h) => h > 0) &&
-        <div data-ev-id="ev_25898457c4" className="mt-6 pt-6 border-t border-border">
-              <h4 data-ev-id="ev_ccdecf857d" className="text-md font-medium text-text mb-4 flex items-center gap-2">
-                <Clock className="w-4 h-4 text-primary" />
-                Leseaktivität nach Tageszeit
-              </h4>
-              <div data-ev-id="ev_94eb769b6a" className="grid grid-cols-12 gap-1">
-                {hourlyStats.map((count, hour) => {
-              const maxCount = Math.max(...hourlyStats, 1);
-              const intensity = count / maxCount;
-              const bgColor = intensity === 0 ?
-              'bg-muted/30' :
-              intensity < 0.25 ?
-              'bg-primary/20' :
-              intensity < 0.5 ?
-              'bg-primary/40' :
-              intensity < 0.75 ?
-              'bg-primary/60' :
-              'bg-primary/80';
-
-              return (
-                <div data-ev-id="ev_3d25796bf9"
-                key={hour}
-                className={`relative group cursor-pointer rounded-md aspect-square ${bgColor} transition-colors hover:ring-2 hover:ring-primary/50`}
-                title={`${hour}:00 - ${hour + 1}:00 Uhr: ${count} Aufrufe`}>
-
-                      <div data-ev-id="ev_ca40cb57f0" className="absolute -top-8 left-1/2 -translate-x-1/2 bg-surface border border-border rounded px-2 py-1 text-xs text-text opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 shadow-lg pointer-events-none">
-                        {hour}:00 Uhr: {count}
-                      </div>
-                    </div>);
-
-            })}
-              </div>
-              <div data-ev-id="ev_a568b1595d" className="flex justify-between mt-2 text-[10px] text-text-muted">
-                <span data-ev-id="ev_9d2b52b4b0">0:00</span>
-                <span data-ev-id="ev_1bf97a6098">6:00</span>
-                <span data-ev-id="ev_6fa3b9e7c9">12:00</span>
-                <span data-ev-id="ev_9717a948b4">18:00</span>
-                <span data-ev-id="ev_7038a632b9">24:00</span>
-              </div>
-              <div data-ev-id="ev_bef419caf0" className="flex items-center justify-center gap-2 mt-3 text-xs text-text-muted">
-                <span data-ev-id="ev_0bd76dff9d">Weniger</span>
-                <div data-ev-id="ev_e8c188f6f5" className="flex gap-1">
-                  <div data-ev-id="ev_84a9e62e29" className="w-3 h-3 rounded bg-muted/30" />
-                  <div data-ev-id="ev_e903d4a5a2" className="w-3 h-3 rounded bg-primary/20" />
-                  <div data-ev-id="ev_dcf10614f1" className="w-3 h-3 rounded bg-primary/40" />
-                  <div data-ev-id="ev_c080334e38" className="w-3 h-3 rounded bg-primary/60" />
-                  <div data-ev-id="ev_4cae9bda02" className="w-3 h-3 rounded bg-primary/80" />
-                </div>
-                <span data-ev-id="ev_b11b95f22e">Mehr</span>
-              </div>
-
-              {/* Peak Hours Summary */}
-              {(() => {
-            const maxCount = Math.max(...hourlyStats);
-            const peakHours = hourlyStats.
-            map((count, hour) => ({ hour, count })).
-            filter((h) => h.count >= maxCount * 0.75 && h.count > 0).
-            sort((a, b) => b.count - a.count);
-
-            const totalViews = hourlyStats.reduce((a, b) => a + b, 0);
-            const morningViews = hourlyStats.slice(6, 12).reduce((a, b) => a + b, 0);
-            const afternoonViews = hourlyStats.slice(12, 18).reduce((a, b) => a + b, 0);
-            const eveningViews = hourlyStats.slice(18, 24).reduce((a, b) => a + b, 0);
-            const nightViews = hourlyStats.slice(0, 6).reduce((a, b) => a + b, 0);
-
-            const timeSlots = [
-            { name: 'Morgens (6-12)', views: morningViews, emoji: '🌅' },
-            { name: 'Nachmittags (12-18)', views: afternoonViews, emoji: '☀️' },
-            { name: 'Abends (18-24)', views: eveningViews, emoji: '🌆' },
-            { name: 'Nachts (0-6)', views: nightViews, emoji: '🌙' }].
-            sort((a, b) => b.views - a.views);
-
-            const topSlot = timeSlots[0];
-
-            return totalViews > 0 ?
-            <div data-ev-id="ev_88a0e3eed0" className="mt-4 p-4 bg-muted/30 rounded-xl">
-                    <div data-ev-id="ev_c72de41d92" className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                      <div data-ev-id="ev_0ba5e0628d">
-                        <p data-ev-id="ev_02ccc12a99" className="text-sm font-medium text-text mb-1">
-                          📊 Zusammenfassung
-                        </p>
-                        <p data-ev-id="ev_7f0dee2be2" className="text-text-muted text-xs">
-                          Stärkste Stunde{peakHours.length > 1 ? 'n' : ''}: {' '}
-                          <span data-ev-id="ev_251beda945" className="text-primary font-semibold">
-                            {peakHours.slice(0, 3).map((h) => `${h.hour}:00`).join(', ')} Uhr
-                          </span>
-                          {' '}({peakHours[0]?.count || 0} Aufrufe)
-                        </p>
-                      </div>
-                      <div data-ev-id="ev_1060836831" className="flex flex-wrap gap-2">
-                        {timeSlots.slice(0, 2).map((slot, i) =>
-                  <div data-ev-id="ev_283275d1a1"
-                  key={slot.name}
-                  className={`px-3 py-1.5 rounded-lg text-xs ${i === 0 ? 'bg-primary/20 text-primary font-semibold' : 'bg-surface border border-border text-text-muted'}`}>
-
-                            {slot.emoji} {slot.name.split(' ')[0]}: {slot.views}
-                          </div>
-                  )}
-                      </div>
-                    </div>
-                  </div> :
-            null;
-          })()}
-            </div>
-        }
-        </div>
-      }
-
       {/* Traffic Sources Section */}
       <div data-ev-id="ev_a94d7cf668" className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Traffic Sources Overview */}
@@ -1042,6 +869,7 @@ export default function Statistics() {
             <Share2 className="w-4 h-4 text-primary" />
             Traffic-Quellen
           </h3>
+          <p className="text-xs text-text-muted -mt-3 mb-3">Bezogen auf {entryVisits} Einstiege – Seitenwechsel innerhalb der Website zählen nicht als Quelle.</p>
           <div data-ev-id="ev_17a15572ca" className="flex flex-col gap-3">
             {referrerStats.map((stat) => {
               const IconComponent = stat.icon === 'direct' ? Link2 :
@@ -1565,6 +1393,191 @@ export default function Statistics() {
 
       {/* Filebox Statistics */}
       <FileboxStatistics />
+
+      {/* Section Analytics */}
+      {sectionStats.length > 0 &&
+      <div data-ev-id="ev_b0010ba397" className="bg-surface border border-border rounded-xl p-4">
+          <h3 data-ev-id="ev_e7a362c75e" className="text-lg font-medium text-text mb-4 flex items-center gap-2">
+            <BookOpen className="w-4 h-4 text-primary" />
+            Gelesene Abschnitte
+          </h3>
+          <p data-ev-id="ev_007eeafd08" className="text-text-muted text-sm mb-4">
+            Zeigt, welche Seitenabschnitte tatsächlich gelesen wurden (min. 1 Sekunde sichtbar)
+          </p>
+          
+          <div data-ev-id="ev_4db033d9ee" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {sectionStats.map((section, index) => {
+            const maxViews = sectionStats[0]?.view_count || 1;
+            const percentage = Math.round(section.view_count / maxViews * 100);
+            const avgSeconds = Math.round(section.avg_duration_ms / 1000);
+
+            const pageNames: Record<string, string> = {
+              '/lebenslauf': 'Lebenslauf',
+              '/': 'Startseite',
+              '/fotoalbum': 'Fotoalbum',
+              '/kontakt': 'Kontakt',
+              '/musikbox': 'Musikbox'
+            };
+
+            return (
+              <div data-ev-id="ev_542cf34830"
+              key={`${section.page_path}:${section.section_id}`}
+              className="bg-muted/30 rounded-xl p-4 hover:bg-muted/50 transition-colors">
+
+                  <div data-ev-id="ev_58050c30a3" className="flex items-start justify-between mb-3">
+                    <div data-ev-id="ev_c62f6b1672">
+                      <p data-ev-id="ev_4407ab0f73" className="font-medium text-text">{section.section_name}</p>
+                      <p data-ev-id="ev_cb0d36b5c3" className="text-text-muted text-xs flex items-center gap-1">
+                        <FileText className="w-3 h-3" />
+                        {pageNames[section.page_path] || section.page_path}
+                      </p>
+                    </div>
+                    <span data-ev-id="ev_986cade2e5" className="text-lg font-bold text-primary">
+                      #{index + 1}
+                    </span>
+                  </div>
+                  
+                  <div data-ev-id="ev_50580ba073" className="grid grid-cols-3 gap-2 text-center mb-3">
+                    <div data-ev-id="ev_34aee1ed5e" className="bg-background/50 rounded-lg p-2">
+                      <p data-ev-id="ev_2d3bb6af04" className="text-lg font-bold text-text">{section.view_count}</p>
+                      <p data-ev-id="ev_29111266fe" className="text-text-muted text-xs">Aufrufe</p>
+                    </div>
+                    <div data-ev-id="ev_b3b771c106" className="bg-background/50 rounded-lg p-2">
+                      <p data-ev-id="ev_0ba7a32a0e" className="text-lg font-bold text-text">{section.unique_viewers}</p>
+                      <p data-ev-id="ev_961dc960c6" className="text-text-muted text-xs">Besucher</p>
+                    </div>
+                    <div data-ev-id="ev_3d3ac76411" className="bg-background/50 rounded-lg p-2">
+                      <p data-ev-id="ev_e53cd1763d" className="text-lg font-bold text-text">{avgSeconds}s</p>
+                      <p data-ev-id="ev_21c735b166" className="text-text-muted text-xs">Ø Lesezeit</p>
+                    </div>
+                  </div>
+                  
+                  <div data-ev-id="ev_f6f3956aae" className="h-2 bg-muted rounded-full overflow-hidden">
+                    <div data-ev-id="ev_05554cad31"
+                  className="h-full bg-gradient-to-r from-primary to-primary/70 rounded-full transition-all"
+                  style={{ width: `${percentage}%` }} />
+
+                  </div>
+                </div>);
+
+          })}
+          </div>
+          
+          <div data-ev-id="ev_5eb95d29ec" className="mt-4 pt-4 border-t border-border text-center">
+            <p data-ev-id="ev_83110d6eb3" className="text-text-muted text-sm">
+              Insgesamt <span data-ev-id="ev_3c2f1c5b50" className="font-semibold text-text">{totalSectionViews}</span> Abschnitts-Aufrufe erfasst
+            </p>
+          </div>
+
+          {/* Hourly Heatmap */}
+          {hourlyStats.some((h) => h > 0) &&
+        <div data-ev-id="ev_25898457c4" className="mt-6 pt-6 border-t border-border">
+              <h4 data-ev-id="ev_ccdecf857d" className="text-md font-medium text-text mb-4 flex items-center gap-2">
+                <Clock className="w-4 h-4 text-primary" />
+                Leseaktivität nach Tageszeit
+              </h4>
+              <div data-ev-id="ev_94eb769b6a" className="grid grid-cols-12 gap-1">
+                {hourlyStats.map((count, hour) => {
+              const maxCount = Math.max(...hourlyStats, 1);
+              const intensity = count / maxCount;
+              const bgColor = intensity === 0 ?
+              'bg-muted/30' :
+              intensity < 0.25 ?
+              'bg-primary/20' :
+              intensity < 0.5 ?
+              'bg-primary/40' :
+              intensity < 0.75 ?
+              'bg-primary/60' :
+              'bg-primary/80';
+
+              return (
+                <div data-ev-id="ev_3d25796bf9"
+                key={hour}
+                className={`relative group cursor-pointer rounded-md aspect-square ${bgColor} transition-colors hover:ring-2 hover:ring-primary/50`}
+                title={`${hour}:00 - ${hour + 1}:00 Uhr: ${count} Aufrufe`}>
+
+                      <div data-ev-id="ev_ca40cb57f0" className="absolute -top-8 left-1/2 -translate-x-1/2 bg-surface border border-border rounded px-2 py-1 text-xs text-text opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 shadow-lg pointer-events-none">
+                        {hour}:00 Uhr: {count}
+                      </div>
+                    </div>);
+
+            })}
+              </div>
+              <div data-ev-id="ev_a568b1595d" className="flex justify-between mt-2 text-[10px] text-text-muted">
+                <span data-ev-id="ev_9d2b52b4b0">0:00</span>
+                <span data-ev-id="ev_1bf97a6098">6:00</span>
+                <span data-ev-id="ev_6fa3b9e7c9">12:00</span>
+                <span data-ev-id="ev_9717a948b4">18:00</span>
+                <span data-ev-id="ev_7038a632b9">24:00</span>
+              </div>
+              <div data-ev-id="ev_bef419caf0" className="flex items-center justify-center gap-2 mt-3 text-xs text-text-muted">
+                <span data-ev-id="ev_0bd76dff9d">Weniger</span>
+                <div data-ev-id="ev_e8c188f6f5" className="flex gap-1">
+                  <div data-ev-id="ev_84a9e62e29" className="w-3 h-3 rounded bg-muted/30" />
+                  <div data-ev-id="ev_e903d4a5a2" className="w-3 h-3 rounded bg-primary/20" />
+                  <div data-ev-id="ev_dcf10614f1" className="w-3 h-3 rounded bg-primary/40" />
+                  <div data-ev-id="ev_c080334e38" className="w-3 h-3 rounded bg-primary/60" />
+                  <div data-ev-id="ev_4cae9bda02" className="w-3 h-3 rounded bg-primary/80" />
+                </div>
+                <span data-ev-id="ev_b11b95f22e">Mehr</span>
+              </div>
+
+              {/* Peak Hours Summary */}
+              {(() => {
+            const maxCount = Math.max(...hourlyStats);
+            const peakHours = hourlyStats.
+            map((count, hour) => ({ hour, count })).
+            filter((h) => h.count >= maxCount * 0.75 && h.count > 0).
+            sort((a, b) => b.count - a.count);
+
+            const totalViews = hourlyStats.reduce((a, b) => a + b, 0);
+            const morningViews = hourlyStats.slice(6, 12).reduce((a, b) => a + b, 0);
+            const afternoonViews = hourlyStats.slice(12, 18).reduce((a, b) => a + b, 0);
+            const eveningViews = hourlyStats.slice(18, 24).reduce((a, b) => a + b, 0);
+            const nightViews = hourlyStats.slice(0, 6).reduce((a, b) => a + b, 0);
+
+            const timeSlots = [
+            { name: 'Morgens (6-12)', views: morningViews, emoji: '🌅' },
+            { name: 'Nachmittags (12-18)', views: afternoonViews, emoji: '☀️' },
+            { name: 'Abends (18-24)', views: eveningViews, emoji: '🌆' },
+            { name: 'Nachts (0-6)', views: nightViews, emoji: '🌙' }].
+            sort((a, b) => b.views - a.views);
+
+            const topSlot = timeSlots[0];
+
+            return totalViews > 0 ?
+            <div data-ev-id="ev_88a0e3eed0" className="mt-4 p-4 bg-muted/30 rounded-xl">
+                    <div data-ev-id="ev_c72de41d92" className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <div data-ev-id="ev_0ba5e0628d">
+                        <p data-ev-id="ev_02ccc12a99" className="text-sm font-medium text-text mb-1">
+                          📊 Zusammenfassung
+                        </p>
+                        <p data-ev-id="ev_7f0dee2be2" className="text-text-muted text-xs">
+                          Stärkste Stunde{peakHours.length > 1 ? 'n' : ''}: {' '}
+                          <span data-ev-id="ev_251beda945" className="text-primary font-semibold">
+                            {peakHours.slice(0, 3).map((h) => `${h.hour}:00`).join(', ')} Uhr
+                          </span>
+                          {' '}({peakHours[0]?.count || 0} Aufrufe)
+                        </p>
+                      </div>
+                      <div data-ev-id="ev_1060836831" className="flex flex-wrap gap-2">
+                        {timeSlots.slice(0, 2).map((slot, i) =>
+                  <div data-ev-id="ev_283275d1a1"
+                  key={slot.name}
+                  className={`px-3 py-1.5 rounded-lg text-xs ${i === 0 ? 'bg-primary/20 text-primary font-semibold' : 'bg-surface border border-border text-text-muted'}`}>
+
+                            {slot.emoji} {slot.name.split(' ')[0]}: {slot.views}
+                          </div>
+                  )}
+                      </div>
+                    </div>
+                  </div> :
+            null;
+          })()}
+            </div>
+        }
+        </div>
+      }
 
       {/* Info */}
       <div data-ev-id="ev_1d54f37910" className="text-center text-text-muted text-sm">

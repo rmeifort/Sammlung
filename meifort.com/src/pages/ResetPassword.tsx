@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router';
 import { supabase } from '@/integrations/supabase/client';
+import { useSiteConfig, validatePassword } from '@/contexts/SiteConfigContext';
 import { Key, ArrowLeft, Loader2, CheckCircle } from 'lucide-react';
 
 export default function ResetPassword() {
@@ -10,6 +11,7 @@ export default function ResetPassword() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
+  const { config } = useSiteConfig();
 
   useEffect(() => {
     // Check if we have a valid session from the reset link
@@ -35,8 +37,9 @@ export default function ResetPassword() {
       return;
     }
 
-    if (password.length < 6) {
-      setError('Das Passwort muss mindestens 6 Zeichen lang sein.');
+    const pwError = validatePassword(password, config);
+    if (pwError) {
+      setError(pwError);
       return;
     }
 
@@ -122,9 +125,9 @@ export default function ResetPassword() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-4 py-3 bg-input border border-border rounded-lg text-text placeholder:text-text-subtle focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
-              placeholder="Mindestens 6 Zeichen"
+              placeholder={`Mindestens ${config.password_min_length} Zeichen`}
               required
-              minLength={6} />
+              minLength={config.password_min_length} />
 
 						</div>
 

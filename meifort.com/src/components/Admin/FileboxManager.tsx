@@ -13,6 +13,7 @@ import {
 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 
 interface FileboxUser {
   id: string;
@@ -31,6 +32,9 @@ interface AvailableUser {
   full_name: string | null;
 }
 
+/** Auswahl für das Speicherlimit (MB). Hinweis: Supabase Free hat insgesamt 1 GB Speicher. */
+const LIMIT_PRESETS_MB = [1024, 5120, 51200, 512000, 1048576];
+
 export default function FileboxManager() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -38,7 +42,7 @@ export default function FileboxManager() {
   const [availableUsers, setAvailableUsers] = useState<AvailableUser[]>([]);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [selectedUser, setSelectedUser] = useState<string>('');
-  const [storageLimit, setStorageLimit] = useState(512000); // Default 500GB
+  const [storageLimit, setStorageLimit] = useState(1024); // Standard: 1 GB
   const [searchQuery, setSearchQuery] = useState('');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [message, setMessage] = useState<{type: 'success' | 'error';text: string;} | null>(null);
@@ -70,9 +74,9 @@ export default function FileboxManager() {
     select('id, email, full_name');
 
     // Fetch file sizes for each user
-    const { data: fileSizes } = await supabase.
-    from('filebox_files').
-    select('owner_id, file_size');
+    const { data: fileSizes } = await fetchAllRows((from, to) =>
+    supabase!.from('filebox_files').select('owner_id, file_size').order('id').range(from, to)
+    );
 
     const sizeByUser: Record<string, number> = {};
     fileSizes?.forEach((f) => {
@@ -357,7 +361,7 @@ export default function FileboxManager() {
                   <div data-ev-id="ev_04e87846e2" className="flex flex-wrap items-center gap-2">
                     <span data-ev-id="ev_5a354064b1" className="text-text-muted text-sm font-medium">Limit ändern:</span>
                     <div data-ev-id="ev_ac4ebfe902" className="flex gap-1">
-                    {[512000, 1048576, 5242880].map((limit) => {
+                    {LIMIT_PRESETS_MB.map((limit) => {
                       const isActive = fbUser.storage_limit_mb === limit;
                       const limitTier = limit >= 5242880 ? '5tb' : limit >= 1048576 ? '1tb' : '500gb';
                       const buttonColors = {
@@ -377,6 +381,22 @@ export default function FileboxManager() {
 
                     })}
                     </div>
+                    <form
+                    className="flex items-center gap-1"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const input = (e.currentTarget.elements.namedItem('gb') as HTMLInputElement);
+                      const gb = parseFloat(input.value.replace(',', '.'));
+                      if (!Number.isFinite(gb) || gb <= 0) {
+                        setMessage({ type: 'error', text: 'Bitte ein Limit größer 0 GB eingeben.' });
+                        return;
+                      }
+                      handleUpdateLimit(fbUser.id, Math.round(gb * 1024));
+                      input.value = '';
+                    }}>
+                      <input name="gb" inputMode="decimal" placeholder="eigenes GB" className="w-24 px-2 py-1.5 bg-muted border border-border rounded-lg text-sm text-text focus:border-primary focus:outline-none" />
+                      <button type="submit" disabled={actionLoading === `update-${fbUser.id}`} className="px-2 py-1.5 rounded-lg bg-muted text-sm text-text hover:bg-muted/80">Setzen</button>
+                    </form>
                   </div>
                 </div>
               </div>);
@@ -413,8 +433,8 @@ export default function FileboxManager() {
 
               <div data-ev-id="ev_0ee4dcf377">
                 <label data-ev-id="ev_49c573be59" className="block text-sm font-medium text-text mb-2">Speicherlimit</label>
-                <div data-ev-id="ev_f77310dc5a" className="flex gap-2">
-                  {[512000, 1048576, 5242880].map((limit) =>
+                <div data-ev-id="ev_f77310dc5a" className="flex flex-wrap gap-2">
+                  {LIMIT_PRESETS_MB.map((limit) =>
                 <button data-ev-id="ev_0b94855b9c"
                 key={limit}
                 onClick={() => setStorageLimit(limit)}

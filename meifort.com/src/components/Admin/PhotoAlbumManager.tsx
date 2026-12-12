@@ -15,7 +15,9 @@ import {
   TrendingUp,
   ArrowRight,
   Upload,
-  ChevronDown } from
+  ChevronDown,
+  Star,
+  Save } from
 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -33,6 +35,7 @@ interface Album {
 interface Photo {
   id: string;
   title: string | null;
+  description?: string | null;
   file_name: string;
   file_path: string;
   album_id: string;
@@ -40,6 +43,24 @@ interface Photo {
   sort_order: number;
   url?: string;
   albumName?: string;
+}
+
+/** Cover wie auf der Website: gewähltes Cover-Foto, sonst automatisch das erste Foto des Albums */
+async function getAlbumCoverUrl(albumId: string, coverPhotoId: string | null): Promise<string | null> {
+  if (!supabase) return null;
+  let path: string | null = null;
+  if (coverPhotoId) {
+    const { data } = await supabase.from('photos').select('file_path').eq('id', coverPhotoId).maybeSingle();
+    path = data?.file_path ?? null;
+  }
+  if (!path) {
+    const { data } = await supabase.from('photos').select('file_path').eq('album_id', albumId).
+    order('sort_order', { ascending: true }).order('created_at', { ascending: true }).limit(1).maybeSingle();
+    path = data?.file_path ?? null;
+  }
+  if (!path) return null;
+  const { data: urlData } = await supabase.storage.from('photos').createSignedUrl(path, 3600);
+  return urlData?.signedUrl ?? null;
 }
 
 export default function PhotoAlbumManager() {
@@ -66,6 +87,9 @@ export default function PhotoAlbumManager() {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [editingPhoto, setEditingPhoto] = useState<Photo | null>(null);
+  const [photoForm, setPhotoForm] = useState({ title: '', description: '', album_id: '' });
+  const [photoSaving, setPhotoSaving] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -122,20 +146,7 @@ export default function PhotoAlbumManager() {
           select('*', { count: 'exact', head: true }).
           eq('album_id', album.id);
 
-          let coverUrl: string | undefined;
-          if (album.cover_photo_id) {
-            const { data: photoData } = await supabase.
-            from('photos').
-            select('file_path').
-            eq('id', album.cover_photo_id).
-            single();
-            if (photoData) {
-              const { data: urlData } = await supabase.storage.
-              from('photos').
-              createSignedUrl(photoData.file_path, 3600);
-              coverUrl = urlData?.signedUrl;
-            }
-          }
+          const coverUrl = (await getAlbumCoverUrl(album.id, album.cover_photo_id)) ?? undefined;
           return { ...album, coverUrl, photo_count: photoCount || 0 };
         })
       );
@@ -189,21 +200,7 @@ export default function PhotoAlbumManager() {
           select('*', { count: 'exact', head: true }).
           eq('album_id', album.id);
 
-          let cover_url: string | null = null;
-          if (album.cover_photo_id) {
-            const { data: coverPhoto } = await supabase.
-            from('photos').
-            select('file_path').
-            eq('id', album.cover_photo_id).
-            single();
-
-            if (coverPhoto) {
-              const { data: urlData } = await supabase.storage.
-              from('photos').
-              createSignedUrl(coverPhoto.file_path, 3600);
-              cover_url = urlData?.signedUrl || null;
-            }
-          }
+          const cover_url = await getAlbumCoverUrl(album.id, album.cover_photo_id);
 
           return { ...album, photo_count: count || 0, cover_url };
         })
@@ -589,6 +586,50 @@ export default function PhotoAlbumManager() {
       setMessage({ type: 'error', text: 'Fehler beim Löschen.' });
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const openPhotoEditor = (photo: Photo) => {
+    setEditingPhoto(photo);
+    setPhotoForm({ title: photo.title ?? '', description: photo.description ?? '', album_id: photo.album_id });
+  };
+
+  /** Titel/Beschreibung speichern und ggf. in ein anderes Album verschieben */
+  const handleSavePhoto = async () => {
+    if (!supabase || !editingPhoto) return;
+    setPhotoSaving(true);
+    try {
+      const moving = photoForm.album_id !== editingPhoto.album_id;
+      const updates: Record<string, unknown> = {
+        title: photoForm.title.trim() || null,
+        description: photoForm.description.trim() || null
+      };
+      if (moving) {
+        // ans Ende des Zielalbums
+        const { data: last } = await supabase.from('photos').select('sort_order').eq('album_id', photoForm.album_id).
+        order('sort_order', { ascending: false }).limit(1).maybeSingle();
+        updates.album_id = photoForm.album_id;
+        updates.sort_order = (last?.sort_order ?? -1) + 1;
+      }
+      const { error } = await supabase.from('photos').update(updates).eq('id', editingPhoto.id);
+      if (error) throw error;
+      if (moving) {
+        // War das Foto Cover des alten Albums? Dann dort auf "automatisch" zurücksetzen
+        const { error: coverError } = await supabase.from('photo_albums').
+        update({ cover_photo_id: null, updated_at: new Date().toISOString() }).
+        eq('id', editingPhoto.album_id).eq('cover_photo_id', editingPhoto.id);
+        if (coverError) throw coverError;
+      }
+      const target = albums.find((a) => a.id === photoForm.album_id);
+      setMessage({ type: 'success', text: moving ? `Foto nach „${target?.name ?? 'Album'}“ verschoben.` : 'Foto gespeichert.' });
+      setEditingPhoto(null);
+      fetchPhotos();
+      fetchAlbums();
+    } catch (err) {
+      console.error('Photo save error:', err);
+      setMessage({ type: 'error', text: `Foto konnte nicht gespeichert werden: ${err instanceof Error ? err.message : 'Unbekannter Fehler'}` });
+    } finally {
+      setPhotoSaving(false);
     }
   };
 
@@ -1309,6 +1350,24 @@ export default function PhotoAlbumManager() {
 
                       <div data-ev-id="ev_aaee7d2353" className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-all" />
 
+                      <div className="absolute top-2 left-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                        <button
+                onClick={() => openPhotoEditor(photo)}
+                className="p-2 bg-black/50 backdrop-blur-sm text-white rounded-lg hover:bg-primary"
+                title="Bearbeiten / verschieben">
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                onClick={() => handleSelectCover(photo.album_id, photo.id)}
+                className={`p-2 backdrop-blur-sm rounded-lg ${albums.find((a) => a.id === photo.album_id)?.cover_photo_id === photo.id ? 'bg-amber-500 text-white' : 'bg-black/50 text-white hover:bg-amber-500'}`}
+                title="Als Album-Cover festlegen">
+                          <Star className="w-4 h-4" />
+                        </button>
+                      </div>
+                      {albums.find((a) => a.id === photo.album_id)?.cover_photo_id === photo.id &&
+              <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-amber-500 text-white text-xs rounded-full group-hover:opacity-0 transition-opacity">Cover</span>
+              }
+
                       <button data-ev-id="ev_1c05a0484b"
               onClick={() => handleDeletePhoto(photo)}
               disabled={deletingId === photo.id}
@@ -1323,7 +1382,7 @@ export default function PhotoAlbumManager() {
 
                       <div data-ev-id="ev_167720353f" className="absolute bottom-0 left-0 right-0 p-3 opacity-0 group-hover:opacity-100 transition-all">
                         <p data-ev-id="ev_df4c855ace" className="text-white text-sm font-medium truncate drop-shadow-lg">
-                          {photo.file_name}
+                          {photo.title || photo.file_name}
                         </p>
                       </div>
                     </div>
@@ -1332,6 +1391,35 @@ export default function PhotoAlbumManager() {
           }
             </div>
         }
+        </div>
+      }
+      {editingPhoto &&
+      <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setEditingPhoto(null)}>
+          <div className="bg-surface border border-border rounded-xl w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-text">Foto bearbeiten</h3>
+              <button onClick={() => setEditingPhoto(null)} className="p-1.5 rounded-lg hover:bg-muted"><X className="w-5 h-5 text-text-muted" /></button>
+            </div>
+            {editingPhoto.url && <img src={editingPhoto.url} alt="" className="w-full max-h-48 object-contain rounded-lg bg-muted" />}
+            <p className="text-xs text-text-muted break-all">{editingPhoto.file_name}</p>
+            <label className="block text-sm text-text">Titel
+              <input value={photoForm.title} onChange={(e) => setPhotoForm({ ...photoForm, title: e.target.value })} placeholder="optional" className="mt-1 w-full px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none" />
+            </label>
+            <label className="block text-sm text-text">Beschreibung
+              <textarea rows={2} value={photoForm.description} onChange={(e) => setPhotoForm({ ...photoForm, description: e.target.value })} placeholder="optional" className="mt-1 w-full px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none resize-none" />
+            </label>
+            <label className="block text-sm text-text">Album
+              <select value={photoForm.album_id} onChange={(e) => setPhotoForm({ ...photoForm, album_id: e.target.value })} className="mt-1 w-full px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none">
+                {albums.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <button onClick={() => setEditingPhoto(null)} className="px-4 py-2 rounded-lg bg-muted text-text text-sm">Abbrechen</button>
+              <button onClick={handleSavePhoto} disabled={photoSaving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm flex items-center gap-2 disabled:opacity-50">
+                {photoSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Speichern
+              </button>
+            </div>
+          </div>
         </div>
       }
     </div>);
