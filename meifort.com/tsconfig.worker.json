@@ -1,0 +1,18 @@
+{
+	// Typprüfung für den Cloudflare Worker (worker/index.ts).
+	// Bindings und Laufzeit-Typen kommen aus worker/worker-configuration.d.ts,
+	// erzeugt mit "npm run types:worker" (nach jeder Änderung an wrangler.jsonc).
+	"compilerOptions": {
+		"target": "ES2022",
+		"lib": ["ES2022"],
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"types": [],
+		"strict": true,
+		"noEmit": true,
+		"skipLibCheck": true,
+		"isolatedModules": true,
+		"noFallthroughCasesInSwitch": true
+	},
+	"include": ["worker/**/*.ts"]
+}

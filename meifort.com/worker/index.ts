@@ -14,11 +14,7 @@ const APP_ROUTES = new Set([
   '/admin', '/passwort-zuruecksetzen', '/passwort-aendern', '/impressum', '/datenschutz',
 ]);
 
-interface Env {
-  ASSETS: { fetch(request: Request | string): Promise<Response> };
-  SUPABASE_URL: string;
-  SUPABASE_ANON_KEY: string;
-}
+// Env (Bindings aus wrangler.jsonc) ist in worker-configuration.d.ts erzeugt.
 
 function isAppRoute(pathname: string): boolean {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
@@ -26,7 +22,7 @@ function isAppRoute(pathname: string): boolean {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
     if (REDIRECT_HOSTS.has(url.hostname) && (url.protocol === 'http:' || url.hostname !== CANONICAL_HOST)) {
       url.protocol = 'https:';
@@ -46,11 +42,11 @@ export default {
     return response;
   },
 
-  async scheduled(_controller: unknown, env: Env): Promise<void> {
+  async scheduled(_controller, env): Promise<void> {
     const res = await fetch(`${env.SUPABASE_URL}/rest/v1/site_config?select=id&limit=1`, {
       headers: { apikey: env.SUPABASE_ANON_KEY },
     });
     console.log(`Supabase keep-alive: HTTP ${res.status}`);
     if (!res.ok) throw new Error(`Supabase antwortet mit HTTP ${res.status}`);
   },
-};
+} satisfies ExportedHandler<Env>;
