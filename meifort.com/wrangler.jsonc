@@ -18,8 +18,6 @@
     { "pattern": "www.meifort.com", "custom_domain": true },
     { "pattern": "meifort.com", "custom_domain": true },
     // Weiterleitungen zu Diensten zu Hause (siehe worker/index.ts)
-    { "pattern": "fritzbox.meifort.com", "custom_domain": true },
-    { "pattern": "plex.meifort.com", "custom_domain": true },
-    { "pattern": "airvideo.meifort.com", "custom_domain": true }
+    { "pattern": "fritzbox.meifort.com", "custom_domain": true }
   ]
 }
