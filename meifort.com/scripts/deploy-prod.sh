@@ -28,7 +28,7 @@ set -a
 . ./supabase/.env.prod
 set +a
 
-SITE_URL=${SITE_URL:-https://meifort.supabase-react-template.workers.dev}  # nach DNS-Umzug: https://www.meifort.com
+SITE_URL=${SITE_URL:-https://www.meifort.com}
 PROJECT_REF=$(cat supabase/.temp/project-ref 2>/dev/null || echo dqyijozqhgighwbhvouz)
 
 $DRY_RUN && bold "*** TESTLAUF – es wird nichts verändert ***"

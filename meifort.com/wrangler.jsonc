@@ -8,5 +8,10 @@
     "directory": "./dist-prod",
     // Unterseiten wie /admin oder /musik liefern index.html (React Router)
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Eigene Domains (Zone meifort.com liegt bei Cloudflare; DNS + Zertifikat legt Cloudflare an)
+  "routes": [
+    { "pattern": "www.meifort.com", "custom_domain": true },
+    { "pattern": "meifort.com", "custom_domain": true }
+  ]
 }
