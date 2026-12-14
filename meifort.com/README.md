@@ -38,6 +38,7 @@ Alle Befehle im Ordner `~/Sammlung/meifort.com` ausführen.
 | **Sicherung der Produktion** jetzt anlegen | `npm run backup` |
 | Zeitplan (Sicherung 18 Uhr, Wiederherstellungstest monatlich) einrichten / prüfen / entfernen | `bash scripts/backup-schedule.sh install` / `status` / `uninstall` |
 | Lebenslauf-PDF oder private Kontaktdaten ändern | siehe [Private Kontaktdaten und Lebenslauf-PDF](#private-kontaktdaten-und-lebenslauf-pdf) |
+| Datei oder ganze Produktion aus einer Sicherung zurückholen | siehe [Wiederherstellen](#wiederherstellen) |
 | Wiederherstellungstest der neuesten Sicherung | `npm run restore-test` |
 | Rauchtest gegen die Live-Website | `npm run smoke-test` |
 | Test der angemeldeten Bereiche (lokal) | `npm run smoke-test:auth` |
@@ -164,32 +165,49 @@ Deno-Prüfung, außerdem Migrationen und Login-Rauchtest gegen eine frische loka
 
 ## Sicherung und Wiederherstellung
 
+Kurz: Jeden Tag um 18 Uhr sichert der Mac automatisch die komplette Produktion (Datenbank, alle
+Dateien, Einstellungen, Zugangsdaten, Quellcode) nach `~/Backups/meifort.com` und zusätzlich nach
+iCloud Drive. Einmal im Monat wird geprüft, ob sich die neueste Sicherung wiederherstellen lässt.
+Geht etwas schief, erscheint eine macOS-Mitteilung.
+
 ### Was gesichert wird
 
-`npm run backup` (`scripts/backup-prod.sh`) sichert die **Produktion** auf diesen Mac:
+`npm run backup` (`scripts/backup-prod.sh`) legt einen Ordner `<JJJJ-MM-TT_hhmmss>/` an:
 
-| Teil | Datei in der Sicherung |
+| Teil | Datei/Ordner in der Sicherung |
 |---|---|
 | Datenbank-Rollen | `roles.sql.gz` |
 | Datenbank-Schema (Tabellen, Policies, Funktionen, Trigger) | `schema.sql.gz` |
-| Datenbank-Inhalte (Benutzer, Profile, Alben, Musik, Filebox-Einträge, Statistik, private Kontaktdaten …) | `data.sql.gz` |
+| Datenbank-Inhalte (Benutzer inkl. Passwort-Hashes, Profile, Alben, Musik, Filebox-Einträge, Statistik, private Kontaktdaten …) | `data.sql.gz` |
 | Dateien aller Speicher-Buckets: `photos`, `music`, `filebox`, `documents` (Lebenslauf-PDF) | `storage/<bucket>/…` |
+| Zugangsdaten: `supabase/.env.prod` und `supabase/functions/.env` | `konfiguration/zugangsdaten/` |
+| Quellcode: das ganze Git-Repository mit allen Branches und der Historie | `konfiguration/quellcode/sammlung.bundle` (+ `stand.txt`) |
+| Lebenslauf als Word-Vorlage und PDF (Ordner `private/`) | `konfiguration/word-vorlage/` |
+| Cloudflare: DNS-Zone (BIND-Format zum Importieren), DNS-Einträge, Zone und wichtige Zoneneinstellungen (SSL, TLS, HTTPS …), Worker `meifort`, Access-Anwendungen und -Richtlinien, Tunnel samt Konfiguration, Benachrichtigungen | `konfiguration/cloudflare/` |
+| Supabase: `config.toml`, Abweichungen der Produktion davon (`abweichungen-produktion.txt`), Namen der Secrets, Edge Functions, Projekt, Postgres-Einstellungen | `konfiguration/supabase/` |
 | Protokoll des Laufs | `backup.log` |
 
-Kommt ein neuer Bucket hinzu, muss er in `BUCKETS` in `scripts/backup-prod.sh` eingetragen werden.
+Den Teil `konfiguration/` erzeugt `scripts/backup-config.sh` (einzeln aufrufbar:
+`bash scripts/backup-config.sh <Zielordner>`). Kommt ein neuer Bucket hinzu, muss er in `BUCKETS` in
+`scripts/backup-prod.sh` eingetragen werden.
 
 ### Wo die Sicherungen liegen
 
 | Ort | Aufbewahrung |
 |---|---|
 | `~/Backups/meifort.com/<JJJJ-MM-TT_hhmmss>/` | die letzten **14** Sicherungen |
-| iCloud Drive → `Backups/meifort.com/` (Zweitkopie, übersteht einen Defekt des Macs) | die letzten **7** Sicherungen |
+| iCloud Drive → `Backups/meifort.com/<JJJJ-MM-TT_hhmmss>/` (Zweitkopie, übersteht einen Defekt des Macs) | die letzten **7** Sicherungen |
+| iCloud Drive → `Backups/meifort.com/Zugangsdaten/` | immer die **aktuellen** Zugangsdaten (`supabase.env.prod`, `supabase-functions.env`), bei jeder Sicherung überschrieben |
 
 Bricht eine Sicherung ab, bleibt ein Ordner `<Zeitstempel>.unvollstaendig` liegen. Er zählt nicht als
 Sicherung und kann gelöscht werden.
 
 Anpassbar über Umgebungsvariablen, z. B. `BACKUP_DIR=/Volumes/Platte/meifort npm run backup`:
 `BACKUP_DIR` (Ziel), `KEEP` (Anzahl lokal), `MIRROR_DIR` (Zweitkopie; leer = keine), `MIRROR_KEEP`.
+
+Die Sicherungen enthalten Passwörter und persönliche Daten. iCloud Drive ist nur mit eingeschaltetem
+**„Erweiterten Datenschutz“** (Systemeinstellungen → Apple-ID → iCloud) Ende-zu-Ende verschlüsselt.
+Die Zugangsdaten niemals in Git, E-Mails oder Chats kopieren.
 
 ### Zeitplan (automatisch)
 
@@ -206,10 +224,16 @@ Anpassbar über Umgebungsvariablen, z. B. `BACKUP_DIR=/Volumes/Platte/meifort np
   Änderungen an `backup-schedule.sh` selbst.
 - Gestartet wird über `scripts/run-scheduled.sh`: Beginn, Ende und Exit-Code landen im Protokoll, bei einem
   Fehlschlag erscheint eine **macOS-Mitteilung** („meifort.com: Sicherung – Fehlgeschlagen“).
-- **Voraussetzungen:** Der Mac ist an und du bist angemeldet, **Docker Desktop läuft** (die Datenbank-Sicherung
-  und der Test laufen in Containern) und `supabase/.env.prod` enthält `SUPABASE_DB_PASSWORD`.
+- **Exit-Code 3** heißt: Datenbank und Dateien sind gesichert, aber ein Teil der Konfiguration fehlt
+  (Details in `konfiguration/FEHLER.txt` der Sicherung, meist eine abgelaufene Anmeldung von `cf` oder `supabase`).
+- **Voraussetzungen:** Der Mac ist an und du bist angemeldet; **Docker Desktop läuft** (Datenbank-Sicherung
+  und Test laufen in Containern); `supabase/.env.prod` enthält `SUPABASE_DB_PASSWORD`; die Kommandozeilen
+  sind angemeldet: `supabase login` und `cf auth login` (prüfen mit `cf auth whoami`).
 - Schläft der Mac um 18 Uhr, holt launchd die Sicherung nach dem Aufwachen nach. War er ausgeschaltet,
   fällt der Lauf aus; dann bei Bedarf `npm run backup` von Hand starten.
+
+**Kontrolle, ob alles läuft:** `bash scripts/backup-schedule.sh status` – die letzte Zeile je Auftrag
+sollte „Exit-Code 0“ zeigen; der neueste Ordner in `~/Backups/meifort.com` sollte von heute oder gestern sein.
 
 ### Wiederherstellungstest
 
@@ -220,13 +244,43 @@ Sicherung und prüft, ob zu jedem Eintrag in `storage.objects` die Datei mit gle
 Sicherung liegt. Danach wird der Test-Stack wieder entfernt. Meldungen wie „already exists“ beim
 Einspielen sind erwartet (Supabase legt Rollen und Systemtabellen selbst an).
 
-### Notfall: Produktion wiederherstellen
+### Wiederherstellen
 
-Bisher nur als Test (siehe oben) durchgespielt, nicht gegen die Produktion. Grundsätzlich in ein
-**neues, leeres** Supabase-Projekt einspielen, nicht über ein bestehendes:
+Alle Befehle im Ordner `meifort.com`; `B` ist der gewählte Sicherungsordner (lokal oder aus iCloud Drive):
 
 ```bash
-B=~/Backups/meifort.com/<Zeitstempel>          # oder die Kopie aus iCloud Drive
+B=~/Backups/meifort.com/<Zeitstempel>
+```
+
+**Einzelne Datei zurückholen** (z. B. versehentlich gelöschtes Foto oder Filebox-Dokument): Datei im
+Ordner `$B/storage/<bucket>/…` suchen und hochladen:
+
+```bash
+npx supabase storage cp "$B/storage/filebox/<pfad>" "ss:///filebox/<pfad>" --experimental --remote --yes
+```
+
+Die Datei erscheint erst wieder in der Filebox bzw. im Album, wenn auch ihr Datenbankeintrag existiert
+(Tabellen `filebox_files` bzw. `photos`). Fehlt er, die passende `INSERT`-Zeile in
+`gunzip -c "$B/data.sql.gz" | grep <dateiname>` nachsehen oder die Datei einfach neu hochladen.
+
+**Neuer Mac** (alter Mac defekt):
+1. Docker Desktop, Node.js ≥ 22, Supabase-CLI, `cf` (`npm install --global cf`) und Chrome installieren
+2. Quellcode holen: `git clone https://github.com/rmeifort/Sammlung.git` – oder ohne GitHub aus der
+   Sicherung: `git clone "$B/konfiguration/quellcode/sammlung.bundle" Sammlung`
+3. Zugangsdaten zurückkopieren:
+   ```bash
+   D="$HOME/Library/Mobile Documents/com~apple~CloudDocs/Backups/meifort.com/Zugangsdaten"
+   cp "$D/supabase.env.prod" supabase/.env.prod
+   cp "$D/supabase-functions.env" supabase/functions/.env
+   cp "$B/konfiguration/word-vorlage/"* private/
+   ```
+4. Anmelden: `supabase login`, `supabase link --project-ref dqyijozqhgighwbhvouz`, `npx wrangler login`, `cf auth login`
+5. Lokal starten mit `./start.sh`; Zeitplan neu einrichten mit `bash scripts/backup-schedule.sh install`
+
+**Produktionsdatenbank verloren** – bisher nur als Test (siehe oben) durchgespielt, nicht gegen die
+Produktion. Grundsätzlich in ein **neues, leeres** Supabase-Projekt einspielen, nicht über ein bestehendes:
+
+```bash
 DB_URL="postgresql://…"                          # Supabase-Dashboard → Connect → Session pooler
 gunzip -c "$B/roles.sql.gz"  | psql "$DB_URL"
 gunzip -c "$B/schema.sql.gz" | psql "$DB_URL"
@@ -239,19 +293,25 @@ Danach:
    `npx supabase storage cp -r "$B/storage/photos" ss:/// --experimental --remote --yes`
    und mit `npx supabase storage ls ss:///photos --experimental --remote` prüfen, dass die Pfade stimmen
 3. Secrets der Edge Functions setzen: `npx supabase secrets set --env-file supabase/functions/.env`
-4. `.env.prod` (Supabase-Adresse und öffentlicher Schlüssel) auf das neue Projekt umstellen,
+4. Auth-Einstellungen mit `$B/konfiguration/supabase/` vergleichen (`config.toml` und
+   `abweichungen-produktion.txt`), z. B. SMTP, Weiterleitungsadressen, Zwei-Faktor-Anmeldung
+5. `.env.prod` (Supabase-Adresse und öffentlicher Schlüssel) auf das neue Projekt umstellen,
    ebenso `supabase/.temp/project-ref` und ggf. die Projekt-Ref im Deploy-Skript
-5. `npm run deploy -- --all-functions`
+6. `npm run deploy -- --all-functions`
 
-### Was nicht in der Sicherung steckt
+**Cloudflare-Einstellungen verloren** (z. B. DNS versehentlich geändert): Cloudflare-Dashboard → meifort.com →
+DNS → Records → Import mit `$B/konfiguration/cloudflare/dns-zone.txt`. Worker und Domains stellt
+`npm run deploy` wieder her (`wrangler.jsonc`); Access, Tunnel und Benachrichtigungen anhand der
+JSON-Dateien in `$B/konfiguration/cloudflare/` im Dashboard nachbauen.
 
-| Was | Wo es liegt |
+### Was nicht gesichert wird
+
+| Was | Hinweis |
 |---|---|
-| Quellcode, Migrationen, Edge Functions, Worker-Konfiguration | GitHub (`rmeifort/Sammlung`) |
-| `supabase/.env.prod` (DB-Passwort), `supabase/functions/.env` (SMTP, Turnstile, Cloudflare-Tokens) | **nur auf diesem Mac**; diese Dateien zusätzlich im Passwortmanager ablegen |
-| Einstellungen im Supabase-Dashboard (Auth, SMTP, Secrets) | Supabase-Projekt; Grundlage in `supabase/config.toml` |
-| DNS, Zugriffsregeln, Benachrichtigungen | Cloudflare-Konto |
-| Word-Vorlage des Lebenslaufs | `private/` und OneDrive → Dokumente/Privat/Familie/Ralf/Lebenslauf |
+| Passwörter der Konten (Apple-ID, GitHub, Cloudflare, Supabase, Network Solutions, UptimeRobot) | im Passwortmanager halten |
+| E-Mail-Postfächer von meifort.com (Open-Xchange bei Network Solutions) | Sicherung beim Anbieter |
+| Supabase-Einstellungen, die die CLI nicht ausliest (z. B. Organisation, Abrechnung) | im Supabase-Dashboard |
+| Werte der Supabase-Secrets in der Produktion | nur ihre Namen; die Werte stehen in `supabase/functions/.env` (gesichert) |
 
 ---
 
@@ -376,6 +436,7 @@ Nach Schemaänderungen die Typen in `src/integrations/supabase/types.ts` anpasse
 | `supabase/migrations/` | Datenbankschema |
 | `supabase/functions/` | Edge Functions |
 | `scripts/` | Deploy, Sicherung, Tests, Vorrendern |
+| `scripts/backup-prod.sh`, `scripts/backup-config.sh`, `scripts/restore-test.sh`, `scripts/backup-schedule.sh` | tägliche Sicherung, Konfiguration/Zugangsdaten/Quellcode, Wiederherstellungstest, Zeitplan |
 | `private/` (nicht im Git) | Lebenslauf-PDF und Word-Vorlage |
 | `project_rules.md` | Gestaltungs- und Code-Regeln |
 

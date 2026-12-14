@@ -2,6 +2,8 @@
 # Sichert das Supabase-Produktivprojekt von www.meifort.com auf diesen Mac:
 #   - Datenbank: Rollen, Schema und Daten (je eine SQL-Datei, gzip-komprimiert)
 #   - Storage: alle Dateien der Buckets photos, music, filebox und documents
+#   - Konfiguration (scripts/backup-config.sh): Zugangsdaten, Quellcode (Git-Bundle), Word-Vorlage,
+#     Cloudflare- und Supabase-Einstellungen; die Zugangsdaten zusätzlich nach iCloud …/Zugangsdaten
 #
 # Aufruf:  npm run backup
 #          BACKUP_DIR=/Volumes/Platte/meifort npm run backup   (anderes Ziel)
@@ -68,6 +70,11 @@ for b in "${BUCKETS[@]}"; do
   run supabase storage cp -r "ss:///$b" "$PARTIAL/storage" --remote --experimental -j 4
 done
 
+step "Konfiguration, Zugangsdaten, Quellcode"
+# Fehlende Teile brechen die Sicherung nicht ab, führen aber am Ende zu Exit-Code 3 (Mitteilung)
+CONFIG_RC=0
+bash scripts/backup-config.sh "$PARTIAL/konfiguration" || CONFIG_RC=$?
+
 mv "$PARTIAL" "$TARGET"
 trap - ERR
 
@@ -93,4 +100,15 @@ if [[ -n "$MIRROR_DIR" ]]; then
   rsync -a "$TARGET" "$MIRROR_DIR/"
   printf 'Kopiert: %s\n' "$(du -sh "$MIRROR_DIR/$(basename "$TARGET")" | cut -f1)"
   prune "$MIRROR_DIR" "$MIRROR_KEEP"
+  # Immer aktuelle Zugangsdaten an fester Stelle (unabhängig von den Sicherungsordnern)
+  if compgen -G "$TARGET/konfiguration/zugangsdaten/*" >/dev/null; then
+    mkdir -p "$MIRROR_DIR/Zugangsdaten" && chmod 700 "$MIRROR_DIR/Zugangsdaten"
+    install -m 600 "$TARGET"/konfiguration/zugangsdaten/* "$MIRROR_DIR/Zugangsdaten/"
+    echo "Zugangsdaten aktualisiert: $MIRROR_DIR/Zugangsdaten"
+  fi
+fi
+
+if [[ $CONFIG_RC != 0 ]]; then
+  printf '\n\033[33mWarnung: Konfiguration unvollständig – siehe %s/konfiguration/FEHLER.txt\033[0m\n' "$TARGET" >&2
+  exit "$CONFIG_RC"
 fi
