@@ -23,7 +23,9 @@ const RESIZABLE = new Set(['image/jpeg', 'image/webp', 'image/heic', 'image/heif
 
 const supabase = (args) => execFileSync('supabase', [...args, ...target], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
 const sql = (query) => JSON.parse(supabase(['db', 'query', '--read-only', '-o', 'json', query])).rows ?? [];
-const exec = (query) => supabase(['db', 'query', query]);
+// Schreibende Befehle: die CLI verlangt für die Produktion eine Bestätigung (--yes)
+const write = (args) => supabase([...args, '--yes']);
+const exec = (query) => write(['db', 'query', query]);
 const lit = (v) => (v === null ? 'NULL' : `'${String(v).replace(/'/g, "''")}'`);
 
 if (!hasChrome()) {
@@ -84,17 +86,18 @@ try {
           `, Vorschau ${Math.round(statSync(thumbFile).size / 1024)} KB`;
         if (DRY) { console.log(`  · ${info}`); continue; }
 
-        supabase(['storage', 'cp', thumbFile, `ss:///photos/${thumbPath}`, '--content-type', 'image/jpeg', '--experimental']);
-        if (newPath) supabase(['storage', 'cp', join(work, 'full.jpg'), `ss:///photos/${newPath}`, '--content-type', 'image/jpeg', '--experimental']);
+        write(['storage', 'cp', thumbFile, `ss:///photos/${thumbPath}`, '--content-type', 'image/jpeg', '--experimental']);
+        if (newPath) write(['storage', 'cp', join(work, 'full.jpg'), `ss:///photos/${newPath}`, '--content-type', 'image/jpeg', '--experimental']);
         exec(`UPDATE public.photos SET thumb_path = ${lit(thumbPath)}` +
           (newPath ? `, file_path = ${lit(newPath)}, file_size = ${newSize}, mime_type = 'image/jpeg'` : '') +
           ` WHERE id = ${lit(photo.id)}`);
-        if (newPath) supabase(['storage', 'rm', `ss:///photos/${photo.file_path}`, '--experimental', '--yes']);
+        if (newPath) write(['storage', 'rm', `ss:///photos/${photo.file_path}`, '--experimental']);
         console.log(`  ✓ ${info}`);
         done++;
       } catch (e) {
         failed++;
-        console.log(`  ✗ ${photo.file_path}: ${(e.stderr?.toString() || e.message).trim().split('\n').pop()}`);
+        const detail = (e.stderr?.toString() || e.message).split('\n').filter((l) => l.trim() && !/^Loading config|^Target:/.test(l)).slice(-3).join(' | ');
+        console.log(`  ✗ ${photo.file_path}: ${detail} ${e.stdout ? '| ' + e.stdout.toString().trim().slice(0, 300) : ''}`);
       } finally {
         rmSync(local, { force: true });
       }
