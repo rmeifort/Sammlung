@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useSiteConfig, passwordRules, validatePassword, effectivePasswordConfig } from '@/contexts/SiteConfigContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Mail, Lock, User, ArrowLeft, Loader2, Eye, EyeOff, Check, X } from 'lucide-react';
-import { Link } from 'react-router';
 
 function getPasswordStrength(password: string): {score: number;label: string;color: string;} {
   let score = 0;

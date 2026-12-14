@@ -5,8 +5,9 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
-		"build": "tsc && vite build",
-		"build:prod": "tsc && vite build --mode prod --outDir dist-prod",
+		"typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
+		"build": "npm run typecheck && vite build",
+		"build:prod": "npm run typecheck && vite build --mode prod --outDir dist-prod",
 		"deploy": "bash scripts/deploy-prod.sh",
 		"backup": "bash scripts/backup-prod.sh",
 		"lint": "eslint .",
