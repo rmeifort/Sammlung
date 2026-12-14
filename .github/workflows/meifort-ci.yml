@@ -1,0 +1,58 @@
+# Automatische Prüfung von www.meifort.com bei jedem Push und Pull Request,
+# der den Ordner meifort.com betrifft: Typprüfung, ESLint, Produktions-Build und
+# Deno-Prüfung der Supabase Edge Functions. Veröffentlicht wird weiterhin nur lokal
+# (npm run deploy) – dieser Workflow hat keine Zugangsdaten.
+name: meifort.com CI
+
+on:
+  push:
+    branches: [main]
+    paths: ['meifort.com/**', '.github/workflows/meifort-ci.yml']
+  pull_request:
+    paths: ['meifort.com/**', '.github/workflows/meifort-ci.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: meifort-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: meifort.com
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: meifort.com/package-lock.json
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Typprüfung (App, Build-Konfiguration, Worker)
+        run: npm run typecheck
+
+      - name: ESLint
+        run: npm run lint -- --max-warnings 0
+
+      - name: Produktions-Build
+        run: npx vite build --mode prod --outDir dist-prod
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Deno-Prüfung der Edge Functions
+        run: deno check --quiet --no-lock --node-modules-dir=none supabase/functions/*/index.ts
