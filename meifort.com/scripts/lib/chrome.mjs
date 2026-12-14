@@ -40,7 +40,10 @@ export async function withChrome({ ignoreCertErrors = false } = {}, fn) {
     ws.onmessage = (event) => {
       const m = JSON.parse(event.data);
       if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); }
-      if (m.method === 'Log.entryAdded' && ['error', 'warning'].includes(m.params.entry.level)) messages.push(m.params.entry.text);
+      if (m.method === 'Log.entryAdded' && ['error', 'warning'].includes(m.params.entry.level)) {
+        const { text, url } = m.params.entry;
+        messages.push(url && !text.includes(url) ? `${text} (${url})` : text);
+      }
       if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning', 'assert'].includes(m.params.type)) {
         messages.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
       }

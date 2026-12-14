@@ -18,6 +18,8 @@ import { join } from 'node:path';
 import { hasChrome, sleep, withChrome } from './lib/chrome.mjs';
 
 const BASE = (process.argv[2] ?? 'http://localhost:8080').replace(/\/$/, '');
+// In der CI fehlt der Cloudflare-Zugang: die Statistik-Funktion antwortet dort erwartungsgemäß mit 503
+const IGNORE = process.env.SMOKE_NO_CLOUDFLARE ? [/status of 503.*functions\/v1\/cloudflare-stats/] : [];
 
 let failures = 0;
 const ok = (msg) => console.log(`  \x1b[32m✓\x1b[0m ${msg}`);
@@ -83,7 +85,7 @@ try {
 
   await withChrome({}, async ({ send, evaluate, waitFor, messages }) => {
     const h1 = () => waitFor('document.querySelector("h1")?.textContent?.trim() || null');
-    const problems = () => [...new Set(messages)];
+    const problems = () => [...new Set(messages)].filter((m) => !IGNORE.some((re) => re.test(m)));
 
     // ---------------------------------------------------------------- Gast wird gezählt
     const beforeGuest = await countVisits(started);

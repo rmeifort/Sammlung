@@ -102,6 +102,7 @@ jobs:
       - name: Login-Rauchtest
         env:
           CHROME_PATH: /usr/bin/google-chrome
+          SMOKE_NO_CLOUDFLARE: '1'
         run: |
           # Chrome braucht unter Ubuntu 24.04 unprivilegierte User-Namespaces für seine Sandbox
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
