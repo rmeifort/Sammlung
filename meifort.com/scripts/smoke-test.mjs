@@ -32,6 +32,7 @@ const STATUS = {
   '/': 200, '/lebenslauf': 200, '/kontakt': 200, '/fotoalbum': 200, '/musikbox': 200, '/filebox': 200,
   '/anmelden': 200, '/admin': 200, '/impressum': 200, '/datenschutz': 200,
   '/robots.txt': 200, '/sitemap.xml': 200, '/og-image.jpg': 200, '/favicon.ico': 200,
+  '/favicon-32.png': 200, '/favicon-192.png': 200, '/apple-touch-icon.png': 200, '/apple-touch-icon-precomposed.png': 200,
   '/gibtsnicht': 404, '/assets/gibtsnicht.js': 404,
 };
 const HEADERS = ['content-security-policy', 'strict-transport-security', 'x-content-type-options', 'referrer-policy', 'x-frame-options', 'permissions-policy'];
@@ -47,7 +48,10 @@ console.log(`\nHTTP-Prüfungen gegen ${BASE}`);
 for (const [path, expected] of Object.entries(STATUS)) {
   try {
     const res = await fetch(BASE + path, { redirect: 'manual' });
-    res.status === expected ? ok(`${path} → ${res.status}`) : fail(`${path} → ${res.status}, erwartet ${expected}`);
+    const type = res.headers.get('content-type') ?? '';
+    if (res.status !== expected) fail(`${path} → ${res.status}, erwartet ${expected}`);
+    else if (/\.(ico|png|jpg)$/.test(path) && expected === 200 && !type.startsWith('image/')) fail(`${path} → ${type} statt Bild`);
+    else ok(`${path} → ${res.status}`);
     if (path === '/') {
       const missing = HEADERS.filter((h) => !res.headers.get(h));
       missing.length ? fail(`Header fehlen: ${missing.join(', ')}`) : ok(`Sicherheits-Header vollständig (${HEADERS.length})`);
