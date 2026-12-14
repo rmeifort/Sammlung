@@ -51,32 +51,41 @@ export default function Navbar() {
 
 
   const isActive = (path: string) => location.pathname === path;
+  const currentLabel =
+  links.find((l) => isActive(l.href))?.label ?? (
+  isActive('/admin') ? 'Administration' : 'Ralf Meifort');
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-surface/80 backdrop-blur-lg border-b border-border">
 			<div className="max-w-6xl mx-auto px-6">
-				<div className="flex items-center justify-between h-16">
-					<Link to="/" className="font-serif text-xl font-semibold text-primary">
-						RM
-					</Link>
+				{/* Dreispaltig: links Seitenname (Handy), Mitte Navigation, rechts Benutzermenü */}
+				<div className="grid grid-cols-[1fr_auto_1fr] items-center h-16">
+					<div className="min-w-0">
+						<span className="lg:hidden text-sm font-medium text-text truncate">{currentLabel}</span>
+					</div>
 
-					{/* Desktop Navigation */}
-					<div className="hidden md:flex items-center gap-6">
+					{/* Desktop-Navigation, mittig */}
+					<div className="hidden lg:flex col-start-2 items-center gap-1 bg-muted/30 border border-border/70 rounded-full p-1">
 						{links.map((link) => {
               const Icon = link.icon;
+              const active = isActive(link.href);
               return (
                 <Link
                   key={link.href}
                   to={link.href}
-                  className={`text-sm font-medium transition-colors hover:text-primary flex items-center gap-1.5 ${
-                    isActive(link.href) ? 'text-primary' : 'text-text-muted'
-                  }`}>
+                  aria-current={active ? 'page' : undefined}
+                  className={`text-sm font-medium transition-all flex items-center gap-1.5 px-3.5 py-1.5 rounded-full ${
+                  active ? 'bg-primary/15 text-primary' : 'text-text-muted hover:text-text hover:bg-surface/60'}`
+                  }>
                   <Icon className="w-4 h-4" />
                   {link.label}
-                </Link>
-              );
-            })}
+                </Link>);
 
+            })}
+					</div>
+
+					<div className="col-start-3 flex items-center justify-end gap-2">
+						<div className="hidden lg:block">
 						{/* Benutzermenü */}
 						{!loading && (user ?
             <div className="relative" ref={userMenuRef}>
@@ -128,21 +137,21 @@ export default function Navbar() {
                 Anmelden
               </Link>)
             }
+						</div>
+
+						{/* Menüknopf (Handy) */}
+						<button
+            className="lg:hidden p-2 -mr-2 text-text-muted hover:text-primary transition-colors"
+            onClick={() => setIsOpen(!isOpen)}
+            aria-label="Menü">
+							{isOpen ? <X size={24} /> : <Menu size={24} />}
+						</button>
 					</div>
-
-					{/* Mobile Menu Button */}
-					<button
-          className="md:hidden p-2 text-text-muted hover:text-primary transition-colors"
-          onClick={() => setIsOpen(!isOpen)}
-          aria-label="Menu">
-
-						{isOpen ? <X size={24} /> : <Menu size={24} />}
-					</button>
 				</div>
 
 				{/* Mobile Navigation */}
 				{isOpen &&
-        <div className="md:hidden py-4 border-t border-border">
+        <div className="lg:hidden py-4 border-t border-border">
 						<div className="flex flex-col gap-4">
 							{links.map((link) => {
               const Icon = link.icon;
