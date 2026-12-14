@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Richtet die tägliche automatische Sicherung (scripts/backup-prod.sh) per launchd ein.
 #
-#   bash scripts/backup-schedule.sh install     täglich um 12:30 (holt verpasste Läufe nach dem Aufwachen nach)
+#   bash scripts/backup-schedule.sh install     täglich um 18:00 (holt verpasste Läufe nach dem Aufwachen nach)
 #   bash scripts/backup-schedule.sh uninstall   entfernt den Zeitplan wieder
 #   bash scripts/backup-schedule.sh status      zeigt, ob der Zeitplan aktiv ist, und das Protokoll
 #
@@ -28,7 +28,7 @@ case "${1:-status}" in
   <key>EnvironmentVariables</key>
   <dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:$HOME/.docker/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
   <key>StartCalendarInterval</key>
-  <dict><key>Hour</key><integer>12</integer><key>Minute</key><integer>30</integer></dict>
+  <dict><key>Hour</key><integer>18</integer><key>Minute</key><integer>0</integer></dict>
   <key>StandardOutPath</key><string>$LOGFILE</string>
   <key>StandardErrorPath</key><string>$LOGFILE</string>
 </dict>
@@ -36,7 +36,7 @@ case "${1:-status}" in
 EOF
     launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
     launchctl bootstrap "gui/$(id -u)" "$PLIST"
-    echo "Zeitplan aktiv: täglich 12:30 → $LOGFILE"
+    echo "Zeitplan aktiv: täglich 18:00 → $LOGFILE"
     ;;
   uninstall)
     launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
@@ -45,7 +45,7 @@ EOF
     ;;
   status)
     if launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1; then echo "Zeitplan aktiv."; else echo "Kein Zeitplan eingerichtet."; fi
-    [[ -f "$LOGFILE" ]] && tail -15 "$LOGFILE"
+    if [[ -f "$LOGFILE" ]]; then tail -15 "$LOGFILE"; else echo "Noch kein Lauf protokolliert."; fi
     ;;
   *) echo "Aufruf: $0 install|uninstall|status" >&2; exit 1 ;;
 esac
