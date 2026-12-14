@@ -4,7 +4,7 @@
 #   1. Datenbank-Migrationen ins Supabase-Produktivprojekt (nach Rückfrage)
 #   2. geänderte Edge Functions ins Produktivprojekt (nach Rückfrage)
 #   3. Frontend bauen, lokal per Rauchtest prüfen (wrangler dev + Chrome), zu Cloudflare hochladen
-#   4. Rauchtest gegen www.meifort.com
+#   4. Rauchtest gegen www.meifort.com (nach 20 s; bei Fehlschlag ein zweiter Versuch nach 30 s)
 #
 # Aufruf:  npm run deploy                         (normal)
 #          npm run deploy -- --dry-run            (zeigt nur, was passieren würde)
@@ -148,6 +148,13 @@ $DIRTY && MSG="$MSG (+ lokale Änderungen)"
 WRANGLER_HIDE_BANNER=true npx --no-install wrangler deploy --message "${MSG:0:100}"
 
 bold "Rauchtest gegen $SITE_URL"
-sleep 5
-node scripts/smoke-test.mjs "$SITE_URL" || die "Rauchtest der Produktivseite fehlgeschlagen – bitte prüfen (ggf. vorherige Version: npx wrangler rollback)"
+# Cloudflare verteilt die neue Version erst nach einigen Sekunden überall; bis dahin kommen
+# alte HTML-Seiten mit neuen Dateinamen zusammen (404 auf /assets/…). Daher erst warten und
+# einen Fehlschlag nach weiteren 30 Sekunden noch einmal prüfen.
+sleep 20
+if ! node scripts/smoke-test.mjs "$SITE_URL"; then
+  echo "Rauchtest fehlgeschlagen – vermutlich verteilt Cloudflare noch. Zweiter Versuch in 30 Sekunden …"
+  sleep 30
+  node scripts/smoke-test.mjs "$SITE_URL" || die "Rauchtest der Produktivseite auch im zweiten Versuch fehlgeschlagen – bitte prüfen (ggf. vorherige Version: npx wrangler rollback)"
+fi
 bold "Fertig."

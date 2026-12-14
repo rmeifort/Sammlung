@@ -9,8 +9,8 @@ ein Stand erst, wenn er mit `npm run deploy` eingespielt wird.
 | Bereich | Pfad | Zugang |
 |---|---|---|
 | Startseite | `/` | öffentlich |
-| Lebenslauf (+ PDF) | `/lebenslauf` | öffentlich |
-| Kontakt (Turnstile-Captcha, E-Mail) | `/kontakt` | öffentlich |
+| Lebenslauf | `/lebenslauf` | öffentlich; Adresse, Telefon, Geburtsdatum und PDF nur angemeldet |
+| Kontakt (Turnstile-Captcha, E-Mail, Visitenkarte) | `/kontakt` | öffentlich; Telefon und Adresse nur angemeldet |
 | Impressum, Datenschutz | `/impressum`, `/datenschutz` | öffentlich |
 | Anmelden / Registrieren | `/anmelden` | öffentlich |
 | Fotoalbum | `/fotoalbum` | Login + Freigabe durch Admin |
@@ -37,6 +37,7 @@ Alle Befehle im Ordner `~/Sammlung/meifort.com` ausführen.
 | Alle Edge Functions neu hochladen | `npm run deploy -- --all-functions` |
 | **Sicherung der Produktion** jetzt anlegen | `npm run backup` |
 | Zeitplan (Sicherung 18 Uhr, Wiederherstellungstest monatlich) einrichten / prüfen / entfernen | `bash scripts/backup-schedule.sh install` / `status` / `uninstall` |
+| Lebenslauf-PDF oder private Kontaktdaten ändern | siehe [Private Kontaktdaten und Lebenslauf-PDF](#private-kontaktdaten-und-lebenslauf-pdf) |
 | Wiederherstellungstest der neuesten Sicherung | `npm run restore-test` |
 | Rauchtest gegen die Live-Website | `npm run smoke-test` |
 | Test der angemeldeten Bereiche (lokal) | `npm run smoke-test:auth` |
@@ -133,7 +134,11 @@ npm run deploy                # einspielen
 4. **Edge Functions**: lädt nur geänderte hoch (`-- --all-functions` erzwingt alle)
 5. Produktions-Build (`dist-prod/`) mit Vorrendern der öffentlichen Seiten
 6. Rauchtest des Builds lokal (`wrangler dev`), dann `wrangler deploy` zu Cloudflare
-7. Rauchtest gegen https://www.meifort.com
+7. Rauchtest gegen https://www.meifort.com, 20 Sekunden nach dem Hochladen; schlägt er fehl,
+   folgt nach 30 Sekunden ein zweiter Versuch (Cloudflare verteilt neue Versionen nicht sofort überall)
+
+Das Skript fragt mehrmals nach (j/N). Schlägt der Rauchtest auch im zweiten Versuch fehl:
+`npx wrangler rollback` stellt die vorige Version des Workers wieder her.
 
 Einmalig nötig: `npx wrangler login` (Cloudflare) und `supabase login` + `supabase link --project-ref dqyijozqhgighwbhvouz`.
 
@@ -147,7 +152,7 @@ Einmalig nötig: `npx wrangler login` (Cloudflare) und `supabase login` + `supab
 | `npm run lint` | ESLint |
 | `npm run smoke-test` | Rauchtest gegen https://www.meifort.com: Statuscodes, Sicherheits-Header, Weiterleitungen, Seiten im Browser ohne Konsolenfehler |
 | `node scripts/smoke-test.mjs https://127.0.0.1:8787 --local` | derselbe Test gegen `wrangler dev` |
-| `npm run smoke-test:auth` | Test der angemeldeten Bereiche gegen die **lokale** Instanz: legt ein Test-Admin-Konto an, prüft Admin (alle Reiter), Fotoalbum, Musikbox, Filebox, Fehlerprotokoll und dass Admin-Besuche nicht gezählt werden; löscht danach alles wieder |
+| `npm run smoke-test:auth` | Test der angemeldeten Bereiche gegen die **lokale** Instanz: legt ein Test-Admin-Konto an, prüft Admin (alle Reiter), Fotoalbum (inkl. Foto-Upload), Musikbox, Filebox, Lebenslauf, Fehlerprotokoll, dass Gäste weder private Kontaktdaten noch die Lebenslauf-PDF bekommen (angemeldet aber schon) und dass Admin-Besuche nicht gezählt werden; löscht danach alles wieder. Voraussetzung: `npm run build` und laufende lokale Instanz |
 | `npm run restore-test` | spielt die neueste Sicherung in eine Wegwerf-Datenbank ein und vergleicht Zeilen und Dateien |
 
 **GitHub Actions** (`../.github/workflows/meifort-ci.yml`) prüft jeden Push und Pull Request,
@@ -159,12 +164,94 @@ Deno-Prüfung, außerdem Migrationen und Login-Rauchtest gegen eine frische loka
 
 ## Sicherung und Wiederherstellung
 
-| Befehl | Was |
-|---|---|
-| `npm run backup` | sichert Datenbank (Rollen, Schema, Daten) und alle Speicher-Buckets der Produktion nach `~/Backups/meifort.com/<Zeitstempel>` (14 Stände) und spiegelt nach iCloud Drive → `Backups/meifort.com` (7 Stände) |
-| `bash scripts/backup-schedule.sh install` | richtet die tägliche Sicherung um 18 Uhr (launchd) und den monatlichen Wiederherstellungstest ein; `status` / `uninstall` |
+### Was gesichert wird
 
-Protokolle: `~/Library/Logs/meifort-backup.log` und `~/Library/Logs/meifort-restore-test.log`.
+`npm run backup` (`scripts/backup-prod.sh`) sichert die **Produktion** auf diesen Mac:
+
+| Teil | Datei in der Sicherung |
+|---|---|
+| Datenbank-Rollen | `roles.sql.gz` |
+| Datenbank-Schema (Tabellen, Policies, Funktionen, Trigger) | `schema.sql.gz` |
+| Datenbank-Inhalte (Benutzer, Profile, Alben, Musik, Filebox-Einträge, Statistik, private Kontaktdaten …) | `data.sql.gz` |
+| Dateien aller Speicher-Buckets: `photos`, `music`, `filebox`, `documents` (Lebenslauf-PDF) | `storage/<bucket>/…` |
+| Protokoll des Laufs | `backup.log` |
+
+Kommt ein neuer Bucket hinzu, muss er in `BUCKETS` in `scripts/backup-prod.sh` eingetragen werden.
+
+### Wo die Sicherungen liegen
+
+| Ort | Aufbewahrung |
+|---|---|
+| `~/Backups/meifort.com/<JJJJ-MM-TT_hhmmss>/` | die letzten **14** Sicherungen |
+| iCloud Drive → `Backups/meifort.com/` (Zweitkopie, übersteht einen Defekt des Macs) | die letzten **7** Sicherungen |
+
+Bricht eine Sicherung ab, bleibt ein Ordner `<Zeitstempel>.unvollstaendig` liegen. Er zählt nicht als
+Sicherung und kann gelöscht werden.
+
+Anpassbar über Umgebungsvariablen, z. B. `BACKUP_DIR=/Volumes/Platte/meifort npm run backup`:
+`BACKUP_DIR` (Ziel), `KEEP` (Anzahl lokal), `MIRROR_DIR` (Zweitkopie; leer = keine), `MIRROR_KEEP`.
+
+### Zeitplan (automatisch)
+
+`bash scripts/backup-schedule.sh install` richtet zwei launchd-Aufträge ein
+(`~/Library/LaunchAgents/com.meifort.backup.plist` und `com.meifort.restore-test.plist`):
+
+| Auftrag | Wann | Protokoll |
+|---|---|---|
+| Sicherung | täglich 18:00 | `~/Library/Logs/meifort-backup.log` |
+| Wiederherstellungstest der neuesten Sicherung | am 1. jedes Monats, 19:00 | `~/Library/Logs/meifort-restore-test.log` |
+
+- `bash scripts/backup-schedule.sh status` zeigt, ob die Aufträge aktiv sind, und das Ende der Protokolle;
+  `uninstall` entfernt sie. Nach Änderungen an den Skripten ist kein Neu-Einrichten nötig, nur nach
+  Änderungen an `backup-schedule.sh` selbst.
+- Gestartet wird über `scripts/run-scheduled.sh`: Beginn, Ende und Exit-Code landen im Protokoll, bei einem
+  Fehlschlag erscheint eine **macOS-Mitteilung** („meifort.com: Sicherung – Fehlgeschlagen“).
+- **Voraussetzungen:** Der Mac ist an und du bist angemeldet, **Docker Desktop läuft** (die Datenbank-Sicherung
+  und der Test laufen in Containern) und `supabase/.env.prod` enthält `SUPABASE_DB_PASSWORD`.
+- Schläft der Mac um 18 Uhr, holt launchd die Sicherung nach dem Aufwachen nach. War er ausgeschaltet,
+  fällt der Lauf aus; dann bei Bedarf `npm run backup` von Hand starten.
+
+### Wiederherstellungstest
+
+`npm run restore-test` (oder `npm run restore-test -- <Sicherungsordner>`) startet einen eigenen, leeren
+Supabase-Stack (Projekt `meifort-restore-test`, Ports 556xx; die lokale Entwicklungsdatenbank bleibt
+unberührt), spielt Rollen, Schema und Daten ein, vergleicht die Zeilenzahl jeder Tabelle mit der
+Sicherung und prüft, ob zu jedem Eintrag in `storage.objects` die Datei mit gleicher Größe in der
+Sicherung liegt. Danach wird der Test-Stack wieder entfernt. Meldungen wie „already exists“ beim
+Einspielen sind erwartet (Supabase legt Rollen und Systemtabellen selbst an).
+
+### Notfall: Produktion wiederherstellen
+
+Bisher nur als Test (siehe oben) durchgespielt, nicht gegen die Produktion. Grundsätzlich in ein
+**neues, leeres** Supabase-Projekt einspielen, nicht über ein bestehendes:
+
+```bash
+B=~/Backups/meifort.com/<Zeitstempel>          # oder die Kopie aus iCloud Drive
+DB_URL="postgresql://…"                          # Supabase-Dashboard → Connect → Session pooler
+gunzip -c "$B/roles.sql.gz"  | psql "$DB_URL"
+gunzip -c "$B/schema.sql.gz" | psql "$DB_URL"
+{ echo "SET session_replication_role = replica;"; gunzip -c "$B/data.sql.gz"; } | psql "$DB_URL"
+```
+
+Danach:
+1. Projekt verknüpfen: `npx supabase link --project-ref <neue-ref>`
+2. Dateien je Bucket hochladen, z. B.
+   `npx supabase storage cp -r "$B/storage/photos" ss:/// --experimental --remote --yes`
+   und mit `npx supabase storage ls ss:///photos --experimental --remote` prüfen, dass die Pfade stimmen
+3. Secrets der Edge Functions setzen: `npx supabase secrets set --env-file supabase/functions/.env`
+4. `.env.prod` (Supabase-Adresse und öffentlicher Schlüssel) auf das neue Projekt umstellen,
+   ebenso `supabase/.temp/project-ref` und ggf. die Projekt-Ref im Deploy-Skript
+5. `npm run deploy -- --all-functions`
+
+### Was nicht in der Sicherung steckt
+
+| Was | Wo es liegt |
+|---|---|
+| Quellcode, Migrationen, Edge Functions, Worker-Konfiguration | GitHub (`rmeifort/Sammlung`) |
+| `supabase/.env.prod` (DB-Passwort), `supabase/functions/.env` (SMTP, Turnstile, Cloudflare-Tokens) | **nur auf diesem Mac**; diese Dateien zusätzlich im Passwortmanager ablegen |
+| Einstellungen im Supabase-Dashboard (Auth, SMTP, Secrets) | Supabase-Projekt; Grundlage in `supabase/config.toml` |
+| DNS, Zugriffsregeln, Benachrichtigungen | Cloudflare-Konto |
+| Word-Vorlage des Lebenslaufs | `private/` und OneDrive → Dokumente/Privat/Familie/Ralf/Lebenslauf |
 
 ---
 
@@ -188,7 +275,7 @@ Produktion
                  ├─ vorgerenderte Seiten (index.html, lebenslauf.html …) bzw. App-Hülle (shell.html)
                  └─ Sicherheits-Header aus public/_headers
           └────► Supabase-Projekt dqyijozqhgighwbhvouz
-                   PostgreSQL + RLS, Auth (mit TOTP), Storage (photos/music/filebox),
+                   PostgreSQL + RLS, Auth (mit TOTP), Storage (photos/music/filebox/documents),
                    Edge Functions (send-contact-email, send-access-notification, admin-users,
                    cloudflare-stats, webdav)
 
@@ -204,6 +291,14 @@ im Browser übernimmt danach React.
 **Fotos:** werden beim Hochladen im Browser auf höchstens 2560 px verkleinert (ohne
 EXIF/GPS), dazu entsteht ein Vorschaubild (800 px) für die Übersichten.
 `node scripts/photo-thumbnails.mjs [--remote] [--dry-run]` rüstet ältere Fotos nach.
+Alben haben optional Zeitraum (freier Text, z. B. „Mai 2026“), Ort und Bildausschnitt des
+Titelbilds (oben/Mitte/unten); die Großansicht hat eine Diashow (Leertaste).
+
+**Gestaltung:** Die Kopfzeile (`src/components/Navbar.tsx`) zeigt die Navigation mittig, rechts das
+Benutzermenü (Initialen; Administration, Passwort ändern, Abmelden); unter 1024 px Breite ein
+Menüknopf. Fotoalbum, Musikbox und Filebox nutzen denselben Seitenkopf
+(`src/components/Site/PageHeader.tsx`) und die Breite `max-w-6xl`; alle Seiten enden mit
+`SiteFooter` (Impressum, Datenschutz).
 
 ---
 
@@ -257,12 +352,13 @@ Nach Schemaänderungen die Typen in `src/integrations/supabase/types.ts` anpasse
 
 ## Neue Seite hinzufügen – Checkliste
 
-1. Route in `src/App.tsx`
+1. Route in `src/App.tsx`, Eintrag in `links` in `src/components/Navbar.tsx`
 2. Pfad in `APP_ROUTES` in `worker/index.ts` (sonst antwortet der Worker mit 404)
 3. Titel und Beschreibung in `PAGE_META` in `src/hooks/useSiteMeta.ts`
 4. Öffentliche Seite? Zusätzlich in `PRERENDERED` (`worker/index.ts`), `PAGES` in
    `scripts/prerender.mjs` und `public/sitemap.xml`
 5. Rauchtest-Liste in `scripts/smoke-test.mjs` ergänzen
+6. Seite mit `PageHeader` beginnen und mit `SiteFooter` abschließen
 
 ---
 
@@ -273,11 +369,14 @@ Nach Schemaänderungen die Typen in `src/integrations/supabase/types.ts` anpasse
 | `src/App.tsx` | Routen |
 | `src/pages/`, `src/components/` | Seiten und Bausteine |
 | `src/lib/` | Hilfsfunktionen (Fotos, Fehlerprotokoll, Einstellungen, Tracking) |
+| `src/hooks/usePrivateContact.ts` | private Kontaktdaten laden, öffentliche Angaben, PDF-Download, Visitenkarte |
+| `src/components/Navbar.tsx`, `src/components/Site/` | Kopfzeile, Seitenkopf, Fußzeile, Fehlerseite |
 | `worker/index.ts`, `wrangler.jsonc` | Cloudflare Worker (Auslieferung, Weiterleitungen, Keep-alive) |
 | `public/_headers` | Sicherheits-Header inkl. Content-Security-Policy |
 | `supabase/migrations/` | Datenbankschema |
 | `supabase/functions/` | Edge Functions |
 | `scripts/` | Deploy, Sicherung, Tests, Vorrendern |
+| `private/` (nicht im Git) | Lebenslauf-PDF und Word-Vorlage |
 | `project_rules.md` | Gestaltungs- und Code-Regeln |
 
 ## Unterschiede zwischen Testinstanz und Produktion
