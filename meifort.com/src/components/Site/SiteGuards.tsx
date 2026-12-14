@@ -1,18 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { Wrench } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSiteConfig } from '@/contexts/SiteConfigContext';
-
-/** Seitenname aus der Konfiguration im Browser-Tab */
-export function useDocumentTitle() {
-  const { config, loaded } = useSiteConfig();
-  useEffect(() => {
-    if (!loaded || !config.site_name) return;
-    const rest = document.title.includes('|') ? document.title.slice(document.title.indexOf('|')) : '';
-    document.title = `${config.site_name}${rest ? ` ${rest}` : ''}`;
-  }, [config.site_name, loaded]);
-}
 
 /**
  * Automatische Abmeldung nach Inaktivität (Admin → Konfiguration → Session-Timeout).
@@ -57,7 +47,7 @@ export function SessionTimeout() {
   return null;
 }
 
-const MAINTENANCE_ALLOWED = ['/anmelden', '/admin', '/passwort-zuruecksetzen', '/passwort-aendern'];
+const MAINTENANCE_ALLOWED = ['/anmelden', '/admin', '/passwort-zuruecksetzen', '/passwort-aendern', '/impressum', '/datenschutz'];
 
 /** Wartungsmodus: Besucher sehen eine Hinweisseite, Admins und Anmeldung bleiben erreichbar */
 export function MaintenanceGate({ children }: {children: ReactNode;}) {
@@ -87,6 +77,10 @@ export function MaintenanceGate({ children }: {children: ReactNode;}) {
         <h1 className="text-2xl font-semibold text-text mb-2">Wartungsarbeiten</h1>
         <p className="text-text-muted">
           {config.site_name} wird gerade überarbeitet und ist in Kürze wieder erreichbar. Vielen Dank für Ihre Geduld.
+        </p>
+        <p className="mt-6 text-sm text-text-subtle space-x-4">
+          <Link to="/impressum" className="hover:text-text">Impressum</Link>
+          <Link to="/datenschutz" className="hover:text-text">Datenschutz</Link>
         </p>
       </div>
     </main>);

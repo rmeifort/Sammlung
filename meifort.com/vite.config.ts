@@ -242,6 +242,10 @@ export default defineConfig(() => {
 			dedupe: ['react', 'react-dom', 'react-router'],
 		},
 		plugins: [injectDevToolsPlugin(), tailwindcss(), tailwindDevPlugin(), structuredLoggerPlugin(), react(), viteCustomErrorOverlay()],
-		build: { assetsInlineLimit: 100000 },
+		build: {
+			// Kleine Assets inline einbetten – Schriften aber nie (sonst landen alle
+			// Schriftschnitte/Zeichensätze im CSS, statt nur die benötigten geladen zu werden)
+			assetsInlineLimit: (file: string, content: Buffer) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : content.length < 100000),
+		},
 	};
 });

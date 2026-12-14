@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Mail, Phone, MapPin, Send, CheckCircle, Loader2, Linkedin, ShieldCheck, Home, ArrowLeft } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useSectionTracking } from '@/hooks/useSectionTracking';
+import SiteFooter from '@/components/Site/SiteFooter';
 
 // Define trackable sections
 const TRACKED_SECTIONS = [
@@ -75,6 +76,15 @@ export default function Contact() {
       }
     };
 
+    // Turnstile-Skript nur auf dieser Seite nachladen (nicht auf jeder Seite der Website)
+    if (!window.turnstile && !document.querySelector('script[data-turnstile]')) {
+      const script = document.createElement('script');
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.async = true;
+      script.dataset.turnstile = 'true';
+      document.head.appendChild(script);
+    }
+
     // Check if script is already loaded
     if (window.turnstile) {
       initTurnstile();
@@ -87,8 +97,8 @@ export default function Contact() {
         }
       }, 100);
 
-      // Cleanup interval after 10 seconds
-      setTimeout(() => clearInterval(checkInterval), 10000);
+      // Cleanup interval after 20 seconds
+      setTimeout(() => clearInterval(checkInterval), 20000);
 
       return () => clearInterval(checkInterval);
     }
@@ -431,6 +441,10 @@ export default function Contact() {
                     {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                     Nachricht senden
                   </button>
+                  <p className="text-xs text-text-subtle text-center">
+                    Ihre Angaben werden nur zur Bearbeitung der Anfrage verwendet – siehe{' '}
+                    <Link to="/datenschutz" className="text-primary hover:underline">Datenschutzerklärung</Link>.
+                  </p>
                 </form>
               </div>
             }
@@ -438,11 +452,7 @@ export default function Contact() {
         </div>
       </div>
 
-      <footer data-ev-id="ev_d6ea174398" className="mt-16 py-8 border-t border-border">
-        <div data-ev-id="ev_d316bcb302" className="max-w-6xl mx-auto px-6 text-center text-text-subtle text-sm">
-          © {new Date().getFullYear()} Ralf Meifort. Alle Rechte vorbehalten.
-        </div>
-      </footer>
+      <SiteFooter />
     </main>);
 
 }

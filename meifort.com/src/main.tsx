@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import App from './App';
 import { AppProviders } from './providers';
+// Schriften lokal ausliefern (keine Verbindung zu Google Fonts)
+import '@fontsource-variable/inter';
+import '@fontsource-variable/playfair-display';
 import './index.css';
 
 /**

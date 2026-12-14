@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
 import { FileText, Camera, Mail, Music, FolderOpen, ArrowRight, User, Lock } from 'lucide-react';
-import profilePhoto from '@/assets/uploads/profile-photo.jpg';
+import profilePhoto from '@/assets/uploads/profile-photo.webp';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSectionTracking } from '@/hooks/useSectionTracking';
+import SiteFooter from '@/components/Site/SiteFooter';
 
 // Define trackable sections
 const TRACKED_SECTIONS = [
@@ -144,11 +145,7 @@ export default function Index() {
       </div>
 
       {/* Footer */}
-      <footer data-ev-id="ev_daf4289422" className="mt-16 py-8 border-t border-border">
-        <div data-ev-id="ev_a456e6663a" className="max-w-6xl mx-auto px-6 text-center text-text-subtle text-sm">
-          © {new Date().getFullYear()} Ralf Meifort. Alle Rechte vorbehalten.
-        </div>
-      </footer>
+      <SiteFooter />
     </main>);
 
 }

@@ -1,19 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 import { supabase } from '@/integrations/supabase/client';
+import { getVisitorId } from '@/lib/visitorId';
 
-// Generate or retrieve a persistent visitor ID
-function getVisitorId(): string {
-  const key = 'visitor_id';
-  let visitorId = localStorage.getItem(key);
-  
-  if (!visitorId) {
-    visitorId = crypto.randomUUID();
-    localStorage.setItem(key, visitorId);
-  }
-  
-  return visitorId;
-}
 
 // Land datenschutzfreundlich schätzen – ohne externen Dienst und ohne IP-Adresse:
 // zuerst über die Zeitzone, sonst über die Region der Browsersprache (z. B. de-AT → Österreich).

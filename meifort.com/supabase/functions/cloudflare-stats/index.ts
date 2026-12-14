@@ -5,6 +5,7 @@
 // Tageswerte reichen im Free-Tarif bis 1 Jahr zurück, Detailwerte (Subdomains, Pfade,
 // Firewall) für max. 14 Tage – die Antwort nennt den tatsächlich verwendeten Zeitraum.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { MFA_REQUIRED_MESSAGE, mfaSatisfied } from '../_shared/mfa.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -106,6 +107,7 @@ Deno.serve(async (req) => {
     admin.from('admin_users').select('user_id').eq('user_id', caller.id).maybeSingle(),
   ]);
   if (!callerProfile?.is_admin && !adminRow) return json({ error: 'Nur für Admins' }, 403);
+  if (!(await mfaSatisfied(authToken))) return json({ error: MFA_REQUIRED_MESSAGE }, 403);
 
   const cfToken = Deno.env.get('CLOUDFLARE_API_TOKEN');
   if (!cfToken) return json({ error: 'CLOUDFLARE_API_TOKEN ist nicht eingerichtet' }, 503);

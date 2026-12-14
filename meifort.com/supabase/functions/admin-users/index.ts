@@ -6,6 +6,7 @@
 // Aufrufer muss angemeldet und Admin sein (profiles.is_admin oder Eintrag in admin_users).
 // Löschen: auch Admins, außer dem eigenen Konto und ralf@meifort.com.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { MFA_REQUIRED_MESSAGE, mfaSatisfied } from '../_shared/mfa.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -41,6 +42,7 @@ Deno.serve(async (req) => {
     admin.from('admin_users').select('user_id').eq('user_id', caller.id).maybeSingle(),
   ]);
   if (!callerProfile?.is_admin && !adminRow) return json({ error: 'Nur für Admins' }, 403);
+  if (!(await mfaSatisfied(token))) return json({ error: MFA_REQUIRED_MESSAGE }, 403);
 
   // --- Eingaben
   let body: { action?: string; userId?: string; fullName?: string; redirectTo?: string; isAdmin?: boolean };

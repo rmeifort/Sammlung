@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /admin
+Disallow: /anmelden
+Disallow: /passwort-zuruecksetzen
+Disallow: /passwort-aendern
+Disallow: /filebox
+Disallow: /musikbox
+Disallow: /fotoalbum
+
+Sitemap: https://www.meifort.com/sitemap.xml

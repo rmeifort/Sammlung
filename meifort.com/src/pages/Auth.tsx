@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useSiteConfig, passwordRules, validatePassword, effectivePasswordConfig } from '@/contexts/SiteConfigContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Mail, Lock, User, ArrowLeft, Loader2, Eye, EyeOff, Check, X } from 'lucide-react';
@@ -329,6 +329,12 @@ export default function Auth() {
                 {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                 {isLogin ? 'Anmelden' : 'Registrieren'}
               </button>
+              {!isLogin &&
+              <p className="text-xs text-text-subtle text-center">
+                  Mit der Registrierung werden Ihre Angaben gemäß der{' '}
+                  <Link to="/datenschutz" className="text-primary hover:underline">Datenschutzerklärung</Link> verarbeitet.
+                </p>
+              }
             </form>
           }
 

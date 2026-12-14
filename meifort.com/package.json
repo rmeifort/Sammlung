@@ -8,10 +8,13 @@
 		"build": "tsc && vite build",
 		"build:prod": "tsc && vite build --mode prod --outDir dist-prod",
 		"deploy": "bash scripts/deploy-prod.sh",
+		"backup": "bash scripts/backup-prod.sh",
 		"lint": "eslint .",
 		"preview": "vite preview"
 	},
 	"dependencies": {
+		"@fontsource-variable/inter": "^5.3.2",
+		"@fontsource-variable/playfair-display": "^5.3.1",
 		"@supabase/supabase-js": "^2.47.3",
 		"docx-preview": "^0.4.1",
 		"jszip": "^3.10.1",

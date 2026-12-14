@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import { Briefcase, GraduationCap, MapPin, Phone, Mail, Calendar, Building2, ArrowLeft, Download } from 'lucide-react';
-import profilePhoto from '@/assets/uploads/profile-photo.jpg';
+import profilePhoto from '@/assets/uploads/profile-photo.webp';
 import { useSectionTracking } from '@/hooks/useSectionTracking';
+import SiteFooter from '@/components/Site/SiteFooter';
 
 interface Experience {
   id: string;
@@ -248,11 +249,7 @@ export default function Resume() {
 			</div>
 
 			{/* Footer */}
-			<footer data-ev-id="ev_9abdc36d75" className="mt-16 py-8 border-t border-border">
-				<div data-ev-id="ev_72a5fdc24c" className="max-w-6xl mx-auto px-6 text-center text-text-subtle text-sm">
-					© {new Date().getFullYear()} Ralf Meifort. Alle Rechte vorbehalten.
-				</div>
-			</footer>
+			<SiteFooter />
 		</main>);
 
 }

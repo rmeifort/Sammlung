@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { BarChart3, Users, Eye, Clock, TrendingUp, Globe, Calendar, RefreshCw, Link2, Search, Share2, ExternalLink, Smartphone, Tablet, Monitor, Chrome, MapPin, Laptop, Apple, Terminal, Music, Play, Disc3, Image, Folder, BookOpen, FileText } from 'lucide-react';
 import FileboxStatistics from '@/components/Admin/FileboxStatistics';
 import CloudflareStatistics from '@/components/Admin/CloudflareStatistics';
+import StorageUsage from '@/components/Admin/StorageUsage';
 
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAllRows } from '@/lib/fetchAllRows';
@@ -1391,6 +1392,9 @@ export default function Statistics() {
           </div>
         }
       </div>
+
+      {/* Speicherbelegung (Free-Tier-Kontingent) */}
+      <StorageUsage />
 
       {/* Filebox Statistics */}
       <FileboxStatistics />

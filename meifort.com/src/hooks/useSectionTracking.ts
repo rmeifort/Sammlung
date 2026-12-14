@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router';
 import { supabase } from '@/integrations/supabase/client';
+import { getVisitorId } from '@/lib/visitorId';
 
 interface TrackedSection {
   id: string;
@@ -11,18 +12,6 @@ interface TrackedSection {
   hasBeenVisible: boolean;
 }
 
-// Get visitor ID (reuse from page tracking)
-function getVisitorId(): string {
-  const key = 'visitor_id';
-  let visitorId = localStorage.getItem(key);
-  
-  if (!visitorId) {
-    visitorId = crypto.randomUUID();
-    localStorage.setItem(key, visitorId);
-  }
-  
-  return visitorId;
-}
 
 export function useSectionTracking(sections: { id: string; name: string }[]) {
   const location = useLocation();

@@ -15,6 +15,7 @@ import AlbumGrid from '@/components/PhotoAlbum/AlbumGrid';
 import AlbumView from '@/components/PhotoAlbum/AlbumView';
 import AlbumFormModal, { type AlbumFormValues } from '@/components/PhotoAlbum/AlbumFormModal';
 import { deleteAlbum } from '@/components/PhotoAlbum/photoActions';
+import SiteFooter from '@/components/Site/SiteFooter';
 
 interface Album {
   id: string;
@@ -207,11 +208,7 @@ export default function PhotoAlbum() {
           </div>
         </div>
 
-        <footer data-ev-id="ev_a99bd5749f" className="mt-16 py-8 border-t border-border">
-          <div data-ev-id="ev_4ded015d25" className="max-w-6xl mx-auto px-6 text-center text-text-subtle text-sm">
-            © {new Date().getFullYear()} Ralf Meifort. Alle Rechte vorbehalten.
-          </div>
-        </footer>
+        <SiteFooter />
       </main>);
 
 
@@ -309,11 +306,7 @@ export default function PhotoAlbum() {
           onSaved={handleAlbumSaved} />
         }
 
-        <footer data-ev-id="ev_966e2d448a" className="mt-16 py-8 border-t border-border">
-          <div data-ev-id="ev_e9716b164a" className="max-w-6xl mx-auto px-6 text-center text-text-subtle text-sm">
-            © {new Date().getFullYear()} Ralf Meifort. Alle Rechte vorbehalten.
-          </div>
-        </footer>
+        <SiteFooter />
       </main>);
 
 
@@ -403,11 +396,7 @@ export default function PhotoAlbum() {
         }
 			</div>
 
-			<footer data-ev-id="ev_bb090c9aca" className="mt-16 py-8 border-t border-border">
-				<div data-ev-id="ev_a72e80c661" className="max-w-6xl mx-auto px-6 text-center text-text-subtle text-sm">
-					© {new Date().getFullYear()} Ralf Meifort. Alle Rechte vorbehalten.
-				</div>
-			</footer>
+			<SiteFooter />
 		</main>);
 
 }

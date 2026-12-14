@@ -23,6 +23,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 	const [loading, setLoading] = useState(true);
 	const [hasAlbumAccess, setHasAlbumAccess] = useState(false);
 	const [isAdmin, setIsAdmin] = useState(false);
+	// Für welches Konto das Profil (is_admin, Albumzugriff) geladen ist – bis dahin gilt die
+	// Anmeldung noch als "lädt", damit Seiten wie /admin nicht vorschnell umleiten.
+	const [profileFor, setProfileFor] = useState<string | null>(null);
 
 	const refreshProfile = async () => {
 		if (!supabase || !user) {
@@ -52,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 			setIsAdmin(true);
 			setHasAlbumAccess(true);
 		}
+		setProfileFor(user.id);
 	};
 
 	const checkAlbumAccess = refreshProfile;
@@ -98,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 	};
 
 	return (
-		<AuthContext.Provider value={{ user, session, loading, hasAlbumAccess, isAdmin, signOut, checkAlbumAccess, refreshProfile }}>
+		<AuthContext.Provider value={{ user, session, loading: loading || (!!user && profileFor !== user.id), hasAlbumAccess, isAdmin, signOut, checkAlbumAccess, refreshProfile }}>
 			{children}
 		</AuthContext.Provider>
 	);

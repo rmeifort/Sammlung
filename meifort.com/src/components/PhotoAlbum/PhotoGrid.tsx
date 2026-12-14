@@ -5,6 +5,7 @@ import {
   Pencil, FolderInput } from
 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { getVisitorId } from '@/lib/visitorId';
 
 interface Photo {
   id: string;
@@ -32,16 +33,6 @@ interface PhotoGridProps {
   onBulkMove?: (photoIds: string[]) => void;
 }
 
-// Get or create a visitor ID for anonymous users
-function getVisitorId(): string {
-  const key = 'photo_visitor_id';
-  let id = localStorage.getItem(key);
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem(key, id);
-  }
-  return id;
-}
 
 export default function PhotoGrid({
   photos,

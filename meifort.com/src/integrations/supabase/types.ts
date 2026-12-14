@@ -935,6 +935,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_storage_usage: {
+        Args: never
+        Returns: { bucket: string; bytes: number; files: number }[]
+      }
       can_reshare_with_permission: {
         Args: {
           p_item_id: string

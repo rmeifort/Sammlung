@@ -13,6 +13,13 @@
     // Unterseiten wie /admin oder /musik liefern index.html (React Router)
     "not_found_handling": "single-page-application"
   },
+  // Täglich 06:17 UTC: Supabase-Keep-alive (scheduled() in worker/index.ts)
+  "triggers": { "crons": ["17 6 * * *"] },
+  // Öffentliche Werte (dieselben wie in .env.prod) für den Keep-alive
+  "vars": {
+    "SUPABASE_URL": "https://dqyijozqhgighwbhvouz.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_qvVoJjzD5sOUNQjDuDzTYQ_6wad0YeG"
+  },
   // Eigene Domains (Zone meifort.com liegt bei Cloudflare; DNS + Zertifikat legt Cloudflare an)
   "routes": [
     { "pattern": "www.meifort.com", "custom_domain": true },

@@ -12,6 +12,8 @@ import ConfigManager from '@/components/Admin/ConfigManager';
 import AdminHeader from '@/components/Admin/AdminHeader';
 import AdminTabs from '@/components/Admin/AdminTabs';
 import { AdminCard, AdminCardHeader, AdminEmptyState, AdminStatCard } from '@/components/Admin/AdminCard';
+import SiteFooter from '@/components/Site/SiteFooter';
+import TwoFactorSettings from '@/components/Admin/TwoFactorSettings';
 
 interface AccessRequest {
   id: string;
@@ -2122,6 +2124,7 @@ export default function Admin() {
         {activeTab === 'password' &&
         <div data-ev-id="ev_cce071011a" id="tabpanel-password" role="tabpanel" aria-labelledby="tab-password">
             <PasswordManager isLoggedIn={true} userEmail={user?.email || ''} />
+            <TwoFactorSettings />
           </div>
         }
         {activeTab === 'config' &&
@@ -2131,11 +2134,7 @@ export default function Admin() {
         }
       </div>
 
-      <footer data-ev-id="ev_cef6b7d53b" className="mt-16 py-8 border-t border-border/50">
-        <div data-ev-id="ev_7eec64c203" className="max-w-6xl mx-auto px-6 text-center text-text-subtle text-sm">
-          © {new Date().getFullYear()} Ralf Meifort. Alle Rechte vorbehalten.
-        </div>
-			</footer>
+      <SiteFooter className="border-border/50" />
 		</main>);
 
 }
