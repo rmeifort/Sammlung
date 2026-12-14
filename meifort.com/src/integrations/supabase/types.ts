@@ -59,6 +59,48 @@ export type Database = {
         }
         Relationships: []
       }
+      client_errors: {
+        Row: {
+          fingerprint: string
+          first_seen: string
+          id: number
+          last_seen: string
+          message: string
+          occurrences: number
+          path: string | null
+          source: string | null
+          stack: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          fingerprint: string
+          first_seen?: string
+          id?: never
+          last_seen?: string
+          message: string
+          occurrences?: number
+          path?: string | null
+          source?: string | null
+          stack?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          fingerprint?: string
+          first_seen?: string
+          id?: never
+          last_seen?: string
+          message?: string
+          occurrences?: number
+          path?: string | null
+          source?: string | null
+          stack?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       contact_messages: {
         Row: {
           created_at: string
@@ -948,6 +990,16 @@ export type Database = {
         Returns: boolean
       }
       is_current_user_admin: { Args: never; Returns: boolean }
+      log_client_error: {
+        Args: {
+          p_message: string
+          p_path?: string
+          p_source?: string
+          p_stack?: string
+          p_user_agent?: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

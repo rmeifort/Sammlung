@@ -2,6 +2,8 @@ import { useEffect, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router';
 import { supabase } from '@/integrations/supabase/client';
 import { getVisitorId } from '@/lib/visitorId';
+import { isPrerendering } from '@/lib/tracking';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface TrackedSection {
   id: string;
@@ -18,9 +20,13 @@ export function useSectionTracking(sections: { id: string; name: string }[]) {
   const trackedSections = useRef<Map<string, TrackedSection>>(new Map());
   const observerRef = useRef<IntersectionObserver | null>(null);
   const hasTrackedRef = useRef<Set<string>>(new Set());
+  // Eigene Besuche als Admin und das Vorrendern beim Build nicht zählen
+  const { isAdmin } = useAuth();
+  const skipRef = useRef(false);
+  skipRef.current = isAdmin || isPrerendering();
 
   const saveSection = useCallback(async (section: TrackedSection) => {
-    if (!supabase) return;
+    if (skipRef.current) return;
     if (hasTrackedRef.current.has(section.id)) return;
     
     // Only track if section was visible for at least 1 second

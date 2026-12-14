@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Settings, Shield, Clock, Key, Save, Loader2, CheckCircle, AlertCircle, Info, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { useSiteConfig, SERVER_PASSWORD_BASELINE } from '@/contexts/SiteConfigContext';
+import { useSiteConfig } from '@/contexts/SiteConfigContext';
+import { SERVER_PASSWORD_BASELINE } from '@/lib/siteConfig';
 
 interface SiteConfig {
   // Password Policy

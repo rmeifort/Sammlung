@@ -65,6 +65,12 @@ export default function Datenschutz() {
           Verbesserung der Website (Art. 6 Abs. 1 lit. f DSGVO). Die Statistikdaten werden nach 24 Monaten
           automatisch gelöscht.
         </p>
+        <p>
+          Tritt beim Anzeigen der Website ein technischer Fehler auf, speichere ich die Fehlermeldung, die
+          betroffene Seitenadresse und die Browser-Kennung (bei angemeldeten Nutzern zusätzlich die Konto-Kennung),
+          um den Fehler beheben zu können – ebenfalls ohne IP-Adresse (Art. 6 Abs. 1 lit. f DSGVO). Diese
+          Fehlerdaten werden nach 90 Tagen automatisch gelöscht.
+        </p>
       </Section>
 
       <Section title="6. Benutzerkonto und geschützte Bereiche">

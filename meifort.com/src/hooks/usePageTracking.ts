@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 import { supabase } from '@/integrations/supabase/client';
 import { getVisitorId } from '@/lib/visitorId';
+import { isPrerendering } from '@/lib/tracking';
+import { useAuth } from '@/contexts/AuthContext';
 
 
 // Land datenschutzfreundlich schätzen – ohne externen Dienst und ohne IP-Adresse:
@@ -45,16 +47,19 @@ export function usePageTracking() {
   // Erster Aufruf übernimmt die externe Herkunft, Seitenwechsel in der SPA gelten als intern
   const isFirstView = useRef(true);
 
+  const { isAdmin, loading: authLoading } = useAuth();
+
   useEffect(() => {
-    if (!supabase) return;
-    
+    // Erst entscheiden, wenn feststeht, wer angemeldet ist
+    if (authLoading) return;
+
     // Avoid tracking the same page twice in a row
     if (location.pathname === lastPath.current) return;
     const previousPath = lastPath.current;
     lastPath.current = location.pathname;
 
-    // Don't track admin pages
-    if (location.pathname.startsWith('/admin')) return;
+    // Nicht zählen: Admin-Seiten, eigene Besuche als Admin und das Vorrendern beim Build
+    if (location.pathname.startsWith('/admin') || isAdmin || isPrerendering()) return;
 
     let referrer: string | null;
     if (isFirstView.current) {
@@ -86,5 +91,5 @@ export function usePageTracking() {
     };
 
     trackVisit();
-  }, [location.pathname]);
+  }, [location.pathname, authLoading, isAdmin]);
 }

@@ -64,7 +64,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import Navbar from '@/components/Navbar';
 import WebDavHelp from '@/components/Filebox/WebDavHelp';
 import WebDavActivity from '@/components/Filebox/WebDavActivity';
-import FilePreview, { getPreviewKind, type PreviewKind } from '@/components/Filebox/FilePreview';
+import FilePreview from '@/components/Filebox/FilePreview';
+import { getPreviewKind, type PreviewKind } from '@/components/Filebox/previewKind';
 import RenameDialog from '@/components/Filebox/RenameDialog';
 import FolderPickerDialog from '@/components/Filebox/FolderPickerDialog';
 import {

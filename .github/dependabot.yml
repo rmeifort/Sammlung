@@ -1,0 +1,22 @@
+# Dependabot: wöchentliche Pull Requests für veraltete Pakete von www.meifort.com
+# und für die GitHub Actions. Kleine Updates (minor/patch) kommen gebündelt in einem PR.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /meifort.com
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-und-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "meifort.com"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "CI"

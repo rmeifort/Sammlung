@@ -23,7 +23,7 @@ import Navbar from '@/components/Navbar';
 import { usePageTracking } from '@/hooks/usePageTracking';
 import { MaintenanceGate, SessionTimeout } from '@/components/Site/SiteGuards';
 import { MfaGate } from '@/components/Site/MfaGate';
-import { useCanonicalUrl, useDocumentTitle } from '@/hooks/useSiteMeta';
+import { useSiteMeta } from '@/hooks/useSiteMeta';
 
 const PhotoAlbum = lazy(() => import('@/pages/PhotoAlbum'));
 const MusicBox = lazy(() => import('@/pages/MusicBox'));
@@ -40,8 +40,7 @@ function PageLoading() {
 
 export default function App() {
   usePageTracking();
-  useDocumentTitle();
-  useCanonicalUrl();
+  useSiteMeta();
 
   return (
     <div className="min-h-screen bg-background text-text">

@@ -1,7 +1,8 @@
 // Cloudflare Worker vor den statischen Dateien von www.meifort.com:
 //  - leitet http:// -> https:// und meifort.com -> www.meifort.com um (301)
-//  - liefert die gebaute Website aus; unbekannte Adressen bekommen die App (die eine
-//    "Seite nicht gefunden"-Ansicht zeigt) mit HTTP-Status 404 statt 200
+//  - liefert die gebaute Website aus. Die öffentlichen Seiten liegen vorgerendert als
+//    eigene HTML-Dateien vor (scripts/prerender.mjs); alle anderen Adressen bekommen die
+//    leere App-Hülle (shell.html), unbekannte zusätzlich HTTP-Status 404 statt 200
 //  - Zeitgesteuert (Cron, täglich): fragt die Supabase-Datenbank kurz ab, damit das
 //    kostenlose Supabase-Projekt nicht wegen Inaktivität pausiert wird.
 
@@ -16,9 +17,11 @@ const APP_ROUTES = new Set([
 
 // Env (Bindings aus wrangler.jsonc) ist in worker-configuration.d.ts erzeugt.
 
-function isAppRoute(pathname: string): boolean {
-  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  return APP_ROUTES.has(path);
+// Seiten, die scripts/prerender.mjs als fertiges HTML ablegt
+const PRERENDERED = new Set(['/', '/index.html', '/lebenslauf', '/kontakt', '/impressum', '/datenschutz']);
+
+function normalizePath(pathname: string): string {
+  return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
 }
 
 export default {
@@ -31,15 +34,19 @@ export default {
     }
 
     const response = await env.ASSETS.fetch(request);
-    // Der SPA-Fallback liefert für jede unbekannte Adresse index.html mit 200 aus.
     // Echte Dateien (JS, Bilder, robots.txt …) sind kein HTML und bleiben unverändert.
     const isHtml = (response.headers.get('content-type') ?? '').includes('text/html');
-    if (response.status === 200 && isHtml && !isAppRoute(url.pathname)) {
-      const headers = new Headers(response.headers);
-      headers.set('cache-control', 'no-store');
-      return new Response(response.body, { status: 404, statusText: 'Not Found', headers });
-    }
-    return response;
+    const path = normalizePath(url.pathname);
+    if (response.status !== 200 || !isHtml || PRERENDERED.has(path)) return response;
+
+    // Der SPA-Fallback liefert sonst die vorgerenderte Startseite aus – stattdessen die leere
+    // App-Hülle, damit z. B. /admin nicht kurz die Startseite zeigt.
+    const shell = await env.ASSETS.fetch(new Request(new URL('/shell', url)));
+    if (!shell.ok) return response; // Build ohne Vorrendern: index.html ist bereits die Hülle
+    const headers = new Headers(shell.headers);
+    if (APP_ROUTES.has(path)) return new Response(shell.body, { status: 200, headers });
+    headers.set('cache-control', 'no-store');
+    return new Response(shell.body, { status: 404, statusText: 'Not Found', headers });
   },
 
   async scheduled(_controller, env): Promise<void> {

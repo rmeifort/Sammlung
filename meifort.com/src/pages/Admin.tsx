@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
-import { Shield, Users, CheckCircle, XCircle, Trash2, Mail, Loader2, Key, Bell, Clock, Folder, Image, MessageSquare, Eye, EyeOff, BarChart3, Music, Upload, LayoutDashboard, TrendingUp, ArrowRight, UserCheck, UserX, AlertCircle, Activity, ChevronDown, ChevronUp, Download, Share2, FolderPlus, Pencil, Lock, ArrowLeft, File, Settings, Volume2, Copy, Check, X, ShieldOff, UserMinus } from 'lucide-react';
+import { Shield, Users, CheckCircle, XCircle, Trash2, Mail, Loader2, Key, Bell, Clock, Folder, Image, MessageSquare, Eye, EyeOff, BarChart3, Music, Upload, LayoutDashboard, TrendingUp, ArrowRight, UserCheck, UserX, AlertCircle, Activity, ChevronDown, ChevronUp, Download, Share2, FolderPlus, Pencil, Lock, ArrowLeft, File, Settings, Volume2, Copy, Check, X, ShieldOff, UserMinus, Bug } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import PhotoAlbumManager from '@/components/Admin/PhotoAlbumManager';
@@ -9,6 +9,7 @@ import MusicManager from '@/components/Admin/MusicManager';
 import FileboxManager from '@/components/Admin/FileboxManager';
 import PasswordManager from '@/components/Admin/PasswordManager';
 import ConfigManager from '@/components/Admin/ConfigManager';
+import ErrorLog from '@/components/Admin/ErrorLog';
 import AdminHeader from '@/components/Admin/AdminHeader';
 import AdminTabs from '@/components/Admin/AdminTabs';
 import { AdminCard, AdminCardHeader, AdminEmptyState, AdminStatCard } from '@/components/Admin/AdminCard';
@@ -69,7 +70,7 @@ export default function Admin() {
   const { user, isAdmin, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<'requests' | 'users' | 'fotoalbum' | 'messages' | 'statistics' | 'music' | 'filebox' | 'password' | 'config'>('requests');
+  const [activeTab, setActiveTab] = useState<'requests' | 'users' | 'fotoalbum' | 'messages' | 'statistics' | 'music' | 'filebox' | 'password' | 'config' | 'errors'>('requests');
   const [requests, setRequests] = useState<AccessRequest[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -950,6 +951,7 @@ export default function Admin() {
   { id: 'filebox', label: 'Filebox', icon: <Folder className="w-4 h-4" />, group: 'content' as const },
   // System row
   { id: 'statistics', label: 'Statistik', icon: <BarChart3 className="w-4 h-4" />, group: 'system' as const },
+  { id: 'errors', label: 'Fehler', icon: <Bug className="w-4 h-4" />, group: 'system' as const },
   { id: 'password', label: 'Passwort', icon: <Key className="w-4 h-4" />, group: 'system' as const },
   { id: 'config', label: 'Einstellungen', icon: <Settings className="w-4 h-4" />, group: 'system' as const }];
 
@@ -2119,6 +2121,7 @@ export default function Admin() {
           </div>
         }
         {activeTab === 'statistics' && <Statistics />}
+        {activeTab === 'errors' && <ErrorLog />}
         {activeTab === 'music' && <MusicManager />}
         {activeTab === 'filebox' && <FileboxManager />}
         {activeTab === 'password' &&

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router';
 import { supabase } from '@/integrations/supabase/client';
-import { useSiteConfig, validatePassword, effectivePasswordConfig } from '@/contexts/SiteConfigContext';
+import { useSiteConfig } from '@/contexts/SiteConfigContext';
+import { validatePassword, effectivePasswordConfig } from '@/lib/siteConfig';
 import { Key, ArrowLeft, Loader2, CheckCircle } from 'lucide-react';
 
 export default function ResetPassword() {

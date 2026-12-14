@@ -4,6 +4,7 @@ import { Mail, Phone, MapPin, Send, CheckCircle, Loader2, Linkedin, ShieldCheck,
 import { supabase } from '@/integrations/supabase/client';
 import { useSectionTracking } from '@/hooks/useSectionTracking';
 import SiteFooter from '@/components/Site/SiteFooter';
+import { isPrerendering } from '@/lib/tracking';
 
 // Define trackable sections
 const TRACKED_SECTIONS = [
@@ -62,6 +63,9 @@ export default function Contact() {
   }, []);
 
   useEffect(() => {
+    // Beim Vorrendern (Build) kein Captcha laden – das gerenderte HTML enthielte sonst das Widget
+    if (isPrerendering()) return;
+
     // Initialize Turnstile when script is loaded
     const initTurnstile = () => {
       if (window.turnstile && captchaRef.current && !widgetIdRef.current) {

@@ -21,6 +21,7 @@ import {
 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import type { TablesUpdate } from '@/integrations/supabase/types';
+import { shrinkImage } from '@/lib/imageResize';
 
 interface Album {
   id: string;
@@ -529,21 +530,22 @@ export default function PhotoAlbumManager() {
       const nextSortOrder = (existingPhotos?.[0]?.sort_order ?? 0) + 1;
 
       for (let i = 0; i < files.length; i++) {
-        const file = files[i];
+        const original = files[i];
+        const file = await shrinkImage(original);
         const ext = file.name.split('.').pop();
         const fileName = `${selectedAlbumId}/${Date.now()}_${i}.${ext}`;
 
         const { error: uploadError } = await supabase.storage.
         from('photos').
-        upload(fileName, file);
+        upload(fileName, file, { contentType: file.type });
 
         if (uploadError) throw uploadError;
 
         const { error: dbError } = await supabase.from('photos').insert({
           album_id: selectedAlbumId,
           file_path: fileName,
-          file_name: file.name,
-          title: file.name.replace(/\.[^.]+$/, ''),
+          file_name: original.name,
+          title: original.name.replace(/\.[^.]+$/, ''),
           sort_order: nextSortOrder + i
         });
 
@@ -1239,7 +1241,7 @@ export default function PhotoAlbumManager() {
                   <p className="text-text font-medium mb-1">
                     {isDragging ? 'Fotos hier ablegen' : 'Fotos auswählen oder hierher ziehen'}
                   </p>
-                  <p className="text-text-muted text-sm">JPG, PNG, GIF, WebP</p>
+                  <p className="text-text-muted text-sm">JPG, PNG, GIF, WebP – große Fotos werden auf 2560 px verkleinert (ohne GPS-Daten)</p>
                 </label>
               </div>
 

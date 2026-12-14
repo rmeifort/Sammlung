@@ -10,17 +10,12 @@
 // Mit --local werden selbstsignierte Zertifikate akzeptiert und Turnstile-Domainfehler ignoriert.
 // Exit-Code 0 = alles in Ordnung, 1 = mindestens eine Prüfung fehlgeschlagen.
 
-import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { hasChrome, sleep, withChrome } from './lib/chrome.mjs';
 
 const BASE = (process.argv[2] ?? 'https://www.meifort.com').replace(/\/$/, '');
 const LOCAL = process.argv.includes('--local');
 if (LOCAL) process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 process.removeAllListeners('warning');
-
-const CHROME = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 // Seite → erwartete Überschrift (h1)
 const PAGES = {
@@ -46,7 +41,6 @@ const IGNORE = LOCAL ? [/Turnstile\] Error: 110200/, /challenges\.cloudflare\.co
 let failures = 0;
 const ok = (msg) => console.log(`  \x1b[32m✓\x1b[0m ${msg}`);
 const fail = (msg) => { failures++; console.log(`  \x1b[31m✗\x1b[0m ${msg}`); };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------------------------------------------------------------- HTTP
 console.log(`\nHTTP-Prüfungen gegen ${BASE}`);
@@ -62,6 +56,12 @@ for (const [path, expected] of Object.entries(STATUS)) {
     fail(`${path} → nicht erreichbar (${e.cause?.code ?? e.message})`);
   }
 }
+// Öffentliche Seiten kommen vorgerendert (fertiges HTML), private nur als leere App-Hülle
+for (const [path, prerendered] of [['/', true], ['/lebenslauf', true], ['/impressum', true], ['/admin', false], ['/gibtsnicht', false]]) {
+  const html = await fetch(BASE + path).then((r) => r.text()).catch(() => '');
+  const has = html.includes('data-prerendered');
+  has === prerendered ? ok(`${path}: ${prerendered ? 'vorgerendert' : 'App-Hülle'}`) : fail(`${path}: ${has ? 'unerwartet vorgerendert' : 'nicht vorgerendert'}`);
+}
 if (!LOCAL) {
   for (const from of ['http://www.meifort.com/', 'https://meifort.com/']) {
     const res = await fetch(from, { redirect: 'manual' }).catch(() => null);
@@ -72,65 +72,31 @@ if (!LOCAL) {
 
 // ---------------------------------------------------------------- Browser
 console.log('\nBrowser-Prüfungen (Chrome ohne Fenster)');
-if (!existsSync(CHROME)) {
+if (!hasChrome()) {
   console.log('  (übersprungen: Google Chrome nicht gefunden – CHROME_PATH setzen)');
 } else {
-  const profile = mkdtempSync(join(tmpdir(), 'meifort-smoke-'));
-  const port = 9400 + Math.floor(Math.random() * 400);
-  const chrome = spawn(CHROME, [
-    '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-    `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`,
-    ...(LOCAL ? ['--ignore-certificate-errors'] : []), 'about:blank',
-  ], { stdio: 'ignore' });
   try {
-    let targets;
-    for (let i = 0; i < 40 && !targets; i++) {
-      targets = await fetch(`http://127.0.0.1:${port}/json/list`).then((r) => r.json()).catch(() => null);
-      if (!targets) await sleep(250);
-    }
-    const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
-    await new Promise((r) => { ws.onopen = r; });
-    let id = 0;
-    const pending = new Map();
-    const messages = [];
-    ws.onmessage = (event) => {
-      const m = JSON.parse(event.data);
-      if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); }
-      if (m.method === 'Log.entryAdded' && ['error', 'warning'].includes(m.params.entry.level)) messages.push(m.params.entry.text);
-      if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning', 'assert'].includes(m.params.type)) {
-        messages.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+    await withChrome({ ignoreCertErrors: LOCAL }, async ({ send, evaluate, waitFor, messages }) => {
+      for (const [path, heading] of Object.entries(PAGES)) {
+        messages.length = 0;
+        await send('Page.navigate', { url: BASE + path });
+        const h1 = await waitFor('document.querySelector("h1")?.textContent?.trim() || null');
+        await sleep(1500); // nachladende Skripte (Turnstile, Statistik) abwarten
+        const problems = [...new Set(messages)]
+          .filter((m) => !IGNORE.some((re) => re.test(m)))
+          // 404 der absichtlich unbekannten Seite selbst ist kein Fehler
+          .filter((m) => !(path === '/gibtsnicht' && /status of 404/.test(m)));
+        if (h1 !== heading) fail(`${path}: Überschrift "${h1}" statt "${heading}"`);
+        else if (problems.length) fail(`${path}: ${problems.length} Konsolenmeldung(en): ${problems.slice(0, 3).map((p) => p.slice(0, 160)).join(' | ')}`);
+        else ok(`${path}: "${h1}", keine Konsolenfehler`);
       }
-      if (m.method === 'Runtime.exceptionThrown') messages.push(`Exception: ${m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text}`);
-    };
-    const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-    const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true }))?.result?.value;
-    await send('Log.enable'); await send('Runtime.enable'); await send('Page.enable');
-
-    for (const [path, heading] of Object.entries(PAGES)) {
-      messages.length = 0;
-      await send('Page.navigate', { url: BASE + path });
-      let h1 = null;
-      for (let i = 0; i < 40 && !h1; i++) { await sleep(250); h1 = await evaluate('document.querySelector("h1")?.textContent?.trim() || null'); }
-      await sleep(1500); // nachladende Skripte (Turnstile, Statistik) abwarten
-      const problems = [...new Set(messages)]
-        .filter((m) => !IGNORE.some((re) => re.test(m)))
-        // 404 der absichtlich unbekannten Seite selbst ist kein Fehler
-        .filter((m) => !(path === '/gibtsnicht' && /status of 404/.test(m)));
-      if (h1 !== heading) fail(`${path}: Überschrift "${h1}" statt "${heading}"`);
-      else if (problems.length) fail(`${path}: ${problems.length} Konsolenmeldung(en): ${problems.slice(0, 3).map((p) => p.slice(0, 160)).join(' | ')}`);
-      else ok(`${path}: "${h1}", keine Konsolenfehler`);
-    }
-    // Schriften kommen von der eigenen Domain
-    await send('Page.navigate', { url: BASE + '/' }); await sleep(2500);
-    const fonts = await evaluate('[...document.fonts].filter(f => f.status === "loaded").map(f => f.family).join(", ")');
-    /Inter Variable/.test(fonts ?? '') ? ok(`Schriften geladen: ${fonts}`) : fail(`Schriften nicht geladen (${fonts || 'keine'})`);
-    ws.close();
+      // Schriften kommen von der eigenen Domain
+      await send('Page.navigate', { url: BASE + '/' }); await sleep(2500);
+      const fonts = await evaluate('[...document.fonts].filter(f => f.status === "loaded").map(f => f.family).join(", ")');
+      /Inter Variable/.test(fonts ?? '') ? ok(`Schriften geladen: ${fonts}`) : fail(`Schriften nicht geladen (${fonts || 'keine'})`);
+    });
   } catch (e) {
     fail(`Browser-Test abgebrochen: ${e.message}`);
-  } finally {
-    chrome.kill();
-    await sleep(300);
-    rmSync(profile, { recursive: true, force: true });
   }
 }
 

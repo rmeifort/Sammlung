@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import App from './App';
 import { AppProviders } from './providers';
+import { installErrorLog } from './lib/errorLog';
 // Schriften lokal ausliefern (keine Verbindung zu Google Fonts)
 import '@fontsource-variable/inter';
 import '@fontsource-variable/playfair-display';
@@ -13,6 +14,8 @@ import './index.css';
  * All route definitions go in App.tsx using <Routes> and <Route>.
  * @version 1.0.0
  */
+installErrorLog();
+
 createRoot(document.getElementById('root')!).render(
 	<StrictMode>
 		<AppProviders>

@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { useSiteConfig, passwordRules, validatePassword, effectivePasswordConfig } from '@/contexts/SiteConfigContext';
+import { useSiteConfig } from '@/contexts/SiteConfigContext';
+import { passwordRules, validatePassword, effectivePasswordConfig } from '@/lib/siteConfig';
 import { supabase } from '@/integrations/supabase/client';
 import { Mail, Lock, User, ArrowLeft, Loader2, Eye, EyeOff, Check, X } from 'lucide-react';
 
