@@ -403,6 +403,7 @@ site_url = "https://www.meifort.com"
 additional_redirect_urls = [
   "https://www.meifort.com/**",
   "https://meifort.com/**",
+  "https://meifort.supabase-react-template.workers.dev/**",
   "http://localhost:8080/**",
   "http://localhost:5173/**",
 ]

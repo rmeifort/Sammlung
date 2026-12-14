@@ -24,3 +24,7 @@ dist-ssr
 
 # Produktiv-Build
 dist-prod
+
+
+# Cloudflare wrangler
+.wrangler

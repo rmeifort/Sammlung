@@ -1,0 +1,12 @@
+// Cloudflare Workers (statische Website) für www.meifort.com
+// Veröffentlichen: npm run deploy
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "meifort",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist-prod",
+    // Unterseiten wie /admin oder /musik liefern index.html (React Router)
+    "not_found_handling": "single-page-application"
+  }
+}
