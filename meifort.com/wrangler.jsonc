@@ -4,8 +4,12 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "meifort",
   "compatibility_date": "2026-12-01",
+  // Umleitungen http -> https und meifort.com -> www (siehe worker/index.ts)
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist-prod",
+    "binding": "ASSETS",
+    "run_worker_first": true,
     // Unterseiten wie /admin oder /musik liefern index.html (React Router)
     "not_found_handling": "single-page-application"
   },
