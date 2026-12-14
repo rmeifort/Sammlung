@@ -44,7 +44,7 @@ export default function App() {
   useCanonicalUrl();
 
   return (
-    <div data-ev-id="ev_7fd6a4ab1c" className="min-h-screen bg-background text-text">
+    <div className="min-h-screen bg-background text-text">
 			<Navbar />
 			<SessionTimeout />
 			<MfaGate>

@@ -90,33 +90,33 @@ export default function PlayerBar({ onToggleQueue, queueOpen, onAddToPlaylist }:
   const favorite = isFavorite(currentTrack.id);
 
   return (
-    <div data-ev-id="ev_7486e69f2b" className={`fixed bottom-0 left-0 right-0 z-50 transition-all duration-300 ${
+    <div className={`fixed bottom-0 left-0 right-0 z-50 transition-all duration-300 ${
     isExpanded ? 'h-[280px]' : 'h-auto'}`
     }>
       {/* Expanded view with waveform */}
       {isExpanded &&
-      <div data-ev-id="ev_13c9195f3d" className="bg-gradient-to-t from-background via-surface to-transparent p-4 pb-0">
+      <div className="bg-gradient-to-t from-background via-surface to-transparent p-4 pb-0">
           {/* Track info large */}
-          <div data-ev-id="ev_0303645f94" className="flex items-center gap-4 mb-4">
+          <div className="flex items-center gap-4 mb-4">
             {currentTrack.coverUrl ?
-          <img data-ev-id="ev_f67e00c8f8"
+          <img
           src={currentTrack.coverUrl}
           alt={currentTrack.title}
           className="w-20 h-20 rounded-lg object-cover shadow-lg" /> :
 
 
-          <div data-ev-id="ev_cf4eb7a90d" className="w-20 h-20 rounded-lg bg-muted flex items-center justify-center">
+          <div className="w-20 h-20 rounded-lg bg-muted flex items-center justify-center">
                 <ListMusic className="w-8 h-8 text-text-muted" />
               </div>
           }
-            <div data-ev-id="ev_ff12d42fc9" className="flex-1 min-w-0">
-              <h3 data-ev-id="ev_f985a94f72" className="text-xl font-bold text-text truncate">{currentTrack.title}</h3>
-              <p data-ev-id="ev_655288fe56" className="text-text-muted truncate">{currentTrack.artist || 'Unbekannter Künstler'}</p>
+            <div className="flex-1 min-w-0">
+              <h3 className="text-xl font-bold text-text truncate">{currentTrack.title}</h3>
+              <p className="text-text-muted truncate">{currentTrack.artist || 'Unbekannter Künstler'}</p>
             </div>
           </div>
           
           {/* Waveform */}
-          <div data-ev-id="ev_0b07cf8217" className="mb-4">
+          <div className="mb-4">
             <WaveformVisualizer
             audioUrl={currentTrack.url}
             currentTime={currentTime}
@@ -127,57 +127,57 @@ export default function PlayerBar({ onToggleQueue, queueOpen, onAddToPlaylist }:
           </div>
           
           {/* Time display */}
-          <div data-ev-id="ev_b6f32d4957" className="flex justify-between text-sm text-text-muted mb-4">
-            <span data-ev-id="ev_9de1799464">{formatTime(currentTime)}</span>
-            <span data-ev-id="ev_2982021c55">{formatTime(duration)}</span>
+          <div className="flex justify-between text-sm text-text-muted mb-4">
+            <span>{formatTime(currentTime)}</span>
+            <span>{formatTime(duration)}</span>
           </div>
         </div>
       }
       
       {/* Compact bar */}
-      <div data-ev-id="ev_8b48a1758a" className="bg-gradient-to-t from-background via-surface to-surface border-t border-border">
+      <div className="bg-gradient-to-t from-background via-surface to-surface border-t border-border">
         {/* Progress bar */}
         {!isExpanded &&
-        <div data-ev-id="ev_f3153cf051"
+        <div
         className="h-1 bg-muted cursor-pointer group"
         onClick={handleProgressClick}>
 
-            <div data-ev-id="ev_58cf168b45"
+            <div
           className="h-full bg-primary relative transition-all"
           style={{ width: `${progressPercent}%` }}>
 
-              <div data-ev-id="ev_e038483faa" className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-primary rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-lg" />
+              <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-primary rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-lg" />
             </div>
           </div>
         }
         
-        <div data-ev-id="ev_859602fe85"
+        <div
         className="flex items-center gap-4 p-3 md:p-4"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}>
 
           {/* Track info */}
-          <div data-ev-id="ev_804e8392cf" className="flex items-center gap-3 flex-1 min-w-0">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
             {currentTrack.coverUrl ?
-            <img data-ev-id="ev_0a1a0c14cf"
+            <img
             src={currentTrack.coverUrl}
             alt={currentTrack.title}
             className="w-12 h-12 md:w-14 md:h-14 rounded-lg object-cover shadow-md" /> :
 
 
-            <div data-ev-id="ev_ea0b27bff8" className="w-12 h-12 md:w-14 md:h-14 rounded-lg bg-muted flex items-center justify-center">
+            <div className="w-12 h-12 md:w-14 md:h-14 rounded-lg bg-muted flex items-center justify-center">
                 <ListMusic className="w-6 h-6 text-text-muted" />
               </div>
             }
-            <div data-ev-id="ev_bd41cd65a4" className="min-w-0 flex-1">
-              <p data-ev-id="ev_eefc79aee6" className="font-semibold text-text truncate text-sm md:text-base">
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-text truncate text-sm md:text-base">
                 {currentTrack.title}
               </p>
-              <p data-ev-id="ev_9436581dc1" className="text-xs md:text-sm text-text-muted truncate">
+              <p className="text-xs md:text-sm text-text-muted truncate">
                 {currentTrack.artist || 'Unbekannter Künstler'}
               </p>
               {!isExpanded &&
-              <p data-ev-id="ev_a805eaa5d7" className="text-xs text-text-muted md:hidden">
+              <p className="text-xs text-text-muted md:hidden">
                   {formatTime(currentTime)} / {formatTime(duration)}
                 </p>
               }
@@ -185,8 +185,8 @@ export default function PlayerBar({ onToggleQueue, queueOpen, onAddToPlaylist }:
           </div>
           
           {/* Center controls */}
-          <div data-ev-id="ev_4534ba63cf" className="flex items-center gap-2 md:gap-3">
-            <button data-ev-id="ev_7eebfbd7d4"
+          <div className="flex items-center gap-2 md:gap-3">
+            <button
             onClick={toggleShuffle}
             className={`p-2 rounded-full transition-colors hidden md:block ${
             isShuffle ? 'text-primary' : 'text-text-muted hover:text-text'}`
@@ -195,28 +195,28 @@ export default function PlayerBar({ onToggleQueue, queueOpen, onAddToPlaylist }:
               <Shuffle className="w-4 h-4" />
             </button>
             
-            <button data-ev-id="ev_556cf94c71"
+            <button
             onClick={playPrevious}
             className="p-2 rounded-full text-text hover:bg-muted transition-colors">
 
               <SkipBack className="w-5 h-5" />
             </button>
             
-            <button data-ev-id="ev_c609151d5d"
+            <button
             onClick={togglePlay}
             className="p-3 md:p-4 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-lg">
 
               {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 ml-0.5" />}
             </button>
             
-            <button data-ev-id="ev_934897909f"
+            <button
             onClick={playNext}
             className="p-2 rounded-full text-text hover:bg-muted transition-colors">
 
               <SkipForward className="w-5 h-5" />
             </button>
             
-            <button data-ev-id="ev_bc43fd657d"
+            <button
             onClick={toggleRepeat}
             className={`p-2 rounded-full transition-colors hidden md:block ${
             isRepeat ? 'text-primary' : 'text-text-muted hover:text-text'}`
@@ -227,18 +227,18 @@ export default function PlayerBar({ onToggleQueue, queueOpen, onAddToPlaylist }:
           </div>
           
           {/* Right controls */}
-          <div data-ev-id="ev_7f52f2a166" className="flex items-center gap-2 md:gap-3 flex-1 justify-end">
+          <div className="flex items-center gap-2 md:gap-3 flex-1 justify-end">
             {/* Time display - desktop */}
             {!isExpanded &&
-            <div data-ev-id="ev_5c796110b0" className="hidden md:flex items-center gap-2 text-xs text-text-muted">
-                <span data-ev-id="ev_f2d9526035" className="tabular-nums">{formatTime(currentTime)}</span>
-                <span data-ev-id="ev_42f2e4afaf">/</span>
-                <span data-ev-id="ev_1abab42787" className="tabular-nums">{formatTime(duration)}</span>
+            <div className="hidden md:flex items-center gap-2 text-xs text-text-muted">
+                <span className="tabular-nums">{formatTime(currentTime)}</span>
+                <span>/</span>
+                <span className="tabular-nums">{formatTime(duration)}</span>
               </div>
             }
             
             {/* Favorite button */}
-            <button data-ev-id="ev_837813e017"
+            <button
             onClick={() => toggleFavorite(currentTrack.id)}
             className={`p-2 rounded-full transition-colors ${
             favorite ? 'text-red-500' : 'text-text-muted hover:text-text'}`
@@ -248,12 +248,12 @@ export default function PlayerBar({ onToggleQueue, queueOpen, onAddToPlaylist }:
             </button>
             
             {/* Volume - desktop */}
-            <div data-ev-id="ev_238c4fd039"
+            <div
             className="relative hidden md:block"
             onMouseEnter={() => setShowVolumeSlider(true)}
             onMouseLeave={() => setShowVolumeSlider(false)}>
 
-              <button data-ev-id="ev_31f69bf608"
+              <button
               onClick={toggleMute}
               className="p-2 rounded-full text-text-muted hover:text-text transition-colors">
 
@@ -261,8 +261,8 @@ export default function PlayerBar({ onToggleQueue, queueOpen, onAddToPlaylist }:
               </button>
               
               {showVolumeSlider &&
-              <div data-ev-id="ev_3f913184d2" className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-3 bg-surface border border-border rounded-lg shadow-xl">
-                  <input data-ev-id="ev_12e5ecd00c"
+              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-3 bg-surface border border-border rounded-lg shadow-xl">
+                  <input
                 type="range"
                 min={0}
                 max={1}
@@ -279,7 +279,7 @@ export default function PlayerBar({ onToggleQueue, queueOpen, onAddToPlaylist }:
             </div>
             
             {/* Queue button */}
-            <button data-ev-id="ev_2126495ed5"
+            <button
             onClick={onToggleQueue}
             className={`p-2 rounded-full transition-colors ${
             queueOpen ? 'text-primary' : 'text-text-muted hover:text-text'}`
@@ -289,8 +289,8 @@ export default function PlayerBar({ onToggleQueue, queueOpen, onAddToPlaylist }:
             </button>
             
             {/* More menu */}
-            <div data-ev-id="ev_d9cf25c5ee" className="relative">
-              <button data-ev-id="ev_cdccfd17e7"
+            <div className="relative">
+              <button
               onClick={() => setShowMoreMenu(!showMoreMenu)}
               className="p-2 rounded-full text-text-muted hover:text-text transition-colors">
 
@@ -298,8 +298,8 @@ export default function PlayerBar({ onToggleQueue, queueOpen, onAddToPlaylist }:
               </button>
               
               {showMoreMenu &&
-              <div data-ev-id="ev_bc74de524b" className="absolute bottom-full right-0 mb-2 w-48 bg-surface border border-border rounded-lg shadow-xl overflow-hidden">
-                  <button data-ev-id="ev_0ab5f058b5"
+              <div className="absolute bottom-full right-0 mb-2 w-48 bg-surface border border-border rounded-lg shadow-xl overflow-hidden">
+                  <button
                 onClick={() => {
                   addToQueue(currentTrack);
                   setShowMoreMenu(false);
@@ -309,7 +309,7 @@ export default function PlayerBar({ onToggleQueue, queueOpen, onAddToPlaylist }:
                     <Plus className="w-4 h-4" />
                     Zur Warteschlange
                   </button>
-                  <button data-ev-id="ev_47fac00a6d"
+                  <button
                 onClick={() => {
                   onAddToPlaylist(currentTrack);
                   setShowMoreMenu(false);
@@ -324,7 +324,7 @@ export default function PlayerBar({ onToggleQueue, queueOpen, onAddToPlaylist }:
             </div>
             
             {/* Expand/collapse button */}
-            <button data-ev-id="ev_020f298373"
+            <button
             onClick={() => setIsExpanded(!isExpanded)}
             className="p-2 rounded-full text-text-muted hover:text-text transition-colors">
 
@@ -336,7 +336,7 @@ export default function PlayerBar({ onToggleQueue, queueOpen, onAddToPlaylist }:
       
       {/* Click outside to close menu */}
       {showMoreMenu &&
-      <div data-ev-id="ev_b375785b8a"
+      <div
       className="fixed inset-0 z-[-1]"
       onClick={() => setShowMoreMenu(false)} />
 

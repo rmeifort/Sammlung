@@ -14,8 +14,8 @@ export default function Impressum() {
 
       <Section title="Kontakt">
         <p>
-          Telefon: <a href="tel:+491736500755" className="text-primary hover:underline">+49 173 6500755</a><br />
-          E-Mail: <a href="mailto:ralf@meifort.com" className="text-primary hover:underline">ralf@meifort.com</a>
+          Telefon: <a href="tel:+491736500755" className="text-primary underline underline-offset-2 hover:text-primary-muted">+49 173 6500755</a><br />
+          E-Mail: <a href="mailto:ralf@meifort.com" className="text-primary underline underline-offset-2 hover:text-primary-muted">ralf@meifort.com</a>
         </p>
       </Section>
 

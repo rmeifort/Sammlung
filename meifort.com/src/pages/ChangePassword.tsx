@@ -79,8 +79,8 @@ export default function ChangePassword() {
   };
 
   return (
-    <main data-ev-id="ev_6e1b55a66c" className="min-h-screen pt-24 pb-16 flex items-center justify-center">
-			<div data-ev-id="ev_947f5b6d8b" className="w-full max-w-md px-6">
+    <main className="min-h-screen pt-24 pb-16 flex items-center justify-center">
+			<div className="w-full max-w-md px-6">
 				<Link
           to="/admin"
           className="inline-flex items-center gap-2 text-text-muted hover:text-primary transition-colors mb-8">
@@ -89,36 +89,36 @@ export default function ChangePassword() {
 					Zurück zur Administration
 				</Link>
 
-				<div data-ev-id="ev_d70d53a140" className="bg-surface border border-border rounded-xl p-8">
-					<div data-ev-id="ev_4d456769bb" className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mx-auto mb-4">
+				<div className="bg-surface border border-border rounded-xl p-8">
+					<div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mx-auto mb-4">
 						<Key className="w-6 h-6 text-primary" />
 					</div>
-					<h1 data-ev-id="ev_7274e327de" className="font-serif text-2xl font-semibold text-text mb-2 text-center">
+					<h1 className="font-serif text-2xl font-semibold text-text mb-2 text-center">
 						Passwort ändern
 					</h1>
-					<p data-ev-id="ev_d2d7690593" className="text-text-muted text-center mb-6">
+					<p className="text-text-muted text-center mb-6">
 						Ändern Sie Ihr aktuelles Passwort.
 					</p>
 
 					{error &&
-          <div data-ev-id="ev_2f3086ed47" className="bg-destructive/10 border border-destructive/30 text-destructive rounded-lg p-3 mb-4 text-sm">
+          <div className="bg-destructive/10 border border-destructive/30 text-destructive-text rounded-lg p-3 mb-4 text-sm">
 							{error}
 						</div>
           }
 
 					{success &&
-          <div data-ev-id="ev_e9b19a043a" className="bg-primary/10 border border-primary/30 text-primary rounded-lg p-3 mb-4 text-sm flex items-center gap-2">
+          <div className="bg-primary/10 border border-primary/30 text-primary rounded-lg p-3 mb-4 text-sm flex items-center gap-2">
 							<CheckCircle className="w-4 h-4" />
 							Passwort wurde erfolgreich geändert.
 						</div>
           }
 
-					<form data-ev-id="ev_8c52832e8c" onSubmit={handleSubmit} className="flex flex-col gap-4">
-						<div data-ev-id="ev_ffae1d1e3b">
-							<label data-ev-id="ev_dacefd2b01" htmlFor="currentPassword" className="block text-sm font-medium text-text mb-2">
+					<form onSubmit={handleSubmit} className="flex flex-col gap-4">
+						<div>
+							<label htmlFor="currentPassword" className="block text-sm font-medium text-text mb-2">
 								Aktuelles Passwort
 							</label>
-							<input data-ev-id="ev_a6b4f21ff4"
+							<input
               type="password"
               id="currentPassword"
               value={currentPassword}
@@ -129,11 +129,11 @@ export default function ChangePassword() {
 
 						</div>
 
-						<div data-ev-id="ev_6c25d4380a">
-							<label data-ev-id="ev_487ddae6a4" htmlFor="newPassword" className="block text-sm font-medium text-text mb-2">
+						<div>
+							<label htmlFor="newPassword" className="block text-sm font-medium text-text mb-2">
 								Neues Passwort
 							</label>
-							<input data-ev-id="ev_09f554951f"
+							<input
               type="password"
               id="newPassword"
               value={newPassword}
@@ -145,11 +145,11 @@ export default function ChangePassword() {
 
 						</div>
 
-						<div data-ev-id="ev_8656ce704a">
-							<label data-ev-id="ev_fd15e05280" htmlFor="confirmPassword" className="block text-sm font-medium text-text mb-2">
+						<div>
+							<label htmlFor="confirmPassword" className="block text-sm font-medium text-text mb-2">
 								Neues Passwort bestätigen
 							</label>
-							<input data-ev-id="ev_3009670104"
+							<input
               type="password"
               id="confirmPassword"
               value={confirmPassword}
@@ -160,7 +160,7 @@ export default function ChangePassword() {
 
 						</div>
 
-						<button data-ev-id="ev_c0cc4a1967"
+						<button
             type="submit"
             disabled={loading}
             className="w-full py-3 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">

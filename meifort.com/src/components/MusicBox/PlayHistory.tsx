@@ -102,10 +102,10 @@ export default function PlayHistory({ tracks, onAddToPlaylist }: PlayHistoryProp
   const displayTracks = activeTab === 'recent' ? recentTracks : mostPlayed;
 
   return (
-    <div data-ev-id="ev_b8c5495057" className="p-4">
+    <div className="p-4">
       {/* Tabs */}
-      <div data-ev-id="ev_f978d0b4d9" className="flex gap-2 mb-4">
-        <button data-ev-id="ev_95ae7a640c"
+      <div className="flex gap-2 mb-4">
+        <button
         onClick={() => setActiveTab('recent')}
         className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
         activeTab === 'recent' ?
@@ -116,7 +116,7 @@ export default function PlayHistory({ tracks, onAddToPlaylist }: PlayHistoryProp
           <Clock className="w-4 h-4" />
           Zuletzt gespielt
         </button>
-        <button data-ev-id="ev_ec0dc8bd8c"
+        <button
         onClick={() => setActiveTab('mostPlayed')}
         className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
         activeTab === 'mostPlayed' ?
@@ -131,59 +131,59 @@ export default function PlayHistory({ tracks, onAddToPlaylist }: PlayHistoryProp
       
       {/* Content */}
       {loading ?
-      <div data-ev-id="ev_a67c171a4f" className="flex items-center justify-center py-12">
-          <div data-ev-id="ev_5261b0c9d4" className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      <div className="flex items-center justify-center py-12">
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
         </div> :
       displayTracks.length === 0 ?
-      <div data-ev-id="ev_11f7b2d4ef" className="text-center py-12 text-text-muted">
+      <div className="text-center py-12 text-text-muted">
           <Clock className="w-12 h-12 mx-auto mb-3 opacity-50" />
-          <p data-ev-id="ev_9a4e68e811">{activeTab === 'recent' ? 'Noch nichts gehört' : 'Noch keine Statistiken'}</p>
-          <p data-ev-id="ev_0d536e1301" className="text-sm mt-1">Spiele Musik ab, um deinen Verlauf zu sehen</p>
+          <p>{activeTab === 'recent' ? 'Noch nichts gehört' : 'Noch keine Statistiken'}</p>
+          <p className="text-sm mt-1">Spiele Musik ab, um deinen Verlauf zu sehen</p>
         </div> :
 
-      <div data-ev-id="ev_1ef25c0619" className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1">
           {displayTracks.map((track, index) => {
           const favorite = isFavorite(track.id);
           const isTrackWithCount = 'playCount' in track;
 
           return (
-            <div data-ev-id="ev_13fcdc71ea"
+            <div
             key={track.id}
             className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors group">
 
                 {/* Rank/Number */}
-                <span data-ev-id="ev_0844dfaac2" className="w-6 text-center text-sm text-text-muted">
+                <span className="w-6 text-center text-sm text-text-muted">
                   {activeTab === 'mostPlayed' ? `#${index + 1}` : index + 1}
                 </span>
                 
                 {/* Cover */}
-                <div data-ev-id="ev_4e430c8e46"
+                <div
               className="relative cursor-pointer"
               onClick={() => playTrack(track)}>
 
                   {track.coverUrl ?
-                <img data-ev-id="ev_3dc1f38288"
+                <img
                 src={track.coverUrl}
                 alt={track.title}
                 className="w-12 h-12 rounded-lg object-cover" /> :
 
 
-                <div data-ev-id="ev_3799fba71d" className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center">
-                      <div data-ev-id="ev_e45fd738ec" className="w-4 h-4 rounded-full bg-text-muted" />
+                <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center">
+                      <div className="w-4 h-4 rounded-full bg-text-muted" />
                     </div>
                 }
-                  <div data-ev-id="ev_0e3d01d480" className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
                     <Play className="w-5 h-5 text-white" />
                   </div>
                 </div>
                 
                 {/* Info */}
-                <div data-ev-id="ev_b61aeb4ffa" className="flex-1 min-w-0">
-                  <p data-ev-id="ev_e635e2b81d" className="font-medium truncate">{track.title}</p>
-                  <p data-ev-id="ev_1a2ebe2833" className="text-sm text-text-muted truncate">
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium truncate">{track.title}</p>
+                  <p className="text-sm text-text-muted truncate">
                     {track.artist || 'Unbekannt'}
                     {isTrackWithCount &&
-                  <span data-ev-id="ev_ad9d0924d3" className="ml-2 text-primary">
+                  <span className="ml-2 text-primary">
                         • {(track as TrackWithCount).playCount} Wiedergaben
                       </span>
                   }
@@ -191,7 +191,7 @@ export default function PlayHistory({ tracks, onAddToPlaylist }: PlayHistoryProp
                 </div>
                 
                 {/* Actions */}
-                <button data-ev-id="ev_d3bc3cfb39"
+                <button
               onClick={() => toggleFavorite(track.id)}
               className={`p-2 rounded-full transition-colors ${
               favorite ? 'text-red-500' : 'text-text-muted opacity-0 group-hover:opacity-100 hover:text-text'}`
@@ -200,8 +200,8 @@ export default function PlayHistory({ tracks, onAddToPlaylist }: PlayHistoryProp
                   <Heart className={`w-4 h-4 ${favorite ? 'fill-current' : ''}`} />
                 </button>
                 
-                <div data-ev-id="ev_921387df8e" className="relative">
-                  <button data-ev-id="ev_7a20712f83"
+                <div className="relative">
+                  <button
                 onClick={() => setMenuOpenId(menuOpenId === track.id ? null : track.id)}
                 className="p-2 rounded-full text-text-muted opacity-0 group-hover:opacity-100 hover:text-text hover:bg-muted transition-all">
 
@@ -209,8 +209,8 @@ export default function PlayHistory({ tracks, onAddToPlaylist }: PlayHistoryProp
                   </button>
                   
                   {menuOpenId === track.id &&
-                <div data-ev-id="ev_f6633bb84e" className="absolute right-0 top-10 w-48 bg-surface border border-border rounded-lg shadow-xl overflow-hidden z-10">
-                      <button data-ev-id="ev_92d734a5a0"
+                <div className="absolute right-0 top-10 w-48 bg-surface border border-border rounded-lg shadow-xl overflow-hidden z-10">
+                      <button
                   onClick={() => {
                     addToQueue(track);
                     setMenuOpenId(null);
@@ -220,7 +220,7 @@ export default function PlayHistory({ tracks, onAddToPlaylist }: PlayHistoryProp
                         <Plus className="w-4 h-4" />
                         Zur Warteschlange
                       </button>
-                      <button data-ev-id="ev_f15e106de4"
+                      <button
                   onClick={() => {
                     onAddToPlaylist(track);
                     setMenuOpenId(null);
@@ -241,7 +241,7 @@ export default function PlayHistory({ tracks, onAddToPlaylist }: PlayHistoryProp
       
       {/* Click outside to close menu */}
       {menuOpenId &&
-      <div data-ev-id="ev_dbb92c7c83"
+      <div
       className="fixed inset-0 z-[5]"
       onClick={() => setMenuOpenId(null)} />
 

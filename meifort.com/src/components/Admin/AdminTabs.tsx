@@ -21,7 +21,7 @@ export default function AdminTabs({ tabs, activeTab, onTabChange }: AdminTabsPro
   const systemTabs = tabs.filter((t) => t.group === 'system');
 
   const renderTab = (tab: Tab) =>
-  <button data-ev-id="ev_66cd6cb889"
+  <button
   key={tab.id}
   role="tab"
   aria-selected={activeTab === tab.id}
@@ -34,12 +34,12 @@ export default function AdminTabs({ tabs, activeTab, onTabChange }: AdminTabsPro
   'text-text-muted hover:text-text hover:bg-muted/50'}`
   }>
 
-      <span data-ev-id="ev_654d06421f" className="w-4 h-4 shrink-0" aria-hidden="true">
+      <span className="w-4 h-4 shrink-0" aria-hidden="true">
         {tab.icon}
       </span>
-      <span data-ev-id="ev_66e7e0904a" className="whitespace-nowrap">{tab.label}</span>
+      <span className="whitespace-nowrap">{tab.label}</span>
       {tab.badge !== undefined && tab.badge > 0 &&
-    <span data-ev-id="ev_e8db1a48a6"
+    <span
     className={`ml-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full min-w-[1.25rem] text-center leading-none ${
     activeTab === tab.id ?
     'bg-white/25 text-white' :
@@ -53,25 +53,25 @@ export default function AdminTabs({ tabs, activeTab, onTabChange }: AdminTabsPro
 
 
   const renderGroup = (groupTabs: Tab[], label: string) =>
-  <div data-ev-id="ev_a0d5f27881" className="flex items-center gap-1">
+  <div className="flex items-center gap-1">
       {groupTabs.map(renderTab)}
     </div>;
 
 
   return (
-    <div data-ev-id="ev_2f17ab4901" className="bg-surface border border-border rounded-xl p-2">
-      <nav data-ev-id="ev_48c7046457"
+    <div className="bg-surface border border-border rounded-xl p-2">
+      <nav
       role="tablist"
       aria-label="Admin-Bereiche"
       className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
 
         {mainTabs.length > 0 && renderGroup(mainTabs, 'Haupt')}
         {mainTabs.length > 0 && contentTabs.length > 0 &&
-        <div data-ev-id="ev_c5b88a113e" className="hidden sm:block w-px h-6 bg-border" />
+        <div className="hidden sm:block w-px h-6 bg-border" />
         }
         {contentTabs.length > 0 && renderGroup(contentTabs, 'Inhalte')}
         {contentTabs.length > 0 && systemTabs.length > 0 &&
-        <div data-ev-id="ev_a152448f55" className="hidden sm:block w-px h-6 bg-border" />
+        <div className="hidden sm:block w-px h-6 bg-border" />
         }
         {systemTabs.length > 0 && renderGroup(systemTabs, 'System')}
       </nav>

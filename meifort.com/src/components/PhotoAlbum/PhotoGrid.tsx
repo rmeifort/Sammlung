@@ -305,8 +305,8 @@ export default function PhotoGrid({
 
   if (photos.length === 0) {
     return (
-      <div data-ev-id="ev_5b0d330b40" className="text-center py-16">
-        <p data-ev-id="ev_c96b1aabf5" className="text-text-muted">Noch keine Fotos in diesem Album.</p>
+      <div className="text-center py-16">
+        <p className="text-text-muted">Noch keine Fotos in diesem Album.</p>
       </div>);
 
   }
@@ -315,22 +315,22 @@ export default function PhotoGrid({
     <>
       {/* Selection Toolbar */}
       {selectionMode &&
-      <div data-ev-id="ev_f1eacae37e" className="sticky top-20 z-30 flex flex-wrap items-center gap-3 mb-6 p-4 bg-primary/10 border border-primary/30 rounded-xl backdrop-blur-sm">
-          <div data-ev-id="ev_f49ff5e140" className="flex items-center gap-2">
+      <div className="sticky top-20 z-30 flex flex-wrap items-center gap-3 mb-6 p-4 bg-primary/10 border border-primary/30 rounded-xl backdrop-blur-sm">
+          <div className="flex items-center gap-2">
             <CheckSquare className="w-5 h-5 text-primary" />
-            <span data-ev-id="ev_df5ffdeda5" className="font-medium text-text whitespace-nowrap">
+            <span className="font-medium text-text whitespace-nowrap">
               {selectedPhotos.size} ausgewählt
             </span>
           </div>
-          <div data-ev-id="ev_4fb95452bd" className="flex-1" />
-          <button data-ev-id="ev_2cfd5b32d3"
+          <div className="flex-1" />
+          <button
         onClick={selectAll}
         className="flex items-center gap-2 px-3 py-1.5 text-sm text-text hover:bg-muted rounded-lg transition-colors">
 
             <Square className="w-4 h-4" />
             Alle
           </button>
-          <button data-ev-id="ev_bee87b0678"
+          <button
         onClick={handleZipDownload}
         disabled={zipDownloading || selectedPhotos.size === 0}
         className="flex items-center gap-2 px-4 py-1.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors text-sm font-medium disabled:opacity-50">
@@ -362,7 +362,7 @@ export default function PhotoGrid({
               Löschen
             </button>
         }
-          <button data-ev-id="ev_c2ebf68ee6"
+          <button
         onClick={clearSelection}
         className="p-2 text-text-muted hover:text-text hover:bg-muted rounded-lg transition-colors">
 
@@ -373,8 +373,8 @@ export default function PhotoGrid({
 
       {/* Selection Mode Toggle */}
       {!selectionMode && photos.length > (canManage ? 0 : 1) &&
-      <div data-ev-id="ev_4b57a6e829" className="flex justify-end mb-4">
-          <button data-ev-id="ev_7f85dff8f4"
+      <div className="flex justify-end mb-4">
+          <button
         onClick={() => setSelectionMode(true)}
         className="flex items-center gap-2 px-4 py-2 text-sm text-text-muted hover:text-text hover:bg-muted rounded-lg transition-colors">
 
@@ -386,22 +386,22 @@ export default function PhotoGrid({
 
       {/* Masonry-Raster: feste Spalten, Fotos zeilenweise verteilt (1, 2, 3 … von links nach rechts).
           Anders als CSS-Spalten entstehen beim Löschen/Nachladen keine Lücken. */}
-      <div data-ev-id="ev_2a1f9409ee" className="flex items-start gap-4">
+      <div className="flex items-start gap-4">
         {Array.from({ length: columnCount }, (_, col) =>
         <div key={col} className="flex-1 min-w-0 flex flex-col gap-4">
         {photos.map((photo, index) => index % columnCount !== col ? null :
-        <div data-ev-id="ev_61c17abbe1"
+        <div
         key={photo.id}
         className="relative group">
 
             {/* Skeleton loader */}
             {!loadedImages.has(photo.id) &&
-          <div data-ev-id="ev_bbdd87308d" className="absolute inset-0 min-h-40 bg-muted animate-pulse rounded-lg" />
+          <div className="absolute inset-0 min-h-40 bg-muted animate-pulse rounded-lg" />
           }
             
             {/* Selection checkbox */}
             {selectionMode &&
-          <button data-ev-id="ev_40f753c08f"
+          <button
           onClick={() => toggleSelection(photo.id)}
           className={`absolute top-3 left-3 z-10 p-2 rounded-lg transition-all ${
           selectedPhotos.has(photo.id) ?
@@ -418,13 +418,13 @@ export default function PhotoGrid({
           }
 
             {/* Image */}
-            <button data-ev-id="ev_894fd06ed6"
+            <button
           onClick={() => selectionMode ? toggleSelection(photo.id) : openLightbox(index)}
           className={`w-full overflow-hidden rounded-lg border border-border hover:border-primary/30 transition-colors ${
           selectionMode && selectedPhotos.has(photo.id) ? 'ring-2 ring-primary' : ''}`
           }>
 
-              <img data-ev-id="ev_191177cad2"
+              <img
             src={photo.url}
             alt={photo.title || photo.file_name}
             className={`block w-full h-auto object-cover transition-transform duration-300 group-hover:scale-[1.02] ${
@@ -436,13 +436,13 @@ export default function PhotoGrid({
               
               {/* Hover overlay */}
               {!selectionMode &&
-            <div data-ev-id="ev_737537fa63" className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             }
             </button>
 
             {/* Cover badge */}
             {currentCoverId === photo.id &&
-          <div data-ev-id="ev_3129a5d49c" className="absolute top-3 right-3 px-2 py-1 bg-primary text-primary-foreground text-xs font-medium rounded flex items-center gap-1">
+          <div className="absolute top-3 right-3 px-2 py-1 bg-primary text-primary-foreground text-xs font-medium rounded flex items-center gap-1">
                 <Check className="w-3.5 h-3.5" />
                 Cover
               </div>
@@ -450,13 +450,13 @@ export default function PhotoGrid({
 
             {/* Action buttons on hover */}
             {!selectionMode &&
-          <div data-ev-id="ev_8908185011" className="absolute bottom-3 left-3 right-3 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                 {/* Title */}
-                <p data-ev-id="ev_9eb16eb2aa" className="text-white font-medium text-sm truncate max-w-[60%] drop-shadow-lg">
+                <p className="text-white font-medium text-sm truncate max-w-[60%] drop-shadow-lg">
                   {photo.title || photo.file_name}
                 </p>
                 
-                <div data-ev-id="ev_8747cbc3d6" className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
                   {/* Edit button */}
                   {onEditPhoto &&
               <button
@@ -473,7 +473,7 @@ export default function PhotoGrid({
 
                   {/* Set as cover button */}
                   {onSetCover && currentCoverId !== photo.id &&
-              <button data-ev-id="ev_b5f03565d8"
+              <button
               onClick={(e) => {
                 e.stopPropagation();
                 onSetCover(photo.id);
@@ -492,7 +492,7 @@ export default function PhotoGrid({
                   
                   {/* Delete button */}
                   {canDelete(photo) &&
-              <button data-ev-id="ev_93dac8c2b8"
+              <button
               onClick={(e) => {
                 e.stopPropagation();
                 onDeletePhoto?.(photo.id);
@@ -519,7 +519,7 @@ export default function PhotoGrid({
 
       {/* Enhanced Lightbox */}
       {lightboxIndex !== null && photos[lightboxIndex] &&
-      <div data-ev-id="ev_02d9aa8f4f"
+      <div
       ref={lightboxRef}
       className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center select-none"
       onTouchStart={handleTouchStart}
@@ -527,9 +527,9 @@ export default function PhotoGrid({
       onClick={(e) => e.target === lightboxRef.current && closeLightbox()}>
 
           {/* Top toolbar */}
-          <div data-ev-id="ev_d2610d1db0" className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between bg-gradient-to-b from-black/50 to-transparent z-20">
-            <div data-ev-id="ev_3c882d5db7" className="text-white">
-              <p data-ev-id="ev_1928a8988d" className="font-medium truncate max-w-[200px] sm:max-w-none">
+          <div className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between bg-gradient-to-b from-black/50 to-transparent z-20">
+            <div className="text-white">
+              <p className="font-medium truncate max-w-[200px] sm:max-w-none">
                 {photos[lightboxIndex].title || photos[lightboxIndex].file_name}
               </p>
               {photos[lightboxIndex].description &&
@@ -537,24 +537,24 @@ export default function PhotoGrid({
                   {photos[lightboxIndex].description}
                 </p>
             }
-              <p data-ev-id="ev_fcaec942f8" className="text-white/60 text-sm">
+              <p className="text-white/60 text-sm">
                 {lightboxIndex + 1} / {photos.length}
               </p>
             </div>
             
-            <div data-ev-id="ev_33b4203013" className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
               {/* Zoom controls */}
-              <button data-ev-id="ev_f405c96ab1"
+              <button
             onClick={() => setZoomLevel((z) => Math.max(z - 0.5, 1))}
             disabled={zoomLevel <= 1}
             className="p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors disabled:opacity-30">
 
                 <ZoomOut className="w-5 h-5" />
               </button>
-              <span data-ev-id="ev_7c1779ea7a" className="text-white text-sm min-w-[3rem] text-center">
+              <span className="text-white text-sm min-w-[3rem] text-center">
                 {Math.round(zoomLevel * 100)}%
               </span>
-              <button data-ev-id="ev_7573a54ac7"
+              <button
             onClick={() => setZoomLevel((z) => Math.min(z + 0.5, 4))}
             disabled={zoomLevel >= 4}
             className="p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors disabled:opacity-30">
@@ -563,7 +563,7 @@ export default function PhotoGrid({
               </button>
               
               {/* Reset zoom */}
-              <button data-ev-id="ev_cba54df3ee"
+              <button
             onClick={() => {setZoomLevel(1);setPanPosition({ x: 0, y: 0 });}}
             className="p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
             title="Zurücksetzen">
@@ -587,7 +587,7 @@ export default function PhotoGrid({
             }
 
               {/* Download */}
-              <button data-ev-id="ev_9eb327b293"
+              <button
             onClick={() => handleDownload(photos[lightboxIndex])}
             className="p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
             title="Herunterladen">
@@ -596,7 +596,7 @@ export default function PhotoGrid({
               </button>
               
               {/* Close */}
-              <button data-ev-id="ev_7f34e58793"
+              <button
             onClick={closeLightbox}
             className="p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors">
 
@@ -607,7 +607,7 @@ export default function PhotoGrid({
 
           {/* Navigation arrows - larger touch targets */}
           {lightboxIndex > 0 &&
-        <button data-ev-id="ev_7e4e5bd5e7"
+        <button
         onClick={goToPrev}
         className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 p-4 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-10">
 
@@ -615,7 +615,7 @@ export default function PhotoGrid({
             </button>
         }
           {lightboxIndex < photos.length - 1 &&
-        <button data-ev-id="ev_cd1947f54a"
+        <button
         onClick={goToNext}
         className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 p-4 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-10">
 
@@ -624,7 +624,7 @@ export default function PhotoGrid({
         }
 
           {/* Image container with zoom and pan */}
-          <div data-ev-id="ev_9c484a9628"
+          <div
         className="w-full h-full flex items-center justify-center overflow-hidden"
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
@@ -633,7 +633,7 @@ export default function PhotoGrid({
         onDoubleClick={handleDoubleClick}
         style={{ cursor: zoomLevel > 1 ? isDragging ? 'grabbing' : 'grab' : 'zoom-in' }}>
 
-            <img data-ev-id="ev_5a1bf94896"
+            <img
           ref={imageRef}
           src={photos[lightboxIndex].url}
           alt={photos[lightboxIndex].title || photos[lightboxIndex].file_name}
@@ -646,7 +646,7 @@ export default function PhotoGrid({
           </div>
 
           {/* Touch hint on mobile */}
-          <div data-ev-id="ev_ff299dcf81" className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white/50 text-xs sm:hidden">
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white/50 text-xs sm:hidden">
             Wischen zum Navigieren • Doppeltippen zum Zoomen
           </div>
         </div>

@@ -223,8 +223,6 @@ export async function moveItems(ownerId: string, items: ItemRef[], targetFolderI
     folders.find((f) => f.id === item.id)?.parent_id ?? null :
     null;
 
-    const table = item.type === 'file' ? 'filebox_files' : 'filebox_folders';
-    const parentField = item.type === 'file' ? 'folder_id' : 'parent_id';
 
     if (item.type === 'file') {
       const { data: row } = await client().from('filebox_files').select('folder_id').eq('id', item.id).maybeSingle();
@@ -238,11 +236,11 @@ export async function moveItems(ownerId: string, items: ItemRef[], targetFolderI
     }
 
     const name = uniqueName(item.name, taken, item.type === 'folder');
-    const { error } = await client().
-    from(table).
-    update({ [parentField]: targetFolderId, name, updated_at: now }).
-    eq('id', item.id).
-    eq('owner_id', ownerId);
+    const { error } = item.type === 'file' ?
+    await client().from('filebox_files').update({ folder_id: targetFolderId, name, updated_at: now }).
+    eq('id', item.id).eq('owner_id', ownerId) :
+    await client().from('filebox_folders').update({ parent_id: targetFolderId, name, updated_at: now }).
+    eq('id', item.id).eq('owner_id', ownerId);
 
     if (error) {
       result.skipped.push({ item, reason: error.message });

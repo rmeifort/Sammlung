@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { LegalPage, Section } from '@/components/Site/LegalPage';
 
-const linkClass = 'text-primary hover:underline';
+const linkClass = 'text-primary underline underline-offset-2 hover:text-primary-muted';
 
 export default function Datenschutz() {
   return (

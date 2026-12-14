@@ -21,15 +21,15 @@ export default function Navbar() {
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <nav data-ev-id="ev_0849c90b02" className="fixed top-0 left-0 right-0 z-50 bg-surface/80 backdrop-blur-lg border-b border-border">
-			<div data-ev-id="ev_1c4bfcd6f6" className="max-w-6xl mx-auto px-6">
-				<div data-ev-id="ev_e23a39621b" className="flex items-center justify-between h-16">
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-surface/80 backdrop-blur-lg border-b border-border">
+			<div className="max-w-6xl mx-auto px-6">
+				<div className="flex items-center justify-between h-16">
 					<Link to="/" className="font-serif text-xl font-semibold text-primary">
 						RM
 					</Link>
 
 					{/* Desktop Navigation */}
-					<div data-ev-id="ev_70dc17e373" className="hidden md:flex items-center gap-6">
+					<div className="hidden md:flex items-center gap-6">
 						{links.map((link) => {
               const Icon = link.icon;
               return (
@@ -62,12 +62,12 @@ export default function Navbar() {
 						{!loading &&
             <>
 								{user ?
-              <div data-ev-id="ev_4d7d7ddc7d" className="flex items-center gap-4">
-										<span data-ev-id="ev_ac444cdf13" className="text-text-muted text-sm flex items-center gap-2">
+              <div className="flex items-center gap-4">
+										<span className="text-text-muted text-sm flex items-center gap-2">
 											<User className="w-4 h-4" />
 											{user.email?.split('@')[0]}
 										</span>
-										<button data-ev-id="ev_ea0228f7b8"
+										<button
                 onClick={signOut}
                 className="flex items-center gap-2 text-sm font-medium text-text-muted hover:text-primary transition-colors">
 
@@ -89,7 +89,7 @@ export default function Navbar() {
 					</div>
 
 					{/* Mobile Menu Button */}
-					<button data-ev-id="ev_34e2f281a5"
+					<button
           className="md:hidden p-2 text-text-muted hover:text-primary transition-colors"
           onClick={() => setIsOpen(!isOpen)}
           aria-label="Menu">
@@ -100,8 +100,8 @@ export default function Navbar() {
 
 				{/* Mobile Navigation */}
 				{isOpen &&
-        <div data-ev-id="ev_81c6d541e0" className="md:hidden py-4 border-t border-border">
-						<div data-ev-id="ev_f33352c3b0" className="flex flex-col gap-4">
+        <div className="md:hidden py-4 border-t border-border">
+						<div className="flex flex-col gap-4">
 							{links.map((link) => {
               const Icon = link.icon;
               return (
@@ -134,11 +134,11 @@ export default function Navbar() {
 
 							{/* Mobile Auth */}
 							{!loading &&
-            <div data-ev-id="ev_352a23d077" className="pt-4 border-t border-border">
+            <div className="pt-4 border-t border-border">
 									{user ?
-              <div data-ev-id="ev_ff7d852c9a" className="flex flex-col gap-2">
-											<span data-ev-id="ev_9a6437dc11" className="text-text-muted text-sm">{user.email}</span>
-											<button data-ev-id="ev_73063366e8"
+              <div className="flex flex-col gap-2">
+											<span className="text-text-muted text-sm">{user.email}</span>
+											<button
                 onClick={() => {
                   signOut();
                   setIsOpen(false);

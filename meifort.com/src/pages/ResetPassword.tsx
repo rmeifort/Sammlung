@@ -66,12 +66,12 @@ export default function ResetPassword() {
 
   if (success) {
     return (
-      <main data-ev-id="ev_ab27efb522" className="min-h-screen pt-24 pb-16 flex items-center justify-center">
-				<div data-ev-id="ev_6b277cb72a" className="w-full max-w-md px-6">
-					<div data-ev-id="ev_d52787c652" className="bg-surface border border-primary/30 rounded-xl p-8 text-center">
+      <main className="min-h-screen pt-24 pb-16 flex items-center justify-center">
+				<div className="w-full max-w-md px-6">
+					<div className="bg-surface border border-primary/30 rounded-xl p-8 text-center">
 						<CheckCircle className="w-16 h-16 text-primary mx-auto mb-4" />
-						<h1 data-ev-id="ev_92b2eed237" className="font-serif text-2xl font-semibold text-text mb-2">Passwort geändert!</h1>
-						<p data-ev-id="ev_49c32112fe" className="text-text-muted mb-4">
+						<h1 className="font-serif text-2xl font-semibold text-text mb-2">Passwort geändert!</h1>
+						<p className="text-text-muted mb-4">
 							Ihr Passwort wurde erfolgreich zurückgesetzt. Sie werden zur Anmeldeseite weitergeleitet...
 						</p>
 						<Link
@@ -87,8 +87,8 @@ export default function ResetPassword() {
   }
 
   return (
-    <main data-ev-id="ev_ee2962b170" className="min-h-screen pt-24 pb-16 flex items-center justify-center">
-			<div data-ev-id="ev_0565d5be97" className="w-full max-w-md px-6">
+    <main className="min-h-screen pt-24 pb-16 flex items-center justify-center">
+			<div className="w-full max-w-md px-6">
 				<Link
           to="/"
           className="inline-flex items-center gap-2 text-text-muted hover:text-primary transition-colors mb-8">
@@ -97,29 +97,29 @@ export default function ResetPassword() {
 					Zurück zur Startseite
 				</Link>
 
-				<div data-ev-id="ev_8485e69488" className="bg-surface border border-border rounded-xl p-8">
-					<div data-ev-id="ev_2df34e72e0" className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mx-auto mb-4">
+				<div className="bg-surface border border-border rounded-xl p-8">
+					<div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mx-auto mb-4">
 						<Key className="w-6 h-6 text-primary" />
 					</div>
-					<h1 data-ev-id="ev_92b7b34dbd" className="font-serif text-2xl font-semibold text-text mb-2 text-center">
+					<h1 className="font-serif text-2xl font-semibold text-text mb-2 text-center">
 						Neues Passwort festlegen
 					</h1>
-					<p data-ev-id="ev_0ba0c3fc95" className="text-text-muted text-center mb-6">
+					<p className="text-text-muted text-center mb-6">
 						Geben Sie Ihr neues Passwort ein.
 					</p>
 
 					{error &&
-          <div data-ev-id="ev_4db2230a5d" className="bg-destructive/10 border border-destructive/30 text-destructive rounded-lg p-3 mb-4 text-sm">
+          <div className="bg-destructive/10 border border-destructive/30 text-destructive-text rounded-lg p-3 mb-4 text-sm">
 							{error}
 						</div>
           }
 
-					<form data-ev-id="ev_b1ee62f08b" onSubmit={handleSubmit} className="flex flex-col gap-4">
-						<div data-ev-id="ev_2f519acdb5">
-							<label data-ev-id="ev_9d7b309720" htmlFor="password" className="block text-sm font-medium text-text mb-2">
+					<form onSubmit={handleSubmit} className="flex flex-col gap-4">
+						<div>
+							<label htmlFor="password" className="block text-sm font-medium text-text mb-2">
 								Neues Passwort
 							</label>
-							<input data-ev-id="ev_0c2357a641"
+							<input
               type="password"
               id="password"
               value={password}
@@ -131,11 +131,11 @@ export default function ResetPassword() {
 
 						</div>
 
-						<div data-ev-id="ev_74aecbf12f">
-							<label data-ev-id="ev_a04d6ef448" htmlFor="confirmPassword" className="block text-sm font-medium text-text mb-2">
+						<div>
+							<label htmlFor="confirmPassword" className="block text-sm font-medium text-text mb-2">
 								Passwort bestätigen
 							</label>
-							<input data-ev-id="ev_ce8a858f01"
+							<input
               type="password"
               id="confirmPassword"
               value={confirmPassword}
@@ -146,7 +146,7 @@ export default function ResetPassword() {
 
 						</div>
 
-						<button data-ev-id="ev_44ab175cbf"
+						<button
             type="submit"
             disabled={loading}
             className="w-full py-3 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">

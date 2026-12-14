@@ -185,60 +185,60 @@ export default function Contact() {
   };
 
   return (
-    <main data-ev-id="ev_9627ba3020" className="min-h-screen pt-24 pb-16">
-      <div data-ev-id="ev_6861680f48" className="max-w-4xl mx-auto px-6">
-        <Link data-ev-id="ev_1c33519046" to="/" className="inline-flex items-center gap-2 text-text-muted hover:text-text mb-8 transition-colors">
+    <main className="min-h-screen pt-24 pb-16">
+      <div className="max-w-4xl mx-auto px-6">
+        <Link to="/" className="inline-flex items-center gap-2 text-text-muted hover:text-text mb-8 transition-colors">
           <ArrowLeft className="w-4 h-4" />
           Zurück zur Startseite
         </Link>
 
-        <header id="contact-header" data-ev-id="ev_0ec721169d" className="text-center mb-10">
-          <div data-ev-id="ev_0215c5066e" className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
+        <header id="contact-header" className="text-center mb-10">
+          <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
             <Mail className="w-5 h-5 text-primary" />
           </div>
-          <h1 data-ev-id="ev_7be4e92d8d" className="text-2xl font-semibold text-text mb-2">Kontakt</h1>
-          <p data-ev-id="ev_eaf106a977" className="text-text-muted text-sm max-w-md mx-auto">
+          <h1 className="text-2xl font-semibold text-text mb-2">Kontakt</h1>
+          <p className="text-text-muted text-sm max-w-md mx-auto">
             Haben Sie Fragen oder möchten Sie in Kontakt treten? Ich freue mich auf Ihre Nachricht.
           </p>
         </header>
 
-        <div data-ev-id="ev_769b76612f" className="grid md:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-3 gap-6">
           {/* Contact Info */}
-          <div id="contact-info" data-ev-id="ev_81c291709f" className="flex flex-col gap-5">
+          <div id="contact-info" className="flex flex-col gap-5">
             {/* Digital Contact Group */}
-            <div data-ev-id="ev_24cee757b4">
-              <p data-ev-id="ev_01ebde43f9" className="text-[10px] font-medium text-text-subtle uppercase tracking-wider mb-2 px-1">
+            <div>
+              <h2 className="text-[11px] font-medium text-text-subtle uppercase tracking-wider mb-2 px-1">
                 Digital
-              </p>
-              <div data-ev-id="ev_53de795741" className="grid grid-cols-2 md:grid-cols-1 gap-2">
-                <a data-ev-id="ev_0a3a2adfa5"
+              </h2>
+              <div className="grid grid-cols-2 md:grid-cols-1 gap-2">
+                <a
                 href="mailto:ralf@meifort.com"
                 className="group bg-surface border border-border hover:border-primary/30 rounded-lg p-4 transition-colors">
-                  <div data-ev-id="ev_df90b69bf6" className="flex items-center gap-3">
-                    <div data-ev-id="ev_406e79f6e1" className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
                       <Mail className="w-4 h-4 text-primary" />
                     </div>
-                    <div data-ev-id="ev_4eb0eeb9b6" className="min-w-0">
-                      <h3 data-ev-id="ev_f673334dd2" className="font-medium text-text text-sm">E-Mail</h3>
-                      <p data-ev-id="ev_621d2d2352" className="text-text-muted text-xs truncate group-hover:text-primary transition-colors">
+                    <div className="min-w-0">
+                      <h3 className="font-medium text-text text-sm">E-Mail</h3>
+                      <p className="text-text-muted text-xs truncate group-hover:text-primary transition-colors">
                         ralf@meifort.com
                       </p>
                     </div>
                   </div>
                 </a>
 
-                <a data-ev-id="ev_b88449a0f2"
+                <a
                 href="https://www.linkedin.com/in/ralf-meifort-610089152"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group bg-surface border border-border hover:border-primary/30 rounded-lg p-4 transition-colors">
-                  <div data-ev-id="ev_c0dc0f6046" className="flex items-center gap-3">
-                    <div data-ev-id="ev_03b104ca7c" className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
                       <Linkedin className="w-4 h-4 text-primary" />
                     </div>
-                    <div data-ev-id="ev_0c7f9a024d" className="min-w-0">
-                      <h3 data-ev-id="ev_fa6efb9188" className="font-medium text-text text-sm">LinkedIn</h3>
-                      <p data-ev-id="ev_203fccf609" className="text-text-muted text-xs truncate group-hover:text-primary transition-colors">
+                    <div className="min-w-0">
+                      <h3 className="font-medium text-text text-sm">LinkedIn</h3>
+                      <p className="text-text-muted text-xs truncate group-hover:text-primary transition-colors">
                         Profil ansehen
                       </p>
                     </div>
@@ -248,35 +248,35 @@ export default function Contact() {
             </div>
 
             {/* Personal Contact Group */}
-            <div data-ev-id="ev_b494730f8a">
-              <p data-ev-id="ev_d4cf438612" className="text-[10px] font-medium text-text-subtle uppercase tracking-wider mb-2 px-1">
+            <div>
+              <h2 className="text-[11px] font-medium text-text-subtle uppercase tracking-wider mb-2 px-1">
                 Persönlich
-              </p>
-              <div data-ev-id="ev_4296e395ca" className="grid grid-cols-2 md:grid-cols-1 gap-2">
-                <a data-ev-id="ev_c85730ffb7"
+              </h2>
+              <div className="grid grid-cols-2 md:grid-cols-1 gap-2">
+                <a
                 href="tel:+491736500755"
                 className="group bg-surface border border-border hover:border-primary/30 rounded-lg p-4 transition-colors">
-                  <div data-ev-id="ev_604c947530" className="flex items-center gap-3">
-                    <div data-ev-id="ev_09d8627935" className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
                       <Phone className="w-4 h-4 text-primary" />
                     </div>
-                    <div data-ev-id="ev_905402cc97" className="min-w-0">
-                      <h3 data-ev-id="ev_4dd0598b24" className="font-medium text-text text-sm">Telefon</h3>
-                      <p data-ev-id="ev_e5132c7ab7" className="text-text-muted text-xs truncate group-hover:text-primary transition-colors">
+                    <div className="min-w-0">
+                      <h3 className="font-medium text-text text-sm">Telefon</h3>
+                      <p className="text-text-muted text-xs truncate group-hover:text-primary transition-colors">
                         0173 / 6500755
                       </p>
                     </div>
                   </div>
                 </a>
 
-                <div data-ev-id="ev_2f4fb30415" className="bg-surface border border-border rounded-lg p-4">
-                  <div data-ev-id="ev_c7be0c58e9" className="flex items-center gap-3">
-                    <div data-ev-id="ev_877f197d94" className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                <div className="bg-surface border border-border rounded-lg p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
                       <MapPin className="w-4 h-4 text-primary" />
                     </div>
-                    <div data-ev-id="ev_360ddf3d7e" className="min-w-0">
-                      <h3 data-ev-id="ev_ed28d5aa89" className="font-medium text-text text-sm">Adresse</h3>
-                      <p data-ev-id="ev_175af4a091" className="text-text-muted text-xs">
+                    <div className="min-w-0">
+                      <h3 className="font-medium text-text text-sm">Adresse</h3>
+                      <p className="text-text-muted text-xs">
                         Mozartstr. 9, 71732 Tamm
                       </p>
                     </div>
@@ -287,33 +287,33 @@ export default function Contact() {
           </div>
 
           {/* Contact Form */}
-          <div id="contact-form" data-ev-id="ev_93aa90e6a3" className="md:col-span-2">
+          <div id="contact-form" className="md:col-span-2">
             {submitted ?
-            <div data-ev-id="ev_314f628aab" className="bg-surface border border-border rounded-xl p-8 h-full flex flex-col items-center justify-center text-center">
+            <div className="bg-surface border border-border rounded-xl p-8 h-full flex flex-col items-center justify-center text-center">
                 {/* Animated Success Icon */}
-                <div data-ev-id="ev_f802bf30c8" className="relative mb-6">
-                  <div data-ev-id="ev_baa37f3105" className="w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center animate-[pulse_2s_ease-in-out_1]">
-                    <div data-ev-id="ev_8a7ea6c378" className="w-14 h-14 bg-emerald-500/20 rounded-full flex items-center justify-center">
+                <div className="relative mb-6">
+                  <div className="w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center animate-[pulse_2s_ease-in-out_1]">
+                    <div className="w-14 h-14 bg-emerald-500/20 rounded-full flex items-center justify-center">
                       <CheckCircle className="w-8 h-8 text-emerald-500" />
                     </div>
                   </div>
                 </div>
                 
-                <h2 data-ev-id="ev_8c8c972975" className="text-2xl font-semibold text-text mb-2">Nachricht gesendet!</h2>
-                <p data-ev-id="ev_568fbdafa3" className="text-text-muted mb-6 max-w-sm">
+                <h2 className="text-2xl font-semibold text-text mb-2">Nachricht gesendet!</h2>
+                <p className="text-text-muted mb-6 max-w-sm">
                   Vielen Dank für Ihre Nachricht. Ich werde mich so schnell wie möglich bei Ihnen melden.
                 </p>
                 
                 {/* Message Summary */}
-                <div data-ev-id="ev_2acfe6c4bd" className="bg-muted/50 rounded-lg p-4 mb-6 w-full max-w-sm text-left">
-                  <p data-ev-id="ev_3a332fc135" className="text-xs text-text-muted uppercase tracking-wider mb-2">Ihre Nachricht</p>
-                  <p data-ev-id="ev_ed009f9f33" className="text-sm text-text font-medium mb-1">{subject}</p>
-                  <p data-ev-id="ev_d1dd9e7829" className="text-xs text-text-muted">Von: {name} ({email})</p>
+                <div className="bg-muted/50 rounded-lg p-4 mb-6 w-full max-w-sm text-left">
+                  <p className="text-xs text-text-muted uppercase tracking-wider mb-2">Ihre Nachricht</p>
+                  <p className="text-sm text-text font-medium mb-1">{subject}</p>
+                  <p className="text-xs text-text-muted">Von: {name} ({email})</p>
                 </div>
                 
                 {/* Actions */}
-                <div data-ev-id="ev_f15eabe290" className="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
-                  <button data-ev-id="ev_726927c583"
+                <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
+                  <button
                 onClick={() => {
                   setSubmitted(false);
                   setName('');
@@ -328,7 +328,7 @@ export default function Contact() {
                     <Send className="w-4 h-4" />
                     Weitere Nachricht
                   </button>
-                  <a data-ev-id="ev_749a829b3a"
+                  <a
                 href="/"
                 className="flex-1 px-4 py-2.5 bg-muted text-text font-medium rounded-lg hover:bg-muted/80 transition-colors flex items-center justify-center gap-2">
 
@@ -338,23 +338,22 @@ export default function Contact() {
                 </div>
               </div> :
 
-            <div data-ev-id="ev_3f7015f830" className="bg-surface border border-border rounded-xl p-8">
-                <h2 data-ev-id="ev_c7e19ca3cc" className="text-xl font-semibold text-text mb-6">Nachricht senden</h2>
+            <div className="bg-surface border border-border rounded-xl p-8">
+                <h2 className="text-xl font-semibold text-text mb-6">Nachricht senden</h2>
 
                 {error &&
-              <div data-ev-id="ev_3ec1fed967" className="bg-destructive/10 border border-destructive/30 text-destructive rounded-lg p-3 mb-4 text-sm">
+              <div className="bg-destructive/10 border border-destructive/30 text-destructive-text rounded-lg p-3 mb-4 text-sm">
                     {error}
                   </div>
               }
 
-                <form data-ev-id="ev_3b7f17b3ea" onSubmit={handleSubmit} className="flex flex-col gap-4">
-                  <div data-ev-id="ev_0732b583be" className="grid sm:grid-cols-2 gap-4">
-                    <div data-ev-id="ev_f912f5bc41">
-                      <label data-ev-id="ev_419967718f" htmlFor="name" className="block text-sm font-medium text-text mb-2">
+                <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="name" className="block text-sm font-medium text-text mb-2">
                         Name
                       </label>
                       <input
-                      data-ev-id="ev_b790078b44"
                       type="text"
                       id="name"
                       value={name}
@@ -364,12 +363,11 @@ export default function Contact() {
                       required />
 
                     </div>
-                    <div data-ev-id="ev_37ac86fbd0">
-                      <label data-ev-id="ev_3507525fc0" htmlFor="email" className="block text-sm font-medium text-text mb-2">
+                    <div>
+                      <label htmlFor="email" className="block text-sm font-medium text-text mb-2">
                         E-Mail
                       </label>
                       <input
-                      data-ev-id="ev_4b893e078f"
                       type="email"
                       id="email"
                       value={email}
@@ -381,12 +379,11 @@ export default function Contact() {
                     </div>
                   </div>
 
-                  <div data-ev-id="ev_17bd88d712">
-                    <label data-ev-id="ev_451b55afbf" htmlFor="subject" className="block text-sm font-medium text-text mb-2">
+                  <div>
+                    <label htmlFor="subject" className="block text-sm font-medium text-text mb-2">
                       Betreff
                     </label>
                     <input
-                    data-ev-id="ev_974c0508d0"
                     type="text"
                     id="subject"
                     value={subject}
@@ -397,12 +394,11 @@ export default function Contact() {
 
                   </div>
 
-                  <div data-ev-id="ev_cfe080267f">
-                    <label data-ev-id="ev_5d1cac3245" htmlFor="message" className="block text-sm font-medium text-text mb-2">
+                  <div>
+                    <label htmlFor="message" className="block text-sm font-medium text-text mb-2">
                       Nachricht
                     </label>
                     <textarea
-                    data-ev-id="ev_a24f5c31a1"
                     id="message"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
@@ -414,27 +410,26 @@ export default function Contact() {
                   </div>
 
                   {/* Turnstile Captcha */}
-                  <div data-ev-id="ev_5e8b003c71" className="flex flex-col gap-2">
-                    <div data-ev-id="ev_6ac478d3b2" className="flex items-center gap-2 text-text-muted text-xs">
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center gap-2 text-text-muted text-xs">
                       <ShieldCheck className="w-4 h-4" />
-                      <span data-ev-id="ev_1fe278843c">Spam-Schutz</span>
+                      <span>Spam-Schutz</span>
                     </div>
-                    <div data-ev-id="ev_873bd43976"
+                    <div
                   ref={captchaRef}
                   className="cf-turnstile"
                   data-sitekey={TURNSTILE_SITE_KEY}
                   data-theme="dark" />
 
                     {!captchaLoaded &&
-                  <div data-ev-id="ev_ce695f06db" className="flex items-center gap-2 text-text-subtle text-sm py-2">
+                  <div className="flex items-center gap-2 text-text-subtle text-sm py-2">
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span data-ev-id="ev_c3e0424769">Captcha wird geladen...</span>
+                        <span>Captcha wird geladen...</span>
                       </div>
                   }
                   </div>
 
                   <button
-                  data-ev-id="ev_6514813b2e"
                   type="submit"
                   disabled={submitting || !captchaToken}
                   className="w-full py-3 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
@@ -443,7 +438,7 @@ export default function Contact() {
                   </button>
                   <p className="text-xs text-text-subtle text-center">
                     Ihre Angaben werden nur zur Bearbeitung der Anfrage verwendet – siehe{' '}
-                    <Link to="/datenschutz" className="text-primary hover:underline">Datenschutzerklärung</Link>.
+                    <Link to="/datenschutz" className="text-primary underline underline-offset-2 hover:text-primary-muted">Datenschutzerklärung</Link>.
                   </p>
                 </form>
               </div>

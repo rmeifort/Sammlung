@@ -559,7 +559,7 @@ export function MusicProvider({ children }: {children: ReactNode;}) {
     }}>
       {children}
       {/* Hidden audio element */}
-      <audio data-ev-id="ev_3ea87a11c3"
+      <audio
       ref={audioRef}
       src={currentTrack?.url}
       preload="metadata" />

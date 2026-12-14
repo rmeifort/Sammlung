@@ -22,13 +22,13 @@ interface FileboxUser {
   storage_limit_mb: number;
   created_at: string;
   email?: string;
-  full_name?: string;
+  full_name?: string | null;
   used_storage?: number;
 }
 
 interface AvailableUser {
   id: string;
-  email: string;
+  email: string | null;
   full_name: string | null;
 }
 
@@ -193,20 +193,20 @@ export default function FileboxManager() {
   );
 
   return (
-    <div data-ev-id="ev_a91541dca5" className="space-y-6">
+    <div className="space-y-6">
       {/* Header */}
-      <div data-ev-id="ev_a27430ac3c" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div data-ev-id="ev_f895a27db4">
-          <h2 data-ev-id="ev_1c88074d9d" className="text-xl font-semibold text-text flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-semibold text-text flex items-center gap-2">
             <Shield className="w-5 h-5 text-primary" />
             Filebox-Benutzerverwaltung
           </h2>
-          <p data-ev-id="ev_c31bc3262d" className="text-text-muted text-sm mt-1">
+          <p className="text-text-muted text-sm mt-1">
             Verwalten Sie, wer Zugang zur Filebox hat
           </p>
         </div>
 
-        <button data-ev-id="ev_0788da18a1"
+        <button
         onClick={() => setShowAddDialog(true)}
         disabled={availableUsers.length === 0}
         className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50">
@@ -218,8 +218,8 @@ export default function FileboxManager() {
 
       {/* Message */}
       {message &&
-      <div data-ev-id="ev_2e321ece36" className={`p-3 rounded-lg flex items-center gap-2 ${
-      message.type === 'success' ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : 'bg-destructive/10 text-destructive border border-destructive/20'}`
+      <div className={`p-3 rounded-lg flex items-center gap-2 ${
+      message.type === 'success' ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : 'bg-destructive/10 text-destructive-text border border-destructive/20'}`
       }>
           {message.type === 'success' ? <Check className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
           {message.text}
@@ -227,9 +227,9 @@ export default function FileboxManager() {
       }
 
       {/* Search */}
-      <div data-ev-id="ev_79399a67a4" className="relative">
+      <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-        <input data-ev-id="ev_a58b55c05b"
+        <input
         type="text"
         placeholder="Benutzer suchen..."
         value={searchQuery}
@@ -240,16 +240,16 @@ export default function FileboxManager() {
 
       {/* Users List */}
       {loading ?
-      <div data-ev-id="ev_c7f15c5b99" className="flex items-center justify-center py-8">
+      <div className="flex items-center justify-center py-8">
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
         </div> :
       filteredUsers.length === 0 ?
-      <div data-ev-id="ev_048b5ad76d" className="text-center py-8 text-text-muted">
+      <div className="text-center py-8 text-text-muted">
           <Users className="w-12 h-12 mx-auto mb-3 opacity-50" />
-          <p data-ev-id="ev_9299c970f1">Noch keine Benutzer mit Filebox-Zugang</p>
+          <p>Noch keine Benutzer mit Filebox-Zugang</p>
         </div> :
 
-      <div data-ev-id="ev_a72817a4f1" className="grid gap-4">
+      <div className="grid gap-4">
           {filteredUsers.map((fbUser) => {
           const usagePercent = (fbUser.used_storage || 0) / (fbUser.storage_limit_mb * 1024 * 1024) * 100;
           const freeSpace = fbUser.storage_limit_mb * 1024 * 1024 - (fbUser.used_storage || 0);
@@ -266,41 +266,41 @@ export default function FileboxManager() {
           };
 
           return (
-            <div data-ev-id="ev_4aa58c63e3"
+            <div
             key={fbUser.id}
             className="bg-surface border border-border rounded-xl p-4 hover:border-primary/30 transition-colors">
 
-                <div data-ev-id="ev_ad67992fec" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div data-ev-id="ev_2967586599" className="flex items-center gap-3">
-                    <div data-ev-id="ev_d3d20796af" className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
                       <Users className="w-5 h-5 text-primary" />
                     </div>
-                    <div data-ev-id="ev_552b585a7f">
-                      <div data-ev-id="ev_b785db8ef0" className="flex items-center gap-2">
-                        <p data-ev-id="ev_b13d6b6e85" className="text-text font-medium">{fbUser.email}</p>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="text-text font-medium">{fbUser.email}</p>
                         {/* Storage Tier Badge */}
-                        <span data-ev-id="ev_5ecef27c84" className={`px-2 py-0.5 text-xs font-bold rounded-full border ${tierColors[storageTier]}`}>
+                        <span className={`px-2 py-0.5 text-xs font-bold rounded-full border ${tierColors[storageTier]}`}>
                           {formatStorageLimit(fbUser.storage_limit_mb)}
                         </span>
                       </div>
                       {fbUser.full_name &&
-                    <p data-ev-id="ev_ac397e9133" className="text-text-muted text-sm">{fbUser.full_name}</p>
+                    <p className="text-text-muted text-sm">{fbUser.full_name}</p>
                     }
                     </div>
                   </div>
 
-                  <div data-ev-id="ev_9f07117375" className="flex items-center gap-4">
-                    <div data-ev-id="ev_b8cb47d939" className="flex items-center gap-2">
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2">
                       <Calendar className="w-4 h-4 text-text-muted" />
-                      <span data-ev-id="ev_e5b569910f" className="text-text-muted text-sm">
+                      <span className="text-text-muted text-sm">
                         Seit {new Date(fbUser.created_at).toLocaleDateString('de-DE')}
                       </span>
                     </div>
 
-                    <button data-ev-id="ev_166b1cf03f"
+                    <button
                   onClick={() => handleRemoveUser(fbUser.id)}
                   disabled={actionLoading === `remove-${fbUser.id}`}
-                  className="p-2 text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
+                  className="p-2 text-destructive-text hover:bg-destructive/10 rounded-lg transition-colors"
                   title="Zugang entziehen">
 
                       {actionLoading === `remove-${fbUser.id}` ?
@@ -313,27 +313,27 @@ export default function FileboxManager() {
                 </div>
 
                 {/* Storage usage - Enhanced display */}
-                <div data-ev-id="ev_9873076872" className="mt-4 pt-4 border-t border-border">
+                <div className="mt-4 pt-4 border-t border-border">
                   {/* Storage Header with Details */}
-                  <div data-ev-id="ev_33253113db" className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                    <div data-ev-id="ev_98aae3be2c" className="flex items-center gap-3">
-                      <div data-ev-id="ev_78c6f3bc04" className={`p-2 rounded-lg ${isCritical ? 'bg-destructive/10' : isWarning ? 'bg-amber-500/10' : 'bg-primary/10'}`}>
-                        <HardDrive className={`w-5 h-5 ${isCritical ? 'text-destructive' : isWarning ? 'text-amber-500' : 'text-primary'}`} />
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <div className="flex items-center gap-3">
+                      <div className={`p-2 rounded-lg ${isCritical ? 'bg-destructive/10' : isWarning ? 'bg-amber-500/10' : 'bg-primary/10'}`}>
+                        <HardDrive className={`w-5 h-5 ${isCritical ? 'text-destructive-text' : isWarning ? 'text-amber-500' : 'text-primary'}`} />
                       </div>
-                      <div data-ev-id="ev_8e5de4b748">
-                        <div data-ev-id="ev_8a85404938" className="flex items-center gap-2">
-                          <span data-ev-id="ev_8e5e94e551" className="text-text font-medium">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-text font-medium">
                             {formatBytes(fbUser.used_storage || 0)}
                           </span>
-                          <span data-ev-id="ev_8ae4794458" className="text-text-muted">von</span>
-                          <span data-ev-id="ev_693bd57ffa" className="text-text font-medium">
+                          <span className="text-text-muted">von</span>
+                          <span className="text-text font-medium">
                             {formatStorageLimit(fbUser.storage_limit_mb)}
                           </span>
-                          <span data-ev-id="ev_ca1507267f" className={`text-sm font-medium ${isCritical ? 'text-destructive' : isWarning ? 'text-amber-500' : 'text-text-muted'}`}>
+                          <span className={`text-sm font-medium ${isCritical ? 'text-destructive-text' : isWarning ? 'text-amber-500' : 'text-text-muted'}`}>
                             ({usagePercent.toFixed(1)}%)
                           </span>
                         </div>
-                        <p data-ev-id="ev_9c5867a31f" className="text-xs text-text-muted">
+                        <p className="text-xs text-text-muted">
                           {freeSpace > 0 ? `${formatBytes(freeSpace)} frei` : 'Kein Speicherplatz mehr frei'}
                         </p>
                       </div>
@@ -341,7 +341,7 @@ export default function FileboxManager() {
                     
                     {/* Warning indicator */}
                     {(isWarning || isCritical) &&
-                  <div data-ev-id="ev_7284fcd304" className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium ${isCritical ? 'bg-destructive/10 text-destructive' : 'bg-amber-500/10 text-amber-600'}`}>
+                  <div className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium ${isCritical ? 'bg-destructive/10 text-destructive-text' : 'bg-amber-500/10 text-amber-600'}`}>
                         <AlertCircle className="w-3.5 h-3.5" />
                         {isCritical ? 'Kritisch' : 'Warnung'}
                       </div>
@@ -349,8 +349,8 @@ export default function FileboxManager() {
                   </div>
                   
                   {/* Progress Bar */}
-                  <div data-ev-id="ev_e3b796ffd5" className="h-3 bg-muted rounded-full overflow-hidden mb-4">
-                    <div data-ev-id="ev_ed7299eab6"
+                  <div className="h-3 bg-muted rounded-full overflow-hidden mb-4">
+                    <div
                   className={`h-full rounded-full transition-all ${
                   isCritical ? 'bg-destructive' : isWarning ? 'bg-amber-500' : 'bg-primary'}`
                   }
@@ -358,9 +358,9 @@ export default function FileboxManager() {
                   </div>
 
                   {/* Quick limit adjustments - Enhanced */}
-                  <div data-ev-id="ev_04e87846e2" className="flex flex-wrap items-center gap-2">
-                    <span data-ev-id="ev_5a354064b1" className="text-text-muted text-sm font-medium">Limit ändern:</span>
-                    <div data-ev-id="ev_ac4ebfe902" className="flex gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-text-muted text-sm font-medium">Limit ändern:</span>
+                    <div className="flex gap-1">
                     {LIMIT_PRESETS_MB.map((limit) => {
                       const isActive = fbUser.storage_limit_mb === limit;
                       const limitTier = limit >= 5242880 ? '5tb' : limit >= 1048576 ? '1tb' : '500gb';
@@ -370,7 +370,7 @@ export default function FileboxManager() {
                         '5tb': isActive ? 'bg-purple-500 text-white' : 'bg-purple-500/10 text-purple-600 hover:bg-purple-500/20'
                       };
                       return (
-                        <button data-ev-id="ev_6339f07003"
+                        <button
                         key={limit}
                         onClick={() => handleUpdateLimit(fbUser.id, limit)}
                         disabled={actionLoading === `update-${fbUser.id}` || isActive}
@@ -407,35 +407,35 @@ export default function FileboxManager() {
 
       {/* Add User Dialog */}
       {showAddDialog &&
-      <div data-ev-id="ev_e75cdbaee2" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div data-ev-id="ev_709b4c8704" className="bg-surface border border-border rounded-2xl p-6 w-full max-w-md">
-            <h3 data-ev-id="ev_5a4ea60c2b" className="text-lg font-semibold text-text mb-4 flex items-center gap-2">
+      <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-surface border border-border rounded-2xl p-6 w-full max-w-md">
+            <h3 className="text-lg font-semibold text-text mb-4 flex items-center gap-2">
               <UserPlus className="w-5 h-5 text-primary" />
               Benutzer zur Filebox hinzufügen
             </h3>
 
-            <div data-ev-id="ev_c5712441db" className="space-y-4">
-              <div data-ev-id="ev_31df393b79">
-                <label data-ev-id="ev_82857f4a3d" className="block text-sm font-medium text-text mb-2">Benutzer auswählen</label>
-                <select data-ev-id="ev_8dda184c3e"
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-text mb-2">Benutzer auswählen</label>
+                <select
               value={selectedUser}
               onChange={(e) => setSelectedUser(e.target.value)}
               className="w-full px-4 py-3 bg-input border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-primary/50">
 
-                  <option data-ev-id="ev_36db14a6f8" value="">Bitte wählen...</option>
+                  <option value="">Bitte wählen...</option>
                   {availableUsers.map((u) =>
-                <option data-ev-id="ev_7f5572c264" key={u.id} value={u.id}>
+                <option key={u.id} value={u.id}>
                       {u.email} {u.full_name ? `(${u.full_name})` : ''}
                     </option>
                 )}
                 </select>
               </div>
 
-              <div data-ev-id="ev_0ee4dcf377">
-                <label data-ev-id="ev_49c573be59" className="block text-sm font-medium text-text mb-2">Speicherlimit</label>
-                <div data-ev-id="ev_f77310dc5a" className="flex flex-wrap gap-2">
+              <div>
+                <label className="block text-sm font-medium text-text mb-2">Speicherlimit</label>
+                <div className="flex flex-wrap gap-2">
                   {LIMIT_PRESETS_MB.map((limit) =>
-                <button data-ev-id="ev_0b94855b9c"
+                <button
                 key={limit}
                 onClick={() => setStorageLimit(limit)}
                 className={`flex-1 px-3 py-2 rounded-lg text-sm transition-colors ${
@@ -451,14 +451,14 @@ export default function FileboxManager() {
               </div>
             </div>
 
-            <div data-ev-id="ev_4e74e2b001" className="flex justify-end gap-3 mt-6">
-              <button data-ev-id="ev_fc9156f47b"
+            <div className="flex justify-end gap-3 mt-6">
+              <button
             onClick={() => setShowAddDialog(false)}
             className="px-4 py-2 text-text-muted hover:text-text transition-colors">
 
                 Abbrechen
               </button>
-              <button data-ev-id="ev_28c223b693"
+              <button
             onClick={handleAddUser}
             disabled={!selectedUser || actionLoading === 'add'}
             className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50 flex items-center gap-2">

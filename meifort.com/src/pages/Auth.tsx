@@ -114,8 +114,8 @@ export default function Auth() {
   };
 
   return (
-    <main data-ev-id="ev_44407149b4" className="min-h-screen pt-24 pb-16 flex items-center justify-center">
-      <div data-ev-id="ev_afc0c9375a" className="w-full max-w-md px-6">
+    <main className="min-h-screen pt-24 pb-16 flex items-center justify-center">
+      <div className="w-full max-w-md px-6">
         <Link
           to="/"
           className="inline-flex items-center gap-2 text-text-muted hover:text-primary transition-colors mb-8 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded">
@@ -123,11 +123,11 @@ export default function Auth() {
           Zurück zur Startseite
         </Link>
 
-        <div data-ev-id="ev_e308a503cc" className="bg-surface border border-border rounded-xl p-8">
-          <h1 data-ev-id="ev_7bfd29c7cf" className="font-serif text-2xl font-semibold text-text mb-2 text-center">
+        <div className="bg-surface border border-border rounded-xl p-8">
+          <h1 className="font-serif text-2xl font-semibold text-text mb-2 text-center">
             {showResetForm ? 'Passwort zurücksetzen' : isLogin ? 'Anmelden' : 'Registrieren'}
           </h1>
-          <p data-ev-id="ev_c2d993fca0" className="text-text-muted text-center mb-6">
+          <p className="text-text-muted text-center mb-6">
             {showResetForm ?
             'Geben Sie Ihre E-Mail-Adresse ein' :
             isLogin ?
@@ -136,11 +136,11 @@ export default function Auth() {
           </p>
 
           {/* Error Message with aria-live */}
-          <div data-ev-id="ev_4452d3ba67" aria-live="polite" aria-atomic="true">
+          <div aria-live="polite" aria-atomic="true">
             {error &&
-            <div data-ev-id="ev_fdbf7d9204"
+            <div
             role="alert"
-            className="bg-destructive/10 border border-destructive/30 text-destructive rounded-lg p-3 mb-4 text-sm flex items-start gap-2">
+            className="bg-destructive/10 border border-destructive/30 text-destructive-text rounded-lg p-3 mb-4 text-sm flex items-start gap-2">
                 <X className="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true" />
                 {error}
               </div>
@@ -148,9 +148,9 @@ export default function Auth() {
           </div>
 
           {/* Success Message with aria-live */}
-          <div data-ev-id="ev_c539293d8e" aria-live="polite" aria-atomic="true">
+          <div aria-live="polite" aria-atomic="true">
             {message &&
-            <div data-ev-id="ev_2b30145444"
+            <div
             role="status"
             className="bg-primary/10 border border-primary/30 text-primary rounded-lg p-3 mb-4 text-sm flex items-start gap-2">
                 <Check className="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true" />
@@ -160,14 +160,14 @@ export default function Auth() {
           </div>
 
           {showResetForm ?
-          <form data-ev-id="ev_279a1477d3" onSubmit={handleResetPassword} className="flex flex-col gap-4">
-              <div data-ev-id="ev_1c29d06e2e">
-                <label data-ev-id="ev_30dd58f8ec" htmlFor="resetEmail" className="block text-sm font-medium text-text mb-2">
+          <form onSubmit={handleResetPassword} className="flex flex-col gap-4">
+              <div>
+                <label htmlFor="resetEmail" className="block text-sm font-medium text-text mb-2">
                   E-Mail
                 </label>
-                <div data-ev-id="ev_00bbb7b40a" className="relative">
+                <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-text-subtle" aria-hidden="true" />
-                  <input data-ev-id="ev_9404f783bd"
+                  <input
                 type="email"
                 id="resetEmail"
                 value={resetEmail}
@@ -180,7 +180,7 @@ export default function Auth() {
                 </div>
               </div>
 
-              <button data-ev-id="ev_1b952106b5"
+              <button
             type="submit"
             disabled={resetLoading}
             className="w-full py-3 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
@@ -188,7 +188,7 @@ export default function Auth() {
                 Link senden
               </button>
 
-              <button data-ev-id="ev_5f3b98b5c2"
+              <button
             type="button"
             onClick={() => {
               setShowResetForm(false);
@@ -199,16 +199,15 @@ export default function Auth() {
               </button>
             </form> :
 
-          <form data-ev-id="ev_f161e653b9" onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               {!isLogin &&
-            <div data-ev-id="ev_721987b473">
-                  <label data-ev-id="ev_fc133c37d5" htmlFor="fullName" className="block text-sm font-medium text-text mb-2">
+            <div>
+                  <label htmlFor="fullName" className="block text-sm font-medium text-text mb-2">
                     Vollständiger Name
                   </label>
-                  <div data-ev-id="ev_33f8ff898c" className="relative">
+                  <div className="relative">
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-text-subtle" aria-hidden="true" />
                     <input
-                  data-ev-id="ev_7ca4bfe09a"
                   type="text"
                   id="fullName"
                   value={fullName}
@@ -222,14 +221,13 @@ export default function Auth() {
                 </div>
             }
 
-              <div data-ev-id="ev_ecfafb3e47">
-                <label data-ev-id="ev_7ae1cc05ff" htmlFor="email" className="block text-sm font-medium text-text mb-2">
+              <div>
+                <label htmlFor="email" className="block text-sm font-medium text-text mb-2">
                   E-Mail
                 </label>
-                <div data-ev-id="ev_590cb55855" className="relative">
+                <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-text-subtle" aria-hidden="true" />
                   <input
-                  data-ev-id="ev_34726e64cd"
                   type="email"
                   id="email"
                   value={email}
@@ -242,14 +240,13 @@ export default function Auth() {
                 </div>
               </div>
 
-              <div data-ev-id="ev_41c437e773">
-                <label data-ev-id="ev_f10167ebc2" htmlFor="password" className="block text-sm font-medium text-text mb-2">
+              <div>
+                <label htmlFor="password" className="block text-sm font-medium text-text mb-2">
                   Passwort
                 </label>
-                <div data-ev-id="ev_0b4a854cb5" className="relative">
+                <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-text-subtle" aria-hidden="true" />
                   <input
-                  data-ev-id="ev_14c2912a96"
                   type={showPassword ? 'text' : 'password'}
                   id="password"
                   value={password}
@@ -260,7 +257,7 @@ export default function Auth() {
                   minLength={isLogin ? undefined : effectivePasswordConfig(config).minLength}
                   autoComplete={isLogin ? 'current-password' : 'new-password'} />
 
-                  <button data-ev-id="ev_629ef4472c"
+                  <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-text-subtle hover:text-text transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
@@ -275,10 +272,10 @@ export default function Auth() {
 
                 {/* Password Strength Indicator (only for registration) */}
                 {!isLogin && password.length > 0 &&
-              <div data-ev-id="ev_24b33beae8" className="mt-3">
-                    <div data-ev-id="ev_eea0ef09e1" className="flex gap-1 mb-1">
+              <div className="mt-3">
+                    <div className="flex gap-1 mb-1">
                       {[1, 2, 3, 4, 5].map((level) =>
-                  <div data-ev-id="ev_a517b39e72"
+                  <div
                   key={level}
                   className={`h-1.5 flex-1 rounded-full transition-colors ${
                   level <= passwordStrength.score ? passwordStrength.color : 'bg-border'}`
@@ -286,10 +283,10 @@ export default function Auth() {
 
                   )}
                     </div>
-                    <p data-ev-id="ev_5e54e138db" className="text-xs text-text-muted">
-                      Passwortstärke: <span data-ev-id="ev_5c064d666d" className="font-medium">{passwordStrength.label}</span>
+                    <p className="text-xs text-text-muted">
+                      Passwortstärke: <span className="font-medium">{passwordStrength.label}</span>
                     </p>
-                    <ul data-ev-id="ev_cb232ff519" className="mt-2 text-xs text-text-muted flex flex-col gap-1">
+                    <ul className="mt-2 text-xs text-text-muted flex flex-col gap-1">
                       {rules.map((rule) => {
                     const ok = rule.ok(password);
                     return (
@@ -306,8 +303,8 @@ export default function Auth() {
 
               {/* Forgot Password Link (only for login) */}
               {isLogin &&
-            <div data-ev-id="ev_8148a44ac8" className="text-right">
-                  <button data-ev-id="ev_1eb8cc21a6"
+            <div className="text-right">
+                  <button
               type="button"
               onClick={() => {
                 setShowResetForm(true);
@@ -321,7 +318,6 @@ export default function Auth() {
             }
 
               <button
-              data-ev-id="ev_c251784d80"
               type="submit"
               disabled={loading}
               className="w-full py-3 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
@@ -331,18 +327,17 @@ export default function Auth() {
               {!isLogin &&
               <p className="text-xs text-text-subtle text-center">
                   Mit der Registrierung werden Ihre Angaben gemäß der{' '}
-                  <Link to="/datenschutz" className="text-primary hover:underline">Datenschutzerklärung</Link> verarbeitet.
+                  <Link to="/datenschutz" className="text-primary underline underline-offset-2 hover:text-primary-muted">Datenschutzerklärung</Link> verarbeitet.
                 </p>
               }
             </form>
           }
 
           {!showResetForm &&
-          <div data-ev-id="ev_5f63d19e40" className="mt-6 pt-6 border-t border-border text-center">
-              <p data-ev-id="ev_58b1e8680f" className="text-text-muted text-sm">
+          <div className="mt-6 pt-6 border-t border-border text-center">
+              <p className="text-text-muted text-sm">
                 {isLogin ? 'Noch kein Konto?' : 'Bereits registriert?'}{' '}
                 <button
-                data-ev-id="ev_e407502600"
                 onClick={() => {
                   setIsLogin(!isLogin);
                   setError(null);

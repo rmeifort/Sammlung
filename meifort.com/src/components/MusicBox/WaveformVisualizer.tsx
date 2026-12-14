@@ -160,7 +160,7 @@ export default function WaveformVisualizer({
   };
 
   return (
-    <div data-ev-id="ev_548bdaa6e9"
+    <div
     ref={containerRef}
     className="relative w-full cursor-pointer select-none"
     style={{ height }}
@@ -173,10 +173,10 @@ export default function WaveformVisualizer({
     onTouchEnd={handleTouchEnd}>
 
       {isLoading ?
-      <div data-ev-id="ev_9fb1d8aa7b" className="h-full flex items-center justify-center">
-          <div data-ev-id="ev_d930e733d5" className="flex gap-1">
+      <div className="h-full flex items-center justify-center">
+          <div className="flex gap-1">
             {Array.from({ length: 20 }).map((_, i) =>
-          <div data-ev-id="ev_4110a53fc9"
+          <div
           key={i}
           className="w-1 bg-muted rounded-full animate-pulse"
           style={{
@@ -188,7 +188,7 @@ export default function WaveformVisualizer({
           </div>
         </div> :
 
-      <canvas data-ev-id="ev_1f91978c5d"
+      <canvas
       ref={canvasRef}
       className="w-full h-full" />
 

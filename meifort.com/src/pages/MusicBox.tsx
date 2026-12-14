@@ -566,7 +566,7 @@ export default function MusicBox() {
   // Loading state
   if (loading) {
     return (
-      <main data-ev-id="ev_c556a76c2a" className="min-h-screen pt-24 pb-16 flex items-center justify-center">
+      <main className="min-h-screen pt-24 pb-16 flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
       </main>);
 
@@ -575,14 +575,14 @@ export default function MusicBox() {
   // Not logged in
   if (!user) {
     return (
-      <main data-ev-id="ev_01dc007d99" className="min-h-screen pt-24 pb-16">
-        <div data-ev-id="ev_d5ae24bc69" className="max-w-2xl mx-auto px-6 text-center">
-          <div data-ev-id="ev_ffda406c55" className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
+      <main className="min-h-screen pt-24 pb-16">
+        <div className="max-w-2xl mx-auto px-6 text-center">
+          <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
             <Music className="w-10 h-10 text-primary" />
           </div>
-          <h1 data-ev-id="ev_7ac5b0e32d" className="font-serif text-3xl font-semibold text-text mb-4">Musikbox</h1>
-          <p data-ev-id="ev_95e96ec70f" className="text-text-muted mb-8">Bitte melden Sie sich an, um auf die Musikbox zuzugreifen.</p>
-          <Link data-ev-id="ev_2069958469" to="/anmelden" className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors">
+          <h1 className="font-serif text-3xl font-semibold text-text mb-4">Musikbox</h1>
+          <p className="text-text-muted mb-8">Bitte melden Sie sich an, um auf die Musikbox zuzugreifen.</p>
+          <Link to="/anmelden" className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors">
             Jetzt anmelden
           </Link>
         </div>
@@ -593,43 +593,43 @@ export default function MusicBox() {
   // No access - show request form
   if (!canListen) {
     return (
-      <main data-ev-id="ev_8929a0a0e8" className="min-h-screen pt-24 pb-16">
-        <div data-ev-id="ev_091197e273" className="max-w-2xl mx-auto px-6">
-          <Link data-ev-id="ev_037a405081" to="/" className="inline-flex items-center gap-2 text-text-muted hover:text-text mb-8 transition-colors">
+      <main className="min-h-screen pt-24 pb-16">
+        <div className="max-w-2xl mx-auto px-6">
+          <Link to="/" className="inline-flex items-center gap-2 text-text-muted hover:text-text mb-8 transition-colors">
             <ArrowLeft className="w-4 h-4" />
             Zurück zur Startseite
           </Link>
 
-          <div data-ev-id="ev_9f6e3b18b5" className="text-center">
-            <div data-ev-id="ev_3a953c4b18" className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
+          <div className="text-center">
+            <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
               <Lock className="w-10 h-10 text-primary" />
             </div>
-            <h1 data-ev-id="ev_2a9a26bf75" className="font-serif text-3xl font-semibold text-text mb-4">Musikbox</h1>
-            <p data-ev-id="ev_a99ea8678c" className="text-text-muted mb-8">Der Zugriff auf die Musikbox ist beschränkt. Fordern Sie Zugang an.</p>
+            <h1 className="font-serif text-3xl font-semibold text-text mb-4">Musikbox</h1>
+            <p className="text-text-muted mb-8">Der Zugriff auf die Musikbox ist beschränkt. Fordern Sie Zugang an.</p>
 
             {hasRequested ?
-            <div data-ev-id="ev_b27e59ebe5" className="bg-primary/10 border border-primary/30 rounded-xl p-6">
-                <p data-ev-id="ev_70dcda5ebc" className="text-primary">Ihre Anfrage wurde gesendet und wird geprüft.</p>
+            <div className="bg-primary/10 border border-primary/30 rounded-xl p-6">
+                <p className="text-primary">Ihre Anfrage wurde gesendet und wird geprüft.</p>
               </div> :
 
-            <div id="music-access-request" data-ev-id="ev_e8a5393cbd" className="bg-surface border border-border rounded-xl p-6 max-w-md mx-auto">
+            <div id="music-access-request" className="bg-surface border border-border rounded-xl p-6 max-w-md mx-auto">
                 {message &&
-              <div data-ev-id="ev_bdeefa5030" className={`mb-4 p-3 rounded-lg text-sm ${message.type === 'success' ? 'bg-primary/10 text-primary' : 'bg-destructive/10 text-destructive'}`}>
+              <div className={`mb-4 p-3 rounded-lg text-sm ${message.type === 'success' ? 'bg-primary/10 text-primary' : 'bg-destructive/10 text-destructive-text'}`}>
                     {message.text}
                   </div>
               }
 
-                <div data-ev-id="ev_470157cdfd" className="flex flex-col gap-4 mb-4">
-                  <select data-ev-id="ev_4d0a41a458"
+                <div className="flex flex-col gap-4 mb-4">
+                  <select
                 value={requestType}
                 onChange={(e) => setRequestType(e.target.value as 'listen' | 'upload')}
                 className="w-full px-4 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none">
 
-                    <option data-ev-id="ev_f5bfcc0b3d" value="listen">Musik hören</option>
-                    <option data-ev-id="ev_44729a84df" value="upload">Musik hochladen</option>
+                    <option value="listen">Musik hören</option>
+                    <option value="upload">Musik hochladen</option>
                   </select>
 
-                  <textarea data-ev-id="ev_58fa178339"
+                  <textarea
                 value={requestMessage}
                 onChange={(e) => setRequestMessage(e.target.value)}
                 placeholder="Optionale Nachricht..."
@@ -638,7 +638,7 @@ export default function MusicBox() {
 
                 </div>
 
-                <button data-ev-id="ev_68f82d658c"
+                <button
               onClick={handleRequestAccess}
               disabled={submitting}
               className="w-full py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50">
@@ -655,30 +655,30 @@ export default function MusicBox() {
 
   // Has access - show music player
   return (
-    <main data-ev-id="ev_fcf6f63648" className="min-h-screen pt-24 pb-48">
-      <div data-ev-id="ev_93b8ce0965" className="max-w-5xl mx-auto px-6">
-        <Link data-ev-id="ev_863d7e1a93" to="/" className="inline-flex items-center gap-2 text-text-muted hover:text-text mb-8 transition-colors">
+    <main className="min-h-screen pt-24 pb-48">
+      <div className="max-w-5xl mx-auto px-6">
+        <Link to="/" className="inline-flex items-center gap-2 text-text-muted hover:text-text mb-8 transition-colors">
           <ArrowLeft className="w-4 h-4" />
           Zurück zur Startseite
         </Link>
 
-        <header id="music-header" data-ev-id="ev_eebe0d14d2" className="mb-6">
-          <div data-ev-id="ev_e48331f65d" className="flex items-center justify-between gap-4">
-            <div data-ev-id="ev_0a1731fe4e" className="flex items-center gap-3">
-              <div data-ev-id="ev_641021269b" className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+        <header id="music-header" className="mb-6">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
                 <Music className="w-5 h-5 text-primary" />
               </div>
-              <div data-ev-id="ev_41fd0bbde2">
-                <h1 data-ev-id="ev_527d329dea" className="text-2xl font-semibold text-text">Musikbox</h1>
-                <p data-ev-id="ev_484ef86ee6" className="text-sm text-text-muted">{tracks.length} Titel</p>
+              <div>
+                <h1 className="text-2xl font-semibold text-text">Musikbox</h1>
+                <p className="text-sm text-text-muted">{tracks.length} Titel</p>
               </div>
             </div>
 
             {canUpload && activeTab === 'library' &&
-            <div data-ev-id="ev_a8aa2ab374">
-                <input data-ev-id="ev_e9526e514e" ref={fileInputRef} type="file" accept="audio/*" multiple onChange={handleFileUpload} className="hidden" />
-                <input data-ev-id="ev_921b0fcd4e" ref={coverInputRef} type="file" accept="image/*" onChange={handleCoverSelect} className="hidden" />
-                <button data-ev-id="ev_4387f067a6"
+            <div>
+                <input ref={fileInputRef} type="file" accept="audio/*" multiple onChange={handleFileUpload} className="hidden" />
+                <input ref={coverInputRef} type="file" accept="image/*" onChange={handleCoverSelect} className="hidden" />
+                <button
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
               className="flex items-center gap-2 px-3 py-2 text-sm bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50">
@@ -695,8 +695,8 @@ export default function MusicBox() {
         </header>
 
         {/* Tab Navigation */}
-        <nav data-ev-id="ev_30f75ed8d1" className="mb-5">
-          <div data-ev-id="ev_52a1f0ac52" className="inline-flex flex-wrap gap-1 bg-muted/40 rounded-lg p-1">
+        <nav className="mb-5">
+          <div className="inline-flex flex-wrap gap-1 bg-muted/40 rounded-lg p-1">
             {[
             { id: 'library' as const, label: 'Musik', icon: Music },
             { id: 'playlists' as const, label: 'Playlists', icon: ListMusic },
@@ -704,7 +704,7 @@ export default function MusicBox() {
             { id: 'history' as const, label: 'Verlauf', icon: Clock },
             { id: 'search' as const, label: 'Suche', icon: Search }].
             map((tab) =>
-            <button data-ev-id="ev_84892da364"
+            <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             title={tab.label}
@@ -715,7 +715,7 @@ export default function MusicBox() {
             }>
 
                 <tab.icon className="w-4 h-4" />
-                <span data-ev-id="ev_832f7541ce" className="hidden sm:inline">{tab.label}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
               </button>
             )}
           </div>
@@ -723,25 +723,25 @@ export default function MusicBox() {
 
         {/* Message */}
         {message &&
-        <div data-ev-id="ev_90846f2345" className={`mb-4 p-4 rounded-xl flex items-center justify-between ${message.type === 'success' ? 'bg-primary/10 text-primary' : 'bg-destructive/10 text-destructive'}`}>
-            <span data-ev-id="ev_4ca2e0f964">{message.text}</span>
-            <button data-ev-id="ev_b68eba681e" onClick={() => setMessage(null)} className="p-1 hover:bg-black/10 rounded"><X className="w-4 h-4" /></button>
+        <div className={`mb-4 p-4 rounded-xl flex items-center justify-between ${message.type === 'success' ? 'bg-primary/10 text-primary' : 'bg-destructive/10 text-destructive-text'}`}>
+            <span>{message.text}</span>
+            <button onClick={() => setMessage(null)} className="p-1 hover:bg-black/10 rounded"><X className="w-4 h-4" /></button>
           </div>
         }
 
         {/* Tab Content */}
         {activeTab === 'library' &&
-        <div data-ev-id="ev_a19b1db1f1" id="music-library">
+        <div id="music-library">
             {/* View Toggle for Library */}
-            <div data-ev-id="ev_645cb360ac" className="flex items-center justify-between mb-4">
-              <div data-ev-id="ev_4a540b8d3c" className="flex items-center bg-muted rounded-lg p-1">
-                <button data-ev-id="ev_2102534543"
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center bg-muted rounded-lg p-1">
+                <button
               onClick={() => setViewMode('albums')}
               className={`p-2 rounded-md transition-colors ${viewMode === 'albums' ? 'bg-surface text-primary shadow-sm' : 'text-text-muted hover:text-text'}`}>
 
                   <LayoutGrid className="w-4 h-4" />
                 </button>
-                <button data-ev-id="ev_c8b3c288a0"
+                <button
               onClick={() => {setViewMode('tracks');setSelectedAlbum(null);}}
               className={`p-2 rounded-md transition-colors ${viewMode === 'tracks' ? 'bg-surface text-primary shadow-sm' : 'text-text-muted hover:text-text'}`}>
 
@@ -750,12 +750,12 @@ export default function MusicBox() {
               </div>
               
               {canUpload && selectedAlbum && selectedAlbum.id !== UNASSIGNED_ALBUM.id &&
-            <button data-ev-id="ev_9f15a2ffc3"
+            <button
             onClick={() => {setAlbumToManage(selectedAlbum);setShowTrackAssignment(true);}}
             className="flex items-center gap-2 px-3 py-2 bg-surface border border-border rounded-lg text-text-muted hover:text-text hover:border-primary/30 transition-colors">
 
                   <Settings2 className="w-4 h-4" />
-                  <span data-ev-id="ev_3edc7e4ea6" className="hidden sm:inline">Titel verwalten</span>
+                  <span className="hidden sm:inline">Titel verwalten</span>
                 </button>
             }
             </div>
@@ -776,7 +776,7 @@ export default function MusicBox() {
             {(viewMode === 'tracks' || selectedAlbum) &&
           <>
                 {selectedAlbum &&
-            <button data-ev-id="ev_26ccfd9776"
+            <button
             onClick={() => setSelectedAlbum(null)}
             className="flex items-center gap-2 text-text-muted hover:text-text mb-4 transition-colors">
 
@@ -815,18 +815,18 @@ export default function MusicBox() {
             })()}
 
                 {filteredTracks.length === 0 ?
-            <div data-ev-id="ev_5057f4a6c7" className="text-center py-12 text-text-muted">
+            <div className="text-center py-12 text-text-muted">
                     <Music className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                    <p data-ev-id="ev_ad9aba8ad3">Keine Titel gefunden</p>
+                    <p>Keine Titel gefunden</p>
                   </div> :
 
-            <div data-ev-id="ev_1a770dd053" className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1">
                     {filteredTracks.map((track, index) => {
                 const isCurrentTrack = music.currentTrack?.id === track.id;
                 const isFavorite = music.isFavorite(track.id);
 
                 return (
-                  <div data-ev-id="ev_f396aaa3d7"
+                  <div
                   key={track.id}
                   draggable={canUpload && !selectedAlbum}
                   onDragStart={(e) => handleDragStart(e, track.id)}
@@ -839,40 +839,40 @@ export default function MusicBox() {
                   dragOverId === track.id ? 'border-t-2 border-primary' : ''}`}>
 
                           {canUpload && !selectedAlbum &&
-                    <div data-ev-id="ev_3f91f7fbdd" className="cursor-grab text-text-muted hover:text-text">
+                    <div className="cursor-grab text-text-muted hover:text-text">
                               <GripVertical className="w-4 h-4" />
                             </div>
                     }
 
-                          <span data-ev-id="ev_18e67f78f6" className="w-6 text-center text-sm text-text-muted">
+                          <span className="w-6 text-center text-sm text-text-muted">
                             {selectedAlbum ? track.track_number || index + 1 : index + 1}
                           </span>
 
-                          <div data-ev-id="ev_90ec6fc8ae" className="relative cursor-pointer" onClick={() => handlePlay(track)}>
+                          <div className="relative cursor-pointer" onClick={() => handlePlay(track)}>
                             {track.coverUrl ?
-                      <img data-ev-id="ev_7f71123a08" src={track.coverUrl} alt={track.title} className="w-12 h-12 rounded-lg object-cover" /> :
+                      <img src={track.coverUrl} alt={track.title} className="w-12 h-12 rounded-lg object-cover" /> :
 
-                      <div data-ev-id="ev_392b1424eb"
+                      <div
                       className="w-12 h-12 rounded-lg flex items-center justify-center"
                       style={{ background: `linear-gradient(135deg, hsl(${track.title.charCodeAt(0) * 7 % 360}, 70%, 60%), hsl(${(track.title.charCodeAt(0) * 7 + 40) % 360}, 70%, 45%))` }}>
 
                                 <Disc3 className={`w-6 h-6 text-white/90 ${isCurrentTrack && music.isPlaying ? 'animate-spin' : ''}`} style={{ animationDuration: '3s' }} />
                               </div>
                       }
-                            <div data-ev-id="ev_42f769cbbf" className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
                               {isCurrentTrack && music.isPlaying ? <Pause className="w-5 h-5 text-white" /> : <Play className="w-5 h-5 text-white" />}
                             </div>
                           </div>
 
-                          <div data-ev-id="ev_158f7a5fbf" className="flex-1 min-w-0">
+                          <div className="flex-1 min-w-0">
                             {editingId === track.id ?
-                      <div data-ev-id="ev_7ed8652d3c" className="flex flex-col gap-2">
-                                <input data-ev-id="ev_ce9d2798ab"
+                      <div className="flex flex-col gap-2">
+                                <input
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
                         className="px-2 py-1 bg-muted rounded border border-border focus:border-primary focus:outline-none text-sm" />
 
-                                <input data-ev-id="ev_c7318961a0"
+                                <input
                         value={editArtist}
                         onChange={(e) => setEditArtist(e.target.value)}
                         placeholder="Künstler"
@@ -881,20 +881,20 @@ export default function MusicBox() {
                               </div> :
 
                       <>
-                                <p data-ev-id="ev_c340c1224d" className="font-medium truncate">{track.title}</p>
-                                <p data-ev-id="ev_7b3eb59a99" className="text-sm text-text-muted truncate">{track.artist || 'Unbekannt'}</p>
+                                <p className="font-medium truncate">{track.title}</p>
+                                <p className="text-sm text-text-muted truncate">{track.artist || 'Unbekannt'}</p>
                               </>
                       }
                           </div>
 
                           {track.duration &&
-                    <span data-ev-id="ev_2b3f0184ba" className="text-sm text-text-muted hidden sm:block">
+                    <span className="text-sm text-text-muted hidden sm:block">
                               {formatTime(track.duration)}
                             </span>
                     }
 
                           {/* Favorite - always visible for better UX */}
-                          <button data-ev-id="ev_c5e9e77e74"
+                          <button
                     onClick={() => music.toggleFavorite(track.id)}
                     className={`p-1.5 rounded-full transition-colors ${
                     isFavorite ? 'text-red-500' : 'text-text-subtle hover:text-red-400'}`
@@ -904,9 +904,9 @@ export default function MusicBox() {
                           </button>
 
                           {/* Quick Actions für normale Nutzer */}
-                          <div data-ev-id="ev_4b05faed0c" className="flex items-center gap-1">
+                          <div className="flex items-center gap-1">
                             {/* Queue Button */}
-                            <button data-ev-id="ev_40a8f82075"
+                            <button
                       onClick={() => music.addToQueue(track)}
                       className="p-1.5 rounded-full text-text-subtle hover:text-primary hover:bg-primary/10 transition-colors"
                       title="Zur Warteschlange">
@@ -916,17 +916,17 @@ export default function MusicBox() {
 
                             {/* More menu */}
                             {editingId === track.id ?
-                      <div data-ev-id="ev_839f4605cd" className="flex items-center gap-1">
-                                <button data-ev-id="ev_d1b9fe7e2c" onClick={() => handleSaveEdit(track.id)} className="p-2 text-primary hover:bg-primary/10 rounded-full">
+                      <div className="flex items-center gap-1">
+                                <button onClick={() => handleSaveEdit(track.id)} className="p-2 text-primary hover:bg-primary/10 rounded-full">
                                   <Save className="w-4 h-4" />
                                 </button>
-                                <button data-ev-id="ev_21bde6121f" onClick={() => setEditingId(null)} className="p-2 text-text-muted hover:bg-muted rounded-full">
+                                <button onClick={() => setEditingId(null)} className="p-2 text-text-muted hover:bg-muted rounded-full">
                                   <X className="w-4 h-4" />
                                 </button>
                               </div> :
 
-                      <div data-ev-id="ev_20250b79e5" className="relative">
-                                <button data-ev-id="ev_ceca088172"
+                      <div className="relative">
+                                <button
                         onClick={() => setMenuOpenId(menuOpenId === track.id ? null : track.id)}
                         className="p-2 rounded-full text-text-muted opacity-0 group-hover:opacity-100 hover:text-text hover:bg-muted transition-all">
 
@@ -934,15 +934,15 @@ export default function MusicBox() {
                                 </button>
 
                                 {menuOpenId === track.id &&
-                        <div data-ev-id="ev_97ee7d82ea" className="absolute right-0 top-10 w-44 bg-surface border border-border rounded-xl shadow-xl overflow-hidden z-20">
-                                    <button data-ev-id="ev_925b81af2e"
+                        <div className="absolute right-0 top-10 w-44 bg-surface border border-border rounded-xl shadow-xl overflow-hidden z-20">
+                                    <button
                           onClick={() => {setTrackForPlaylist(track);setMenuOpenId(null);}}
                           className="w-full px-4 py-2.5 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2.5">
 
                                       <ListMusic className="w-4 h-4 text-text-muted" />
                                       Zu Playlist
                                     </button>
-                                    <button data-ev-id="ev_ac2a5bbcac"
+                                    <button
                           onClick={() => {handleDownload(track);setMenuOpenId(null);}}
                           className="w-full px-4 py-2.5 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2.5">
 
@@ -951,24 +951,24 @@ export default function MusicBox() {
                                     </button>
                                     {canUpload &&
                           <>
-                                        <div data-ev-id="ev_ad61b3bf48" className="border-t border-border my-1" />
-                                        <button data-ev-id="ev_833d673132"
+                                        <div className="border-t border-border my-1" />
+                                        <button
                             onClick={() => {setSelectedTrackForCover(track.id);coverInputRef.current?.click();setMenuOpenId(null);}}
                             className="w-full px-4 py-2.5 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2.5">
 
                                           <ImagePlus className="w-4 h-4 text-text-muted" />
                                           Cover ändern
                                         </button>
-                                        <button data-ev-id="ev_68715ecc40"
+                                        <button
                             onClick={() => {handleEdit(track);setMenuOpenId(null);}}
                             className="w-full px-4 py-2.5 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2.5">
 
                                           <Edit2 className="w-4 h-4 text-text-muted" />
                                           Bearbeiten
                                         </button>
-                                        <button data-ev-id="ev_3e8d5fa716"
+                                        <button
                             onClick={() => {handleDelete(track);setMenuOpenId(null);}}
-                            className="w-full px-4 py-2.5 text-left text-sm text-destructive hover:bg-destructive/10 transition-colors flex items-center gap-2.5">
+                            className="w-full px-4 py-2.5 text-left text-sm text-destructive-text hover:bg-destructive/10 transition-colors flex items-center gap-2.5">
 
                                           <Trash2 className="w-4 h-4" />
                                           Löschen
@@ -992,25 +992,25 @@ export default function MusicBox() {
         }
 
         {activeTab === 'playlists' &&
-        <div data-ev-id="ev_b28ee125c3" id="music-playlists">
+        <div id="music-playlists">
           <PlaylistManager userId={user.id} tracks={tracks} onPlayPlaylist={handlePlayAll} />
         </div>
         }
 
         {activeTab === 'history' &&
-        <div data-ev-id="ev_ffbacc9835" id="music-history">
+        <div id="music-history">
           <PlayHistory tracks={tracks} onAddToPlaylist={setTrackForPlaylist} />
         </div>
         }
 
         {activeTab === 'favorites' &&
-        <div data-ev-id="ev_c9d1d12c79" id="music-favorites">
+        <div id="music-favorites">
           <FavoritesView tracks={tracks} onAddToPlaylist={setTrackForPlaylist} onPlayAll={handlePlayAll} />
         </div>
         }
 
         {activeTab === 'search' &&
-        <div data-ev-id="ev_b03b9a029d" id="music-search">
+        <div id="music-search">
           <AdvancedSearch
             tracks={tracks}
             albums={albums}
@@ -1052,15 +1052,15 @@ export default function MusicBox() {
 
       {/* Cover Crop Modal */}
       {cropModalOpen && cropImageSrc &&
-      <div data-ev-id="ev_d22b41b065" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div data-ev-id="ev_35041610e6" className="bg-surface rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden">
-            <div data-ev-id="ev_ecb1e543d0" className="flex items-center justify-between p-4 border-b border-border">
-              <h3 data-ev-id="ev_d55cfe9ae6" className="text-lg font-semibold text-text">Cover zuschneiden</h3>
-              <button data-ev-id="ev_b949c5b212" onClick={closeCropModal} className="p-2 text-text-muted hover:text-text hover:bg-muted rounded-lg transition-colors">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="bg-surface rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden">
+            <div className="flex items-center justify-between p-4 border-b border-border">
+              <h3 className="text-lg font-semibold text-text">Cover zuschneiden</h3>
+              <button onClick={closeCropModal} className="p-2 text-text-muted hover:text-text hover:bg-muted rounded-lg transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div data-ev-id="ev_79781f87f3" className="p-4 flex justify-center bg-muted/30">
+            <div className="p-4 flex justify-center bg-muted/30">
               <ReactCrop
               crop={crop}
               onChange={(c) => setCrop(c)}
@@ -1069,17 +1069,17 @@ export default function MusicBox() {
               circularCrop={false}
               className="max-h-[50vh]">
 
-                <img data-ev-id="ev_407e66801c" ref={cropImageRef} src={cropImageSrc} alt="Zuschneiden" onLoad={onImageLoad} className="max-h-[50vh] object-contain" />
+                <img ref={cropImageRef} src={cropImageSrc} alt="Zuschneiden" onLoad={onImageLoad} className="max-h-[50vh] object-contain" />
               </ReactCrop>
             </div>
-            <div data-ev-id="ev_861cb3f728" className="flex items-center justify-between p-4 border-t border-border bg-muted/20">
-              <p data-ev-id="ev_c88dce20fe" className="text-text-muted text-sm">Ziehen Sie den Rahmen, um den Ausschnitt anzupassen</p>
-              <div data-ev-id="ev_c572acf7f0" className="flex items-center gap-2">
-                <button data-ev-id="ev_bce55e348f" onClick={closeCropModal} className="flex items-center gap-2 px-4 py-2 text-text-muted hover:text-text border border-border rounded-lg hover:bg-muted transition-colors">
+            <div className="flex items-center justify-between p-4 border-t border-border bg-muted/20">
+              <p className="text-text-muted text-sm">Ziehen Sie den Rahmen, um den Ausschnitt anzupassen</p>
+              <div className="flex items-center gap-2">
+                <button onClick={closeCropModal} className="flex items-center gap-2 px-4 py-2 text-text-muted hover:text-text border border-border rounded-lg hover:bg-muted transition-colors">
                   <RotateCcw className="w-4 h-4" />
                   Abbrechen
                 </button>
-                <button data-ev-id="ev_bccb6b5b5d"
+                <button
               onClick={handleCoverUpload}
               disabled={!completedCrop || uploadingCoverId !== null}
               className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50">
@@ -1095,7 +1095,7 @@ export default function MusicBox() {
 
       {/* Click outside to close menu */}
       {menuOpenId &&
-      <div data-ev-id="ev_4e85da8cbb" className="fixed inset-0 z-10" onClick={() => setMenuOpenId(null)} />
+      <div className="fixed inset-0 z-10" onClick={() => setMenuOpenId(null)} />
       }
     </main>);
 

@@ -6,18 +6,22 @@
 # Aufruf:  npm run backup
 #          BACKUP_DIR=/Volumes/Platte/meifort npm run backup   (anderes Ziel)
 #          KEEP=30 npm run backup                              (Anzahl aufbewahrter Sicherungen)
+#          MIRROR_DIR= npm run backup                          (ohne Zweitkopie)
 #
 # Ziel standardmäßig: ~/Backups/meifort.com/<Datum_Uhrzeit>/
+# Zweitkopie: iCloud Drive/Backups/meifort.com/ (die letzten MIRROR_KEEP=7 Sicherungen)
 # Zugangsdaten: supabase/.env.prod (SUPABASE_DB_PASSWORD, nicht im Git).
 #
 # Wiederherstellen (Beispiel, in eine leere Datenbank):
 #   gunzip -c roles.sql.gz schema.sql.gz data.sql.gz | psql "<Verbindungs-URL>"
-#   supabase storage cp -r <Sicherung>/storage/photos ss:///photos --remote --experimental
+#   Dateien: je Bucket mit "supabase storage cp -r <Sicherung>/storage/<bucket>/… ss:///<bucket>/… --remote --experimental"
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 BACKUP_ROOT="${BACKUP_DIR:-$HOME/Backups/meifort.com}"
 KEEP="${KEEP:-14}"
+MIRROR_DIR="${MIRROR_DIR-$HOME/Library/Mobile Documents/com~apple~CloudDocs/Backups/meifort.com}"
+MIRROR_KEEP="${MIRROR_KEEP:-7}"
 BUCKETS=(photos music filebox)
 
 die() { printf '\033[31mFehler: %s\033[0m\n' "$*" >&2; exit 1; }
@@ -60,8 +64,8 @@ dump data.sql --data-only --use-copy
 
 for b in "${BUCKETS[@]}"; do
   step "Storage: $b"
-  mkdir -p "$PARTIAL/storage/$b"
-  run supabase storage cp -r "ss:///$b" "$PARTIAL/storage/$b" --remote --experimental -j 4
+  # legt den Ordner storage/<bucket>/ selbst an
+  run supabase storage cp -r "ss:///$b" "$PARTIAL/storage" --remote --experimental -j 4
 done
 
 mv "$PARTIAL" "$TARGET"
@@ -76,4 +80,17 @@ OLD=$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '20??-??-??_????
 if [[ -n "$OLD" ]]; then
   step "Entferne alte Sicherungen (behalte $KEEP)"
   while IFS= read -r d; do echo "  $d"; rm -rf "$d"; done <<< "$OLD"
+fi
+
+# Zweitkopie (z. B. iCloud Drive), damit eine Sicherung auch einen Defekt dieses Macs übersteht
+prune() { # $1 = Ordner, $2 = Anzahl behalten
+  find "$1" -mindepth 1 -maxdepth 1 -type d -name '20??-??-??_??????' | sort -r | tail -n +"$(($2 + 1))" |
+    while IFS= read -r d; do echo "  entferne $d"; rm -rf "$d"; done
+}
+if [[ -n "$MIRROR_DIR" ]]; then
+  step "Zweitkopie nach $MIRROR_DIR"
+  mkdir -p "$MIRROR_DIR"
+  rsync -a "$TARGET" "$MIRROR_DIR/"
+  printf 'Kopiert: %s\n' "$(du -sh "$MIRROR_DIR/$(basename "$TARGET")" | cut -f1)"
+  prune "$MIRROR_DIR" "$MIRROR_KEEP"
 fi

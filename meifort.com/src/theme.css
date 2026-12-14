@@ -21,10 +21,11 @@
 
 	--color-text: #f5f5f7;
 	--color-text-muted: #8a8a9a;
-	--color-text-subtle: #5a5a6a;
+	--color-text-subtle: #84849a; /* WCAG AA (≥ 4,5:1) auf allen Hintergründen */
 
 	--color-destructive: #dc2626;
 	--color-destructive-foreground: #ffffff;
+	--color-destructive-text: #f87171; /* Fehlertext auf dunklem Grund, WCAG AA */
 
 	--color-muted: #1a1a24;
 	--color-muted-foreground: #8a8a9a;

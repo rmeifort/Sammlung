@@ -318,9 +318,9 @@ export default function WebDavHelp({ onClose, webdavUrl }: WebDavHelpProps) {
               <div className="bg-muted/50 rounded-lg p-4 text-sm text-text-muted">
                 <p className="font-medium text-text mb-1">Alternative Programme</p>
                 <p>
-                  <a href="https://cyberduck.io" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Cyberduck</a>,{' '}
-                  <a href="https://mountainduck.io" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Mountain Duck</a>,{' '}
-                  <a href="https://winscp.net" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">WinSCP</a> – Verbindungstyp
+                  <a href="https://cyberduck.io" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 hover:text-primary-muted">Cyberduck</a>,{' '}
+                  <a href="https://mountainduck.io" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 hover:text-primary-muted">Mountain Duck</a>,{' '}
+                  <a href="https://winscp.net" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 hover:text-primary-muted">WinSCP</a> – Verbindungstyp
                   „WebDAV ({insecure ? 'HTTP' : 'HTTPS'})“, Server-URL und Zugangsdaten wie oben. Diese Programme benötigen keine Registry-Änderung.
                 </p>
               </div>

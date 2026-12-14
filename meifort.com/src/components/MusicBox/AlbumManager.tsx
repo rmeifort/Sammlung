@@ -234,7 +234,7 @@ export default function AlbumManager({
       eq('album_id', album.id);
 
       // Eigenes Album-Cover löschen (Titel-Cover bleiben erhalten)
-      if (isOwnAlbumCover(album.cover_image_path)) {
+      if (album.cover_image_path && isOwnAlbumCover(album.cover_image_path)) {
         await supabase.storage.from('music').remove([album.cover_image_path]);
       }
 
@@ -480,23 +480,23 @@ export default function AlbumManager({
 
   if (loading) {
     return (
-      <div data-ev-id="ev_cfb32543a4" className="flex items-center justify-center py-12">
+      <div className="flex items-center justify-center py-12">
         <Loader2 className="w-6 h-6 text-primary animate-spin" />
       </div>);
 
   }
 
   return (
-    <div data-ev-id="ev_2e06ea7700" className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       {/* Header */}
-      <div data-ev-id="ev_d01d225d6b" className="flex items-center justify-between">
-        <h2 data-ev-id="ev_8b3f70c26b" className="text-sm font-semibold text-text flex items-center gap-2">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-text flex items-center gap-2">
           <Disc3 className="w-4 h-4 text-primary" />
           Alben
-          <span data-ev-id="ev_62ee66a6db" className="text-text-muted font-normal">({albums.length})</span>
+          <span className="text-text-muted font-normal">({albums.length})</span>
         </h2>
         {canUpload && !creating && !editingId &&
-        <button data-ev-id="ev_f93d6572e9"
+        <button
         onClick={handleCreate}
         className="flex items-center gap-1.5 px-2.5 py-1 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors text-xs">
 
@@ -507,7 +507,7 @@ export default function AlbumManager({
       </div>
 
       {/* Hidden file input */}
-      <input data-ev-id="ev_898aac5fc0"
+      <input
       ref={coverInputRef}
       type="file"
       accept="image/*"
@@ -517,11 +517,11 @@ export default function AlbumManager({
 
       {/* Message */}
       {message &&
-      <div data-ev-id="ev_84bbf97eec"
+      <div
       className={`p-3 rounded-lg text-sm ${
       message.type === 'success' ?
       'bg-primary/10 border border-primary/30 text-primary' :
-      'bg-destructive/10 border border-destructive/30 text-destructive'}`
+      'bg-destructive/10 border border-destructive/30 text-destructive-text'}`
       }>
 
           {message.text}
@@ -530,14 +530,14 @@ export default function AlbumManager({
 
       {/* Create/Edit Form */}
       {(creating || editingId) &&
-      <div data-ev-id="ev_5aee1e8786" className="bg-surface border border-border rounded-xl p-4">
-          <h3 data-ev-id="ev_538c339842" className="font-medium text-text mb-4">
+      <div className="bg-surface border border-border rounded-xl p-4">
+          <h3 className="font-medium text-text mb-4">
             {creating ? 'Neues Album erstellen' : 'Album bearbeiten'}
           </h3>
-          <div data-ev-id="ev_c7c8e7924a" className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div data-ev-id="ev_908da47065">
-              <label data-ev-id="ev_7be0deb035" className="block text-text-muted text-sm mb-1">Titel *</label>
-              <input data-ev-id="ev_a8f2cc28c1"
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-text-muted text-sm mb-1">Titel *</label>
+              <input
             type="text"
             value={formData.title}
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
@@ -545,9 +545,9 @@ export default function AlbumManager({
             placeholder="Albumtitel" />
 
             </div>
-            <div data-ev-id="ev_0a51c350b3">
-              <label data-ev-id="ev_52387fdd6c" className="block text-text-muted text-sm mb-1">Künstler</label>
-              <input data-ev-id="ev_aea9a46efd"
+            <div>
+              <label className="block text-text-muted text-sm mb-1">Künstler</label>
+              <input
             type="text"
             value={formData.artist}
             onChange={(e) => setFormData({ ...formData, artist: e.target.value })}
@@ -555,9 +555,9 @@ export default function AlbumManager({
             placeholder="Künstlername" />
 
             </div>
-            <div data-ev-id="ev_b77cc7229b">
-              <label data-ev-id="ev_0e1a3459f0" className="block text-text-muted text-sm mb-1">Erscheinungsjahr</label>
-              <input data-ev-id="ev_1f2c100192"
+            <div>
+              <label className="block text-text-muted text-sm mb-1">Erscheinungsjahr</label>
+              <input
             type="number"
             value={formData.release_year}
             onChange={(e) => setFormData({ ...formData, release_year: e.target.value })}
@@ -567,9 +567,9 @@ export default function AlbumManager({
             max="2100" />
 
             </div>
-            <div data-ev-id="ev_c642544b0c" className="md:col-span-2">
-              <label data-ev-id="ev_f06eadc646" className="block text-text-muted text-sm mb-1">Beschreibung</label>
-              <textarea data-ev-id="ev_9661be4d6d"
+            <div className="md:col-span-2">
+              <label className="block text-text-muted text-sm mb-1">Beschreibung</label>
+              <textarea
             value={formData.description}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
             rows={3}
@@ -611,7 +611,7 @@ export default function AlbumManager({
                   <button
                     type="button"
                     onClick={() => setCoverChoice(null)}
-                    className="flex items-center gap-2 px-3 py-1.5 text-destructive hover:bg-destructive/10 rounded-lg text-sm">
+                    className="flex items-center gap-2 px-3 py-1.5 text-destructive-text hover:bg-destructive/10 rounded-lg text-sm">
 
                         <ImageOff className="w-4 h-4" />
                         Cover entfernen
@@ -646,8 +646,8 @@ export default function AlbumManager({
               </div>);
 
         })()}
-          <div data-ev-id="ev_6fc15743df" className="flex justify-end gap-2 mt-4">
-            <button data-ev-id="ev_f05f26a783"
+          <div className="flex justify-end gap-2 mt-4">
+            <button
           onClick={() => {
             setCreating(false);
             setEditingId(null);
@@ -657,7 +657,7 @@ export default function AlbumManager({
 
               Abbrechen
             </button>
-            <button data-ev-id="ev_a961577545"
+            <button
           onClick={handleSave}
           disabled={saving || !formData.title.trim()}
           className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50">
@@ -671,22 +671,22 @@ export default function AlbumManager({
 
       {/* Album Grid */}
       {albums.length === 0 && unassignedCount === 0 ?
-      <div data-ev-id="ev_ff532da605" className="py-6 text-center text-text-muted">
+      <div className="py-6 text-center text-text-muted">
           <Disc3 className="w-10 h-10 mx-auto mb-2 opacity-50" />
-          <p data-ev-id="ev_1224ae6d0c" className="text-sm">Noch keine Alben vorhanden.</p>
+          <p className="text-sm">Noch keine Alben vorhanden.</p>
           {canUpload &&
-        <button data-ev-id="ev_ad5be46126" onClick={handleCreate} className="mt-2 text-primary hover:underline text-sm">
+        <button onClick={handleCreate} className="mt-2 text-primary hover:underline text-sm">
               Erstes Album erstellen
             </button>
         }
         </div> :
 
-      <div data-ev-id="ev_765c9216fc" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
           {/* Horizontal scrollable albums */}
-          <div data-ev-id="ev_4e4541c578" className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 scrollbar-thin">
+          <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 scrollbar-thin">
             {albums.map((album) =>
           <div key={album.id} className="relative flex-shrink-0 group/album">
-          <button data-ev-id="ev_2c61e77355"
+          <button
           onClick={() => onAlbumSelect(album)}
           draggable={canUpload}
           onDragStart={(e) => handleDragStart(e, album.id)}
@@ -705,15 +705,15 @@ export default function AlbumManager({
           }>
 
                 {/* Cover */}
-                <div data-ev-id="ev_2b8f256545" className="relative aspect-square bg-muted">
+                <div className="relative aspect-square bg-muted">
                   {album.coverUrl ?
-              <img data-ev-id="ev_efd6e8c32c"
+              <img
               src={album.coverUrl}
               alt={album.title}
               className="w-full h-full object-cover" /> :
 
 
-              <div data-ev-id="ev_c05b80a0b8"
+              <div
               className="w-full h-full flex items-center justify-center"
               style={{
                 background: `linear-gradient(135deg, hsl(${album.title.charCodeAt(0) * 7 % 360}, 65%, 55%), hsl(${(album.title.charCodeAt(0) * 7 + 50) % 360}, 65%, 40%))`
@@ -724,14 +724,14 @@ export default function AlbumManager({
               }
 
                   {/* Track count badge */}
-                  <div data-ev-id="ev_8268f2e7fa" className="absolute bottom-1.5 right-1.5 px-2 py-0.5 bg-black/60 backdrop-blur-sm rounded text-xs text-white font-medium">
+                  <div className="absolute bottom-1.5 right-1.5 px-2 py-0.5 bg-black/60 backdrop-blur-sm rounded text-xs text-white font-medium">
                     {album.trackCount}
                   </div>
                 </div>
 
                 {/* Info */}
-                <div data-ev-id="ev_4c7199ae1a" className="p-2 bg-surface">
-                  <p data-ev-id="ev_62e595e36a" className="font-medium text-text text-sm truncate leading-tight">{album.title}</p>
+                <div className="p-2 bg-surface">
+                  <p className="font-medium text-text text-sm truncate leading-tight">{album.title}</p>
                   {(album.artist || album.release_year) &&
                 <p className="text-xs text-text-muted truncate mt-0.5">
                       {[album.artist, album.release_year].filter(Boolean).join(' · ')}
@@ -774,7 +774,7 @@ export default function AlbumManager({
                           </button>
                   }
                         {isAdmin &&
-                  <button onClick={() => handleDelete(album)} className="w-full flex items-center gap-2 px-3 py-2 text-destructive hover:bg-destructive/10 text-left">
+                  <button onClick={() => handleDelete(album)} className="w-full flex items-center gap-2 px-3 py-2 text-destructive-text hover:bg-destructive/10 text-left">
                             <Trash2 className="w-4 h-4" /> Löschen
                           </button>
                   }
@@ -793,7 +793,7 @@ export default function AlbumManager({
 
             {/* Unassigned tracks filter - inline with albums */}
             {unassignedCount > 0 &&
-          <button data-ev-id="ev_ad8e01e95c"
+          <button
           onClick={() => onAlbumSelect(UNASSIGNED_ALBUM)}
           className={`flex-shrink-0 w-44 flex flex-col rounded-xl border overflow-hidden transition-all ${
           selectedAlbum?.id === UNASSIGNED_ALBUM.id ?
@@ -801,12 +801,12 @@ export default function AlbumManager({
           'border-border hover:border-primary/40'}`
           }>
 
-                <div data-ev-id="ev_4e617dd69b" className="aspect-square bg-muted/50 flex items-center justify-center">
+                <div className="aspect-square bg-muted/50 flex items-center justify-center">
                   <FolderOpen className="w-12 h-12 text-text-muted" />
                 </div>
-                <div data-ev-id="ev_e31e757868" className="p-2 bg-surface flex items-center justify-between gap-1">
-                  <p data-ev-id="ev_14cfa3c774" className="font-medium text-text text-sm truncate">Ohne Album</p>
-                  <span data-ev-id="ev_21ca9e7061" className="text-xs text-text-muted">{unassignedCount}</span>
+                <div className="p-2 bg-surface flex items-center justify-between gap-1">
+                  <p className="font-medium text-text text-sm truncate">Ohne Album</p>
+                  <span className="text-xs text-text-muted">{unassignedCount}</span>
                 </div>
               </button>
           }
@@ -816,11 +816,11 @@ export default function AlbumManager({
 
       {/* Cover Crop Modal */}
       {cropModalOpen && cropImageSrc &&
-      <div data-ev-id="ev_9c7b89de4e" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div data-ev-id="ev_d21901c8f3" className="bg-surface rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden">
-            <div data-ev-id="ev_00038eeb15" className="flex items-center justify-between p-4 border-b border-border">
-              <h3 data-ev-id="ev_b196f81603" className="text-lg font-semibold text-text">Album-Cover zuschneiden</h3>
-              <button data-ev-id="ev_0605d7ec58"
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="bg-surface rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden">
+            <div className="flex items-center justify-between p-4 border-b border-border">
+              <h3 className="text-lg font-semibold text-text">Album-Cover zuschneiden</h3>
+              <button
             onClick={closeCropModal}
             className="p-2 text-text-muted hover:text-text hover:bg-muted rounded-lg transition-colors">
 
@@ -828,7 +828,7 @@ export default function AlbumManager({
               </button>
             </div>
 
-            <div data-ev-id="ev_d857a4be34" className="p-4 flex justify-center bg-muted/30">
+            <div className="p-4 flex justify-center bg-muted/30">
               <ReactCrop
               crop={crop}
               onChange={(_, percentCrop) => setCrop(percentCrop)}
@@ -837,7 +837,7 @@ export default function AlbumManager({
               circularCrop={false}
               className="max-h-[50vh]">
 
-                <img data-ev-id="ev_b6336304f8"
+                <img
               ref={cropImageRef}
               src={cropImageSrc}
               alt="Crop preview"
@@ -847,14 +847,14 @@ export default function AlbumManager({
               </ReactCrop>
             </div>
 
-            <div data-ev-id="ev_e8f95c2b93" className="flex justify-end gap-3 p-4 border-t border-border">
-              <button data-ev-id="ev_d0b7198c6e"
+            <div className="flex justify-end gap-3 p-4 border-t border-border">
+              <button
             onClick={closeCropModal}
             className="px-4 py-2 text-text-muted hover:text-text transition-colors">
 
                 Abbrechen
               </button>
-              <button data-ev-id="ev_9f46c252c8"
+              <button
             onClick={handleCoverUpload}
             disabled={!completedCrop || uploadingCoverId !== null}
             className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50">

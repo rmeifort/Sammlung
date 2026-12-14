@@ -204,7 +204,7 @@ export default function AlbumView({ albumId, userId, onBack, onAlbumDeleted }: A
 
   if (loading && !album) {
     return (
-      <div data-ev-id="ev_bccfa770cf" className="flex items-center justify-center py-16">
+      <div className="flex items-center justify-center py-16">
 				<Loader2 className="w-8 h-8 text-primary animate-spin" />
 			</div>);
 
@@ -212,9 +212,9 @@ export default function AlbumView({ albumId, userId, onBack, onAlbumDeleted }: A
 
   if (!album) {
     return (
-      <div data-ev-id="ev_4492561321" className="text-center py-16">
-				<p data-ev-id="ev_3d1be591c2" className="text-text-muted">Album nicht gefunden.</p>
-				<button data-ev-id="ev_9338097e50" onClick={onBack} className="mt-4 text-primary hover:text-primary-muted">
+      <div className="text-center py-16">
+				<p className="text-text-muted">Album nicht gefunden.</p>
+				<button onClick={onBack} className="mt-4 text-primary hover:text-primary-muted">
 					Zurück zur Übersicht
 				</button>
 			</div>);
@@ -222,11 +222,11 @@ export default function AlbumView({ albumId, userId, onBack, onAlbumDeleted }: A
   }
 
   return (
-    <div id={`album-view-${albumId}`} data-ev-id="ev_d10d14d7a0">
+    <div id={`album-view-${albumId}`}>
 			{/* Header */}
-			<div data-ev-id="ev_02f209523b" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-				<div data-ev-id="ev_f6bdb66ec4" className="flex items-center gap-4 min-w-0">
-					<button data-ev-id="ev_f966f6b8eb"
+			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+				<div className="flex items-center gap-4 min-w-0">
+					<button
           onClick={onBack}
           className="p-2 bg-surface border border-border rounded-lg hover:border-primary/30 transition-colors">
 
@@ -251,10 +251,10 @@ export default function AlbumView({ albumId, userId, onBack, onAlbumDeleted }: A
             className="shrink-0 w-16 h-16 rounded-lg object-cover border border-border" />)
 
           }
-					<div data-ev-id="ev_44676c3da8" className="min-w-0">
-						<h2 data-ev-id="ev_68c2dc3464" className="text-2xl font-semibold text-text truncate">{album.name}</h2>
+					<div className="min-w-0">
+						<h2 className="text-2xl font-semibold text-text truncate">{album.name}</h2>
 						{album.description &&
-            <p data-ev-id="ev_7009ea65fe" className="text-text-muted text-sm mt-1">{album.description}</p>
+            <p className="text-text-muted text-sm mt-1">{album.description}</p>
             }
 						<p className="text-text-subtle text-xs mt-1">
 							{photos.length} {photos.length === 1 ? 'Foto' : 'Fotos'}
@@ -306,7 +306,7 @@ export default function AlbumView({ albumId, userId, onBack, onAlbumDeleted }: A
       }
 
 			{/* Photos */}
-			<div data-ev-id="ev_e9a9cf2156" id={`album-photos-${albumId}`}>
+			<div id={`album-photos-${albumId}`}>
 				{sortMode ?
         <PhotoSortView
           photos={photos}

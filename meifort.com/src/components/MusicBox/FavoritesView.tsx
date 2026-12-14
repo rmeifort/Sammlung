@@ -71,28 +71,28 @@ export default function FavoritesView({ tracks, onAddToPlaylist, onPlayAll }: Fa
   };
 
   return (
-    <div data-ev-id="ev_bad0262653" className="p-4">
+    <div className="p-4">
       {/* Header */}
-      <div data-ev-id="ev_3737d8983b" className="flex items-center justify-between mb-6">
-        <div data-ev-id="ev_6d886620d7" className="flex items-center gap-3">
-          <div data-ev-id="ev_9687cfa951" className="p-3 bg-gradient-to-br from-red-500 to-pink-500 rounded-xl">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <div className="p-3 bg-gradient-to-br from-red-500 to-pink-500 rounded-xl">
             <Heart className="w-6 h-6 text-white fill-current" />
           </div>
-          <div data-ev-id="ev_c99540e830">
-            <h2 data-ev-id="ev_3d3c5cb6fc" className="text-xl font-bold">Favoriten</h2>
-            <p data-ev-id="ev_8dbfb9074d" className="text-sm text-text-muted">{favoriteTracks.length} Titel</p>
+          <div>
+            <h2 className="text-xl font-bold">Favoriten</h2>
+            <p className="text-sm text-text-muted">{favoriteTracks.length} Titel</p>
           </div>
         </div>
         
         {favoriteTracks.length > 0 &&
-        <div data-ev-id="ev_4af09cfc82" className="flex items-center gap-2">
-            <button data-ev-id="ev_60e95685df"
+        <div className="flex items-center gap-2">
+            <button
           onClick={handlePlayShuffled}
           className="p-3 rounded-full bg-muted hover:bg-muted-foreground/10 transition-colors">
 
               <Shuffle className="w-5 h-5" />
             </button>
-            <button data-ev-id="ev_b41635be26"
+            <button
           onClick={handlePlayAll}
           className="px-5 py-3 bg-primary text-primary-foreground rounded-full hover:bg-primary/90 transition-colors flex items-center gap-2 font-medium">
 
@@ -105,66 +105,66 @@ export default function FavoritesView({ tracks, onAddToPlaylist, onPlayAll }: Fa
       
       {/* Content */}
       {loading ?
-      <div data-ev-id="ev_d1654b50ea" className="flex items-center justify-center py-12">
-          <div data-ev-id="ev_3f938c69af" className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      <div className="flex items-center justify-center py-12">
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
         </div> :
       favoriteTracks.length === 0 ?
-      <div data-ev-id="ev_7e231c6793" className="text-center py-12 text-text-muted">
+      <div className="text-center py-12 text-text-muted">
           <Heart className="w-12 h-12 mx-auto mb-3 opacity-50" />
-          <p data-ev-id="ev_97b310a2bd">Noch keine Favoriten</p>
-          <p data-ev-id="ev_d13c9bd266" className="text-sm mt-1">Tippe auf das Herz, um Titel zu speichern</p>
+          <p>Noch keine Favoriten</p>
+          <p className="text-sm mt-1">Tippe auf das Herz, um Titel zu speichern</p>
         </div> :
 
-      <div data-ev-id="ev_4d598c2169" className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1">
           {favoriteTracks.map((track, index) =>
-        <div data-ev-id="ev_d27891a25b"
+        <div
         key={track.id}
         className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors group">
 
               {/* Number */}
-              <span data-ev-id="ev_1c62c1c2ea" className="w-6 text-center text-sm text-text-muted">
+              <span className="w-6 text-center text-sm text-text-muted">
                 {index + 1}
               </span>
               
               {/* Cover */}
-              <div data-ev-id="ev_c97fb6e3c5"
+              <div
           className="relative cursor-pointer"
           onClick={() => playTrack(track)}>
 
                 {track.coverUrl ?
-            <img data-ev-id="ev_674f2e4cf5"
+            <img
             src={track.coverUrl}
             alt={track.title}
             className="w-12 h-12 rounded-lg object-cover" /> :
 
 
-            <div data-ev-id="ev_4f45a93751" className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center">
+            <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center">
                     <Music className="w-4 h-4 text-text-muted" />
                   </div>
             }
-                <div data-ev-id="ev_2321537c55" className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
                   <Play className="w-5 h-5 text-white" />
                 </div>
               </div>
               
               {/* Info */}
-              <div data-ev-id="ev_b6e952b33e" className="flex-1 min-w-0">
-                <p data-ev-id="ev_b7d16807a7" className="font-medium truncate">{track.title}</p>
-                <p data-ev-id="ev_e85a044b9d" className="text-sm text-text-muted truncate">
+              <div className="flex-1 min-w-0">
+                <p className="font-medium truncate">{track.title}</p>
+                <p className="text-sm text-text-muted truncate">
                   {track.artist || 'Unbekannt'}
                 </p>
               </div>
               
               {/* Actions */}
-              <button data-ev-id="ev_ce89ef8537"
+              <button
           onClick={() => toggleFavorite(track.id)}
           className="p-2 rounded-full text-red-500 hover:bg-red-500/10 transition-colors">
 
                 <Heart className="w-4 h-4 fill-current" />
               </button>
               
-              <div data-ev-id="ev_da5ce6bcb1" className="relative">
-                <button data-ev-id="ev_1c93924ff0"
+              <div className="relative">
+                <button
             onClick={() => setMenuOpenId(menuOpenId === track.id ? null : track.id)}
             className="p-2 rounded-full text-text-muted opacity-0 group-hover:opacity-100 hover:text-text hover:bg-muted transition-all">
 
@@ -172,8 +172,8 @@ export default function FavoritesView({ tracks, onAddToPlaylist, onPlayAll }: Fa
                 </button>
                 
                 {menuOpenId === track.id &&
-            <div data-ev-id="ev_227bbf0cf7" className="absolute right-0 top-10 w-48 bg-surface border border-border rounded-lg shadow-xl overflow-hidden z-10">
-                    <button data-ev-id="ev_720ea94aad"
+            <div className="absolute right-0 top-10 w-48 bg-surface border border-border rounded-lg shadow-xl overflow-hidden z-10">
+                    <button
               onClick={() => {
                 addToQueue(track);
                 setMenuOpenId(null);
@@ -183,7 +183,7 @@ export default function FavoritesView({ tracks, onAddToPlaylist, onPlayAll }: Fa
                       <Plus className="w-4 h-4" />
                       Zur Warteschlange
                     </button>
-                    <button data-ev-id="ev_c1d8343783"
+                    <button
               onClick={() => {
                 onAddToPlaylist(track);
                 setMenuOpenId(null);
@@ -203,7 +203,7 @@ export default function FavoritesView({ tracks, onAddToPlaylist, onPlayAll }: Fa
       
       {/* Click outside to close menu */}
       {menuOpenId &&
-      <div data-ev-id="ev_973e205012"
+      <div
       className="fixed inset-0 z-[5]"
       onClick={() => setMenuOpenId(null)} />
 

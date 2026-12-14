@@ -103,17 +103,17 @@ export default function WebDavActivity({ userId, onOpenHelp }: WebDavActivityPro
   };
 
   return (
-    <div data-ev-id="ev_86b5da92b2" className="border-t border-border pt-4 mt-4">
+    <div className="border-t border-border pt-4 mt-4">
       {/* Header */}
-      <div data-ev-id="ev_786432d9fd" className="flex items-center justify-between mb-3">
-        <div data-ev-id="ev_0dc57bacfa" className="flex items-center gap-2">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
           <Upload className="w-4 h-4 text-primary" />
-          <h4 data-ev-id="ev_2fc36d470a" className="text-sm font-medium text-text">Aktuelle Uploads</h4>
+          <h4 className="text-sm font-medium text-text">Aktuelle Uploads</h4>
           {autoRefresh &&
-          <span data-ev-id="ev_0927a269b2" className="text-xs text-text-muted">(Auto-Aktualisierung)</span>
+          <span className="text-xs text-text-muted">(Auto-Aktualisierung)</span>
           }
         </div>
-        <button data-ev-id="ev_8a7ff43f9f"
+        <button
         onClick={fetchRecentUploads}
         disabled={loading}
         className="p-1.5 hover:bg-muted rounded-lg transition-colors"
@@ -129,31 +129,31 @@ export default function WebDavActivity({ userId, onOpenHelp }: WebDavActivityPro
 
       {/* Upload List */}
       {recentUploads.length > 0 ?
-      <div data-ev-id="ev_e66fb81447" className="space-y-2 max-h-48 overflow-y-auto">
+      <div className="space-y-2 max-h-48 overflow-y-auto">
           {recentUploads.map((upload) =>
-        <div data-ev-id="ev_299d51e725"
+        <div
         key={upload.id}
         className="flex items-center gap-3 p-2 bg-muted/50 rounded-lg">
 
-              <div data-ev-id="ev_e14a79f0f4" className="shrink-0">
+              <div className="shrink-0">
                 {upload.status === 'recent' ?
-            <div data-ev-id="ev_9f399f37a0" className="w-8 h-8 bg-emerald-500/10 rounded-lg flex items-center justify-center">
+            <div className="w-8 h-8 bg-emerald-500/10 rounded-lg flex items-center justify-center">
                     <CheckCircle className="w-4 h-4 text-emerald-500" />
                   </div> :
 
-            <div data-ev-id="ev_2041bdfbc4" className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+            <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
                     <File className="w-4 h-4 text-primary" />
                   </div>
             }
               </div>
-              <div data-ev-id="ev_50a551a799" className="flex-1 min-w-0">
-                <p data-ev-id="ev_ce6849d9b5" className="text-sm text-text truncate">{upload.name}</p>
-                <p data-ev-id="ev_bcad076499" className="text-xs text-text-muted">
+              <div className="flex-1 min-w-0">
+                <p className="text-sm text-text truncate">{upload.name}</p>
+                <p className="text-xs text-text-muted">
                   {formatFileSize(upload.file_size)} • {formatTimeAgo(upload.created_at)}
                 </p>
               </div>
               {upload.status === 'recent' &&
-          <span data-ev-id="ev_ab22f34a44" className="text-xs text-emerald-500 font-medium shrink-0">
+          <span className="text-xs text-emerald-500 font-medium shrink-0">
                   Neu
                 </span>
           }
@@ -161,53 +161,53 @@ export default function WebDavActivity({ userId, onOpenHelp }: WebDavActivityPro
         )}
         </div> :
 
-      <div data-ev-id="ev_8bd2b7c869" className="text-center py-4">
+      <div className="text-center py-4">
           <Clock className="w-8 h-8 text-text-muted mx-auto mb-2 opacity-50" />
-          <p data-ev-id="ev_c5b5b2cb71" className="text-sm text-text-muted">Keine kürzlichen Uploads</p>
-          <p data-ev-id="ev_2cba6d8814" className="text-xs text-text-muted mt-1">
+          <p className="text-sm text-text-muted">Keine kürzlichen Uploads</p>
+          <p className="text-xs text-text-muted mt-1">
             Kopieren Sie Dateien über Ihren WebDAV-Client
           </p>
         </div>
       }
 
       {/* Status Info */}
-      <div data-ev-id="ev_823fe5ec8a" className="mt-3 pt-3 border-t border-border">
-        <p data-ev-id="ev_766bd3060c" className="text-xs text-text-muted flex items-center gap-1">
+      <div className="mt-3 pt-3 border-t border-border">
+        <p className="text-xs text-text-muted flex items-center gap-1">
           <Clock className="w-3 h-3" />
           Zuletzt aktualisiert: {lastRefresh.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
         </p>
       </div>
 
       {/* Error Guidance Section */}
-      <div data-ev-id="ev_38bdd5e1fa" className="mt-4 p-3 bg-muted/50 rounded-lg">
-        <h5 data-ev-id="ev_e38a06ddba" className="text-xs font-medium text-text flex items-center gap-2 mb-2">
+      <div className="mt-4 p-3 bg-muted/50 rounded-lg">
+        <h5 className="text-xs font-medium text-text flex items-center gap-2 mb-2">
           <HelpCircle className="w-3.5 h-3.5" />
           Datei nicht angekommen?
         </h5>
-        <div data-ev-id="ev_ab4b487e27" className="space-y-2 text-xs text-text-muted">
-          <div data-ev-id="ev_c3e954e69e" className="flex items-start gap-2">
+        <div className="space-y-2 text-xs text-text-muted">
+          <div className="flex items-start gap-2">
             <FileWarning className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
-            <div data-ev-id="ev_22350563b7">
-              <p data-ev-id="ev_e0d6ac406d" className="font-medium text-text">Datei größer als {FILEBOX_MAX_FILE_LABEL}?</p>
-              <p data-ev-id="ev_aa758e10a4">Die Filebox nimmt max. {FILEBOX_MAX_FILE_LABEL} pro Datei an – über WebDAV wie über die Web-Oberfläche. Größere Dateien vorher verkleinern oder aufteilen.</p>
+            <div>
+              <p className="font-medium text-text">Datei größer als {FILEBOX_MAX_FILE_LABEL}?</p>
+              <p>Die Filebox nimmt max. {FILEBOX_MAX_FILE_LABEL} pro Datei an – über WebDAV wie über die Web-Oberfläche. Größere Dateien vorher verkleinern oder aufteilen.</p>
             </div>
           </div>
-          <div data-ev-id="ev_6c885521b3" className="flex items-start gap-2">
-            <XCircle className="w-3.5 h-3.5 text-destructive shrink-0 mt-0.5" />
-            <div data-ev-id="ev_96f28fa988">
-              <p data-ev-id="ev_f626e0c1c6" className="font-medium text-text">Verbindung abgebrochen?</p>
-              <p data-ev-id="ev_0d6f8297cb">Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.</p>
+          <div className="flex items-start gap-2">
+            <XCircle className="w-3.5 h-3.5 text-destructive-text shrink-0 mt-0.5" />
+            <div>
+              <p className="font-medium text-text">Verbindung abgebrochen?</p>
+              <p>Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.</p>
             </div>
           </div>
-          <div data-ev-id="ev_93cc33de54" className="flex items-start gap-2">
+          <div className="flex items-start gap-2">
             <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
-            <div data-ev-id="ev_d706f24e11">
-              <p data-ev-id="ev_349ebceca0" className="font-medium text-text">Timeout-Fehler?</p>
-              <p data-ev-id="ev_5be349b538">Große Dateien können zu Timeouts führen. Teilen Sie diese in kleinere Teile auf.</p>
+            <div>
+              <p className="font-medium text-text">Timeout-Fehler?</p>
+              <p>Große Dateien können zu Timeouts führen. Teilen Sie diese in kleinere Teile auf.</p>
             </div>
           </div>
         </div>
-        <button data-ev-id="ev_2eae4d35b6"
+        <button
         onClick={onOpenHelp}
         className="mt-3 w-full flex items-center justify-center gap-2 px-3 py-2 bg-surface border border-border rounded-lg text-xs text-text hover:border-primary/30 transition-colors">
 

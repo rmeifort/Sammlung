@@ -132,7 +132,7 @@ export default function PhotoUpload({ albumId, userId, onUploadComplete }: Photo
 
   if (!isOpen) {
     return (
-      <button data-ev-id="ev_06b14ef0a3"
+      <button
       onClick={() => setIsOpen(true)}
       className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary-muted transition-colors">
 
@@ -143,11 +143,11 @@ export default function PhotoUpload({ albumId, userId, onUploadComplete }: Photo
   }
 
   return (
-    <div data-ev-id="ev_63b7edcd83" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
-			<div data-ev-id="ev_cacda6e5d6" className="bg-surface border border-border rounded-xl w-full max-w-lg p-6">
-				<div data-ev-id="ev_8057d99054" className="flex items-center justify-between mb-6">
-					<h2 data-ev-id="ev_e2d3aeb7ff" className="text-xl font-semibold text-text">Fotos hochladen</h2>
-					<button data-ev-id="ev_3983f6b4a5"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
+			<div className="bg-surface border border-border rounded-xl w-full max-w-lg p-6">
+				<div className="flex items-center justify-between mb-6">
+					<h2 className="text-xl font-semibold text-text">Fotos hochladen</h2>
+					<button
           onClick={() => {
             setIsOpen(false);
             setFiles([]);
@@ -160,13 +160,13 @@ export default function PhotoUpload({ albumId, userId, onUploadComplete }: Photo
 				</div>
 
 				{error &&
-        <div data-ev-id="ev_af2c4b70d0" className="bg-destructive/10 border border-destructive/30 text-destructive rounded-lg p-3 mb-4 text-sm">
+        <div className="bg-destructive/10 border border-destructive/30 text-destructive-text rounded-lg p-3 mb-4 text-sm">
 						{error}
 					</div>
         }
 
 				{/* Drop zone */}
-				<div data-ev-id="ev_dd95d9e081"
+				<div
         onClick={() => fileInputRef.current?.click()}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
@@ -179,11 +179,11 @@ export default function PhotoUpload({ albumId, userId, onUploadComplete }: Photo
         }`}>
 
 					<Upload className={`w-10 h-10 mx-auto mb-3 transition-colors ${isDragging ? 'text-primary' : 'text-text-muted'}`} />
-					<p data-ev-id="ev_be64accc89" className="text-text mb-1">
+					<p className="text-text mb-1">
             {isDragging ? 'Dateien hier ablegen' : 'Fotos hierher ziehen oder klicken'}
           </p>
-					<p data-ev-id="ev_ab1d38db4d" className="text-text-subtle text-sm">JPG, PNG, GIF, WebP</p>
-					<input data-ev-id="ev_04156dcc1a"
+					<p className="text-text-subtle text-sm">JPG, PNG, GIF, WebP</p>
+					<input
           ref={fileInputRef}
           type="file"
           accept="image/*"
@@ -195,22 +195,22 @@ export default function PhotoUpload({ albumId, userId, onUploadComplete }: Photo
 
 				{/* Selected files */}
 				{files.length > 0 &&
-        <div data-ev-id="ev_a14d39b101" className="mb-4">
-						<p data-ev-id="ev_94d85c9513" className="text-text-muted text-sm mb-2">{files.length} Datei(en) ausgewählt</p>
-						<div data-ev-id="ev_2a0f6aa119" className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
+        <div className="mb-4">
+						<p className="text-text-muted text-sm mb-2">{files.length} Datei(en) ausgewählt</p>
+						<div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
 							{files.map((file, index) =>
-            <div data-ev-id="ev_80fc6576db"
+            <div
             key={index}
             className="flex items-center gap-2 bg-muted rounded-lg px-3 py-1.5 text-sm">
 
 									<Image className="w-4 h-4 text-text-muted" />
-									<span data-ev-id="ev_6e4709e142" className="text-text truncate max-w-[150px]">{file.name}</span>
-									<button data-ev-id="ev_8c61ed4a52"
+									<span className="text-text truncate max-w-[150px]">{file.name}</span>
+									<button
               onClick={(e) => {
                 e.stopPropagation();
                 removeFile(index);
               }}
-              className="text-text-muted hover:text-destructive transition-colors">
+              className="text-text-muted hover:text-destructive-text transition-colors">
 
 										<X className="w-4 h-4" />
 									</button>
@@ -222,22 +222,22 @@ export default function PhotoUpload({ albumId, userId, onUploadComplete }: Photo
 
 				{/* Progress bar */}
 				{uploading &&
-        <div data-ev-id="ev_a8eb49889c" className="mb-4">
-						<div data-ev-id="ev_fceca45e32" className="h-2 bg-muted rounded-full overflow-hidden">
-							<div data-ev-id="ev_0e843aac70"
+        <div className="mb-4">
+						<div className="h-2 bg-muted rounded-full overflow-hidden">
+							<div
             className="h-full bg-primary transition-all duration-300"
             style={{ width: `${progress}%` }} />
 
 						</div>
-						<p data-ev-id="ev_d3a631343b" className="text-text-muted text-sm mt-1 text-center">
+						<p className="text-text-muted text-sm mt-1 text-center">
 							{Math.round(progress)}% hochgeladen
 						</p>
 					</div>
         }
 
 				{/* Actions */}
-				<div data-ev-id="ev_8f648bf7dc" className="flex gap-3">
-					<button data-ev-id="ev_cc6c835ab5"
+				<div className="flex gap-3">
+					<button
           onClick={() => {
             setIsOpen(false);
             setFiles([]);
@@ -248,7 +248,7 @@ export default function PhotoUpload({ albumId, userId, onUploadComplete }: Photo
 
 						Abbrechen
 					</button>
-					<button data-ev-id="ev_36bf40e34c"
+					<button
           onClick={handleUpload}
           disabled={uploading || files.length === 0}
           className="flex-1 py-3 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">

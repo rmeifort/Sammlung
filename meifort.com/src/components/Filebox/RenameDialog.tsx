@@ -65,7 +65,7 @@ export default function RenameDialog({ item, onClose, onRename }: RenameDialogPr
           maxLength={255}
           className="w-full px-4 py-3 bg-input border border-border rounded-lg text-text mb-2 focus:outline-none focus:ring-2 focus:ring-primary/50" />
 
-        {error && <p className="text-sm text-destructive mb-2">{error}</p>}
+        {error && <p className="text-sm text-destructive-text mb-2">{error}</p>}
         <div className="flex justify-end gap-3 mt-4">
           <button type="button" onClick={onClose} className="px-4 py-2 text-text-muted hover:text-text transition-colors">
             Abbrechen

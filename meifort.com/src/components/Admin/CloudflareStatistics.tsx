@@ -29,9 +29,7 @@ interface CloudflareStats {
 const KNOWN_HOSTS: Record<string, string> = {
   'www.meifort.com': 'Website',
   'meifort.com': 'Umleitung auf www',
-  'fritzbox.meifort.com': 'FritzBox',
-  'plex.meifort.com': 'Plex',
-  'airvideo.meifort.com': 'Air Video'
+  'fritzbox.meifort.com': 'FritzBox (Tunnel)'
 };
 
 const STATUS_LABEL: Record<number, string> = {

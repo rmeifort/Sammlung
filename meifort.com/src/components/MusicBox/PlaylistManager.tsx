@@ -288,11 +288,11 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
   // Playlist detail view
   if (selectedPlaylist && currentPlaylist) {
     return (
-      <div data-ev-id="ev_52ad1822bd" className="p-4">
+      <div className="p-4">
         {coverUi}
         {/* Header */}
-        <div data-ev-id="ev_6fecec600a" className="flex items-start gap-4 mb-6">
-          <button data-ev-id="ev_3342906c6a"
+        <div className="flex items-start gap-4 mb-6">
+          <button
           onClick={() => setSelectedPlaylist(null)}
           title="Zurück zu Playlists"
           className="p-2 rounded-full hover:bg-muted transition-colors">
@@ -317,16 +317,16 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
             </div>
           </button>
           
-          <div data-ev-id="ev_209959eb20" className="min-w-0">
-            <h2 data-ev-id="ev_53f5ef0b8d" className="text-xl font-semibold text-text truncate">{currentPlaylist.name}</h2>
-            <p data-ev-id="ev_1d34c843d6" className="text-sm text-text-muted">
+          <div className="min-w-0">
+            <h2 className="text-xl font-semibold text-text truncate">{currentPlaylist.name}</h2>
+            <p className="text-sm text-text-muted">
               {playlistTracks.length} Titel
             </p>
             {currentPlaylist.description &&
-            <p data-ev-id="ev_5090073376" className="text-sm text-text-muted mt-2 whitespace-pre-line">{currentPlaylist.description}</p>
+            <p className="text-sm text-text-muted mt-2 whitespace-pre-line">{currentPlaylist.description}</p>
             }
             {playlistTracks.length > 0 &&
-            <button data-ev-id="ev_dde3434109"
+            <button
             onClick={handlePlayPlaylist}
             className="mt-3 flex items-center gap-2 px-4 py-1.5 bg-primary text-primary-foreground rounded-full text-sm hover:bg-primary-muted transition-colors">
 
@@ -338,19 +338,19 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
         
         {/* Track list */}
         {loading ?
-        <div data-ev-id="ev_64aca84083" className="flex items-center justify-center py-12">
-            <div data-ev-id="ev_310f6514ed" className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        <div className="flex items-center justify-center py-12">
+            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
           </div> :
         playlistTracks.length === 0 ?
-        <div data-ev-id="ev_79e39879d2" className="text-center py-12 text-text-muted">
+        <div className="text-center py-12 text-text-muted">
             <Music className="w-12 h-12 mx-auto mb-3 opacity-50" />
-            <p data-ev-id="ev_49ece9963f">Keine Titel in dieser Playlist</p>
-            <p data-ev-id="ev_a08f9017e7" className="text-sm mt-1">Füge Titel über das Menü hinzu</p>
+            <p>Keine Titel in dieser Playlist</p>
+            <p className="text-sm mt-1">Füge Titel über das Menü hinzu</p>
           </div> :
 
-        <div data-ev-id="ev_fc6346a3bf" className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1">
             {playlistTracks.map((track, index) =>
-          <div data-ev-id="ev_09ead8fe9f"
+          <div
           key={track.id}
           role="button"
           tabIndex={0}
@@ -361,18 +361,18 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
           currentTrack?.id === track.id ? 'bg-primary/10 border border-primary/20' : 'hover:bg-muted/60'}`
           }>
 
-                <span data-ev-id="ev_939ed71914" className="w-6 text-center text-sm text-text-muted">
+                <span className="w-6 text-center text-sm text-text-muted">
                   {index + 1}
                 </span>
 
                 <div className="relative">
                   {track.coverUrl ?
-              <img data-ev-id="ev_18ba95fd21"
+              <img
               src={track.coverUrl}
               alt={track.title}
               className="w-12 h-12 rounded-lg object-cover" /> :
 
-              <div data-ev-id="ev_15ae11f628"
+              <div
               className="w-12 h-12 rounded-lg flex items-center justify-center"
               style={{ background: `linear-gradient(135deg, hsl(${track.title.charCodeAt(0) * 7 % 360}, 70%, 60%), hsl(${(track.title.charCodeAt(0) * 7 + 40) % 360}, 70%, 45%))` }}>
 
@@ -384,14 +384,14 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
                   </div>
                 </div>
                 
-                <div data-ev-id="ev_ecb89debbf" className="flex-1 min-w-0">
-                  <p data-ev-id="ev_27417c3098" className={`font-medium truncate ${currentTrack?.id === track.id ? 'text-primary' : ''}`}>{track.title}</p>
-                  <p data-ev-id="ev_90301c72f3" className="text-sm text-text-muted truncate">
+                <div className="flex-1 min-w-0">
+                  <p className={`font-medium truncate ${currentTrack?.id === track.id ? 'text-primary' : ''}`}>{track.title}</p>
+                  <p className="text-sm text-text-muted truncate">
                     {track.artist || 'Unbekannt'}
                   </p>
                 </div>
                 
-                <button data-ev-id="ev_5f8203468a"
+                <button
             onClick={(e) => {e.stopPropagation();removeTrackFromPlaylist(track.id);}}
             title="Aus Playlist entfernen"
             className="p-2 rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-red-500/10 text-text-muted hover:text-red-500 transition-all">
@@ -408,11 +408,11 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
 
   // Playlist list view
   return (
-    <div data-ev-id="ev_30c6d126ae" className="p-4">
+    <div className="p-4">
       {coverUi}
-      <div data-ev-id="ev_2763cb3a9c" className="flex items-center justify-between mb-4">
-        <h2 data-ev-id="ev_7dfc5394f1" className="text-lg font-bold">Meine Playlists</h2>
-        <button data-ev-id="ev_c932a593e0"
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-lg font-bold">Meine Playlists</h2>
+        <button
         onClick={() => setShowCreateModal(true)}
         className="p-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
 
@@ -421,10 +421,10 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
       </div>
       
       {playlists.length === 0 ?
-      <div data-ev-id="ev_7ff33c3218" className="text-center py-12 text-text-muted">
+      <div className="text-center py-12 text-text-muted">
           <Music className="w-12 h-12 mx-auto mb-3 opacity-50" />
-          <p data-ev-id="ev_75770c947b">Noch keine Playlists</p>
-          <button data-ev-id="ev_91a3080281"
+          <p>Noch keine Playlists</p>
+          <button
         onClick={() => setShowCreateModal(true)}
         className="mt-3 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors">
 
@@ -432,38 +432,38 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
           </button>
         </div> :
 
-      <div data-ev-id="ev_b89d6e049d" className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {playlists.map((playlist) =>
-        <div data-ev-id="ev_248af032b8"
+        <div
         key={playlist.id}
         className="relative group">
 
-              <div data-ev-id="ev_34c338b49e"
+              <div
           onClick={() => setSelectedPlaylist(playlist)}
           className="bg-muted rounded-xl overflow-hidden cursor-pointer hover:bg-muted/80 transition-colors">
 
                 {playlist.coverUrl ?
-            <img data-ev-id="ev_1e70f688b8"
+            <img
             src={playlist.coverUrl}
             alt={playlist.name}
             className="w-full aspect-square object-cover" /> :
 
 
-            <div data-ev-id="ev_2d7da74eb8" className="w-full aspect-square bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+            <div className="w-full aspect-square bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
                     <Music className="w-12 h-12 text-primary/50" />
                   </div>
             }
-                <div data-ev-id="ev_5dd8ef454c" className="p-3">
-                  <p data-ev-id="ev_20ccf706ee" className="font-medium truncate">{playlist.name}</p>
-                  <p data-ev-id="ev_86026f2720" className="text-sm text-text-muted">
+                <div className="p-3">
+                  <p className="font-medium truncate">{playlist.name}</p>
+                  <p className="text-sm text-text-muted">
                     {playlist.trackCount || 0} Titel
                   </p>
                 </div>
               </div>
               
               {/* Menu button */}
-              <div data-ev-id="ev_72da97bce2" className="absolute top-2 right-2">
-                <button data-ev-id="ev_f3057f9599"
+              <div className="absolute top-2 right-2">
+                <button
             onClick={(e) => {
               e.stopPropagation();
               setMenuOpenId(menuOpenId === playlist.id ? null : playlist.id);
@@ -474,7 +474,7 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
                 </button>
                 
                 {menuOpenId === playlist.id &&
-            <div data-ev-id="ev_8ee02379e6" className="absolute right-0 top-10 w-44 bg-surface border border-border rounded-lg shadow-xl overflow-hidden z-10">
+            <div className="absolute right-0 top-10 w-44 bg-surface border border-border rounded-lg shadow-xl overflow-hidden z-10">
                     <button
               onClick={() => triggerCoverUpload(playlist.id)}
               className="w-full px-4 py-3 text-left text-sm text-text hover:bg-muted transition-colors flex items-center gap-2">
@@ -491,7 +491,7 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
                         Cover entfernen
                       </button>
               }
-                    <button data-ev-id="ev_35cd993378"
+                    <button
               onClick={() => handleDeletePlaylist(playlist.id)}
               className="w-full px-4 py-3 text-left text-sm text-red-500 hover:bg-muted transition-colors flex items-center gap-2">
 
@@ -508,11 +508,11 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
       
       {/* Create modal */}
       {showCreateModal &&
-      <div data-ev-id="ev_7c0339e7b2" className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div data-ev-id="ev_bc650a85ca" className="bg-surface rounded-xl w-full max-w-md shadow-xl">
-            <div data-ev-id="ev_55d0bbe58f" className="flex items-center justify-between p-4 border-b border-border">
-              <h3 data-ev-id="ev_bc92d6fc73" className="text-lg font-bold">Neue Playlist</h3>
-              <button data-ev-id="ev_18e633b013"
+      <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-surface rounded-xl w-full max-w-md shadow-xl">
+            <div className="flex items-center justify-between p-4 border-b border-border">
+              <h3 className="text-lg font-bold">Neue Playlist</h3>
+              <button
             onClick={() => setShowCreateModal(false)}
             className="p-2 rounded-full hover:bg-muted transition-colors">
 
@@ -520,10 +520,10 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
               </button>
             </div>
             
-            <div data-ev-id="ev_75e5f3070e" className="p-4 flex flex-col gap-4">
-              <div data-ev-id="ev_077d2b9ceb">
-                <label data-ev-id="ev_f14e974420" className="block text-sm font-medium mb-1">Name</label>
-                <input data-ev-id="ev_e79079286b"
+            <div className="p-4 flex flex-col gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Name</label>
+                <input
               type="text"
               value={newPlaylistName}
               onChange={(e) => setNewPlaylistName(e.target.value)}
@@ -533,9 +533,9 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
 
               </div>
               
-              <div data-ev-id="ev_c9b4e5bfc6">
-                <label data-ev-id="ev_87ff6b43f5" className="block text-sm font-medium mb-1">Beschreibung (optional)</label>
-                <textarea data-ev-id="ev_9d3078a750"
+              <div>
+                <label className="block text-sm font-medium mb-1">Beschreibung (optional)</label>
+                <textarea
               value={newPlaylistDesc}
               onChange={(e) => setNewPlaylistDesc(e.target.value)}
               placeholder="Beschreibe deine Playlist..."
@@ -544,7 +544,7 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
 
               </div>
               
-              <button data-ev-id="ev_ca83b8b34a"
+              <button
             onClick={handleCreatePlaylist}
             disabled={!newPlaylistName.trim() || loading}
             className="w-full py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-colors disabled:opacity-50">
@@ -558,7 +558,7 @@ export default function PlaylistManager({ userId, tracks, onPlayPlaylist }: Play
       
       {/* Click outside to close menu */}
       {menuOpenId &&
-      <div data-ev-id="ev_4c44b313a0"
+      <div
       className="fixed inset-0 z-[5]"
       onClick={() => setMenuOpenId(null)} />
 

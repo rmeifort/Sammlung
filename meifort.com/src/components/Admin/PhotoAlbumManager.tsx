@@ -20,6 +20,7 @@ import {
   Save } from
 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import type { TablesUpdate } from '@/integrations/supabase/types';
 
 interface Album {
   id: string;
@@ -600,7 +601,7 @@ export default function PhotoAlbumManager() {
     setPhotoSaving(true);
     try {
       const moving = photoForm.album_id !== editingPhoto.album_id;
-      const updates: Record<string, unknown> = {
+      const updates: TablesUpdate<'photos'> = {
         title: photoForm.title.trim() || null,
         description: photoForm.description.trim() || null
       };
@@ -652,17 +653,17 @@ export default function PhotoAlbumManager() {
 
   if (loading && activeSubTab === 'dashboard') {
     return (
-      <div data-ev-id="ev_a20e7bbc62" className="flex items-center justify-center py-16">
+      <div className="flex items-center justify-center py-16">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
       </div>);
 
   }
 
   return (
-    <div data-ev-id="ev_e4426010e8" className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
       {/* Sub-tabs */}
-      <div data-ev-id="ev_8dd1d242a6" className="flex gap-2 border-b border-border pb-4 flex-wrap">
-        <button data-ev-id="ev_d8d2f77af3"
+      <div className="flex gap-2 border-b border-border pb-4 flex-wrap">
+        <button
         onClick={() => setActiveSubTab('dashboard')}
         className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
         activeSubTab === 'dashboard' ?
@@ -673,7 +674,7 @@ export default function PhotoAlbumManager() {
           <LayoutDashboard className="w-4 h-4" />
           Übersicht
         </button>
-        <button data-ev-id="ev_7b8c57b71e"
+        <button
         onClick={() => setActiveSubTab('albums')}
         className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
         activeSubTab === 'albums' ?
@@ -684,7 +685,7 @@ export default function PhotoAlbumManager() {
           <Folder className="w-4 h-4" />
           Alben verwalten ({albums.length})
         </button>
-        <button data-ev-id="ev_e3f6a46a98"
+        <button
         onClick={() => setActiveSubTab('upload')}
         className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
         activeSubTab === 'upload' ?
@@ -699,56 +700,56 @@ export default function PhotoAlbumManager() {
 
       {/* Message */}
       {message &&
-      <div data-ev-id="ev_686fb5863d"
+      <div
       className={`p-4 rounded-lg flex items-start gap-3 ${
       message.type === 'success' ?
       'bg-primary/10 border border-primary/30 text-primary' :
-      'bg-destructive/10 border border-destructive/30 text-destructive'}`
+      'bg-destructive/10 border border-destructive/30 text-destructive-text'}`
       }>
 
           {message.type === 'error' && <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />}
           {message.type === 'success' && <Check className="w-5 h-5 flex-shrink-0 mt-0.5" />}
-          <span data-ev-id="ev_5feda4cdb8">{message.text}</span>
+          <span>{message.text}</span>
         </div>
       }
 
       {/* Dashboard View */}
       {activeSubTab === 'dashboard' &&
-      <div data-ev-id="ev_5d245c7eb1" className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
           {/* Stats Cards */}
-          <div data-ev-id="ev_0261bc17a6" className="grid grid-cols-2 gap-4">
-            <div data-ev-id="ev_85a42a9e66" className="bg-surface border border-border rounded-xl p-4">
-              <div data-ev-id="ev_c029e7515e" className="flex items-center gap-3">
-                <div data-ev-id="ev_cf62813ff1" className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-surface border border-border rounded-xl p-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
                   <Folder className="w-5 h-5 text-primary" />
                 </div>
-                <div data-ev-id="ev_fa9382c410">
-                  <p data-ev-id="ev_f37357aac4" className="text-2xl font-bold text-text">{dashboardStats.totalAlbums}</p>
-                  <p data-ev-id="ev_9d8ec9d794" className="text-text-muted text-sm">Alben</p>
+                <div>
+                  <p className="text-2xl font-bold text-text">{dashboardStats.totalAlbums}</p>
+                  <p className="text-text-muted text-sm">Alben</p>
                 </div>
               </div>
             </div>
-            <div data-ev-id="ev_7bb5dbd29f" className="bg-surface border border-border rounded-xl p-4">
-              <div data-ev-id="ev_d3c805da79" className="flex items-center gap-3">
-                <div data-ev-id="ev_56f0e2d005" className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+            <div className="bg-surface border border-border rounded-xl p-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
                   <Images className="w-5 h-5 text-primary" />
                 </div>
-                <div data-ev-id="ev_1c2fedcb0c">
-                  <p data-ev-id="ev_8e58d436a7" className="text-2xl font-bold text-text">{dashboardStats.totalPhotos}</p>
-                  <p data-ev-id="ev_fc0783556e" className="text-text-muted text-sm">Fotos gesamt</p>
+                <div>
+                  <p className="text-2xl font-bold text-text">{dashboardStats.totalPhotos}</p>
+                  <p className="text-text-muted text-sm">Fotos gesamt</p>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Recent Albums */}
-          <section data-ev-id="ev_8601f7d02c">
-            <div data-ev-id="ev_9b7f85b4ba" className="flex items-center justify-between mb-4">
-              <h3 data-ev-id="ev_b0a5565838" className="flex items-center gap-2 text-lg font-semibold text-text">
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="flex items-center gap-2 text-lg font-semibold text-text">
                 <TrendingUp className="w-5 h-5 text-primary" />
                 Neueste Alben
               </h3>
-              <button data-ev-id="ev_9150b73108"
+              <button
             onClick={() => setActiveSubTab('albums')}
             className="text-primary text-sm hover:underline flex items-center gap-1">
 
@@ -756,21 +757,21 @@ export default function PhotoAlbumManager() {
               </button>
             </div>
             {dashboardStats.recentAlbums.length === 0 ?
-          <div data-ev-id="ev_b38658d9e8" className="bg-surface border border-border rounded-xl p-6 text-center text-text-muted">
+          <div className="bg-surface border border-border rounded-xl p-6 text-center text-text-muted">
                 <Folder className="w-10 h-10 mx-auto mb-2 opacity-50" />
-                <p data-ev-id="ev_7ab039f0f8">Noch keine Alben vorhanden</p>
+                <p>Noch keine Alben vorhanden</p>
               </div> :
 
-          <div data-ev-id="ev_fd9785be3f" className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {dashboardStats.recentAlbums.map((album) =>
-            <div data-ev-id="ev_deda1e6081"
+            <div
             key={album.id}
             onClick={() => setActiveSubTab('albums')}
             className="bg-surface border border-border rounded-xl p-3 hover:border-primary/30 transition-colors cursor-pointer">
 
-                    <div data-ev-id="ev_f37b28349a" className="aspect-square bg-muted rounded-lg mb-2 flex items-center justify-center overflow-hidden">
+                    <div className="aspect-square bg-muted rounded-lg mb-2 flex items-center justify-center overflow-hidden">
                       {album.coverUrl ?
-                <img data-ev-id="ev_d74f314477"
+                <img
                 src={album.coverUrl}
                 alt={album.name}
                 className="w-full h-full object-cover" /> :
@@ -779,8 +780,8 @@ export default function PhotoAlbumManager() {
                 <Image className="w-8 h-8 text-text-muted" />
                 }
                     </div>
-                    <p data-ev-id="ev_5745f4290f" className="text-text font-medium truncate text-sm">{album.name}</p>
-                    <p data-ev-id="ev_d894feda6f" className="text-text-muted text-xs truncate">{album.photo_count || 0} Fotos</p>
+                    <p className="text-text font-medium truncate text-sm">{album.name}</p>
+                    <p className="text-text-muted text-xs truncate">{album.photo_count || 0} Fotos</p>
                   </div>
             )}
               </div>
@@ -788,13 +789,13 @@ export default function PhotoAlbumManager() {
           </section>
 
           {/* Recent Photos */}
-          <section data-ev-id="ev_48c2f74858">
-            <div data-ev-id="ev_4f75cac8d2" className="flex items-center justify-between mb-4">
-              <h3 data-ev-id="ev_2738b8cfac" className="flex items-center gap-2 text-lg font-semibold text-text">
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="flex items-center gap-2 text-lg font-semibold text-text">
                 <Images className="w-5 h-5 text-primary" />
                 Neueste Fotos
               </h3>
-              <button data-ev-id="ev_0ea387a1b6"
+              <button
             onClick={() => setActiveSubTab('upload')}
             className="text-primary text-sm hover:underline flex items-center gap-1">
 
@@ -802,20 +803,20 @@ export default function PhotoAlbumManager() {
               </button>
             </div>
             {dashboardStats.recentPhotos.length === 0 ?
-          <div data-ev-id="ev_4a97d5badd" className="bg-surface border border-border rounded-xl p-6 text-center text-text-muted">
+          <div className="bg-surface border border-border rounded-xl p-6 text-center text-text-muted">
                 <Image className="w-10 h-10 mx-auto mb-2 opacity-50" />
-                <p data-ev-id="ev_4d054a04c3">Noch keine Fotos vorhanden</p>
+                <p>Noch keine Fotos vorhanden</p>
               </div> :
 
-          <div data-ev-id="ev_f891edf8c5" className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                 {dashboardStats.recentPhotos.map((photo) =>
-            <div data-ev-id="ev_5fa6b34304"
+            <div
             key={photo.id}
             className="bg-surface border border-border rounded-xl overflow-hidden">
 
-                    <div data-ev-id="ev_733d861b8b" className="aspect-square bg-muted flex items-center justify-center overflow-hidden">
+                    <div className="aspect-square bg-muted flex items-center justify-center overflow-hidden">
                       {photo.url ?
-                <img data-ev-id="ev_6332b64174"
+                <img
                 src={photo.url}
                 alt={photo.title || photo.file_name}
                 className="w-full h-full object-cover" /> :
@@ -824,11 +825,11 @@ export default function PhotoAlbumManager() {
                 <Image className="w-8 h-8 text-text-muted" />
                 }
                     </div>
-                    <div data-ev-id="ev_1b172dbbb2" className="p-2">
-                      <p data-ev-id="ev_e594a66469" className="text-text text-sm font-medium truncate">
+                    <div className="p-2">
+                      <p className="text-text text-sm font-medium truncate">
                         {photo.title || photo.file_name}
                       </p>
-                      <p data-ev-id="ev_c4c9168ad6" className="text-text-muted text-xs truncate">
+                      <p className="text-text-muted text-xs truncate">
                         {photo.albumName || 'Kein Album'}
                       </p>
                     </div>
@@ -839,48 +840,48 @@ export default function PhotoAlbumManager() {
           </section>
 
           {/* Quick Actions */}
-          <section data-ev-id="ev_d57c39d807">
-            <h3 data-ev-id="ev_9d4627866e" className="flex items-center gap-2 text-lg font-semibold text-text mb-4">
+          <section>
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-text mb-4">
               Schnellaktionen
             </h3>
-            <div data-ev-id="ev_267a922c53" className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <button data-ev-id="ev_565358c3db"
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <button
             onClick={() => {
               setActiveSubTab('albums');
               setShowCreateForm(true);
             }}
             className="bg-surface border border-border rounded-xl p-4 flex items-center gap-3 hover:border-primary/30 transition-colors text-left">
 
-                <div data-ev-id="ev_3a64ee3da9" className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
                   <Plus className="w-5 h-5 text-primary" />
                 </div>
-                <div data-ev-id="ev_5329f99f54">
-                  <p data-ev-id="ev_042f873ddc" className="text-text font-medium">Neues Album</p>
-                  <p data-ev-id="ev_f3b34d0746" className="text-text-muted text-sm">Album erstellen</p>
+                <div>
+                  <p className="text-text font-medium">Neues Album</p>
+                  <p className="text-text-muted text-sm">Album erstellen</p>
                 </div>
               </button>
-              <button data-ev-id="ev_7052534e60"
+              <button
             onClick={() => setActiveSubTab('upload')}
             className="bg-surface border border-border rounded-xl p-4 flex items-center gap-3 hover:border-primary/30 transition-colors text-left">
 
-                <div data-ev-id="ev_31f9b0cbcf" className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
                   <Upload className="w-5 h-5 text-primary" />
                 </div>
-                <div data-ev-id="ev_cce6df9943">
-                  <p data-ev-id="ev_a06b6da5af" className="text-text font-medium">Fotos hochladen</p>
-                  <p data-ev-id="ev_6ee787d867" className="text-text-muted text-sm">Neue Fotos hinzufügen</p>
+                <div>
+                  <p className="text-text font-medium">Fotos hochladen</p>
+                  <p className="text-text-muted text-sm">Neue Fotos hinzufügen</p>
                 </div>
               </button>
-              <button data-ev-id="ev_f8476ed27e"
+              <button
             onClick={() => setActiveSubTab('albums')}
             className="bg-surface border border-border rounded-xl p-4 flex items-center gap-3 hover:border-primary/30 transition-colors text-left">
 
-                <div data-ev-id="ev_c2b735e290" className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
                   <Folder className="w-5 h-5 text-primary" />
                 </div>
-                <div data-ev-id="ev_e93fe8682b">
-                  <p data-ev-id="ev_6e71b47405" className="text-text font-medium">Alben verwalten</p>
-                  <p data-ev-id="ev_1c2ed8de58" className="text-text-muted text-sm">Bearbeiten & organisieren</p>
+                <div>
+                  <p className="text-text font-medium">Alben verwalten</p>
+                  <p className="text-text-muted text-sm">Bearbeiten & organisieren</p>
                 </div>
               </button>
             </div>
@@ -890,17 +891,17 @@ export default function PhotoAlbumManager() {
 
       {/* Albums Management View */}
       {activeSubTab === 'albums' &&
-      <div data-ev-id="ev_474da983f8" className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
           {/* Header */}
-          <div data-ev-id="ev_b597ab54a0" className="flex items-center justify-between">
-            <div data-ev-id="ev_2e6ce7490e">
-              <h2 data-ev-id="ev_70b49b825b" className="text-xl font-semibold text-text">Alben verwalten</h2>
-              <p data-ev-id="ev_8083298dd5" className="text-text-muted text-sm mt-1">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-xl font-semibold text-text">Alben verwalten</h2>
+              <p className="text-text-muted text-sm mt-1">
                 {albums.length} {albums.length === 1 ? 'Album' : 'Alben'} vorhanden
               </p>
             </div>
             {!showCreateForm &&
-          <button data-ev-id="ev_4cf6c4c904"
+          <button
           onClick={() => {
             setShowCreateForm(true);
             cancelAll();
@@ -915,15 +916,15 @@ export default function PhotoAlbumManager() {
 
           {/* Create Form */}
           {showCreateForm &&
-        <form data-ev-id="ev_59c435da7e" onSubmit={handleCreateAlbum} className="bg-surface border border-border rounded-xl p-6">
-              <h3 data-ev-id="ev_e1faac6a62" className="font-semibold text-text mb-4 flex items-center gap-2">
+        <form onSubmit={handleCreateAlbum} className="bg-surface border border-border rounded-xl p-6">
+              <h3 className="font-semibold text-text mb-4 flex items-center gap-2">
                 <Folder className="w-5 h-5 text-primary" />
                 Neues Album erstellen
               </h3>
-              <div data-ev-id="ev_b61d178d84" className="flex flex-col gap-4">
-                <div data-ev-id="ev_6d95a5fa76">
-                  <label data-ev-id="ev_d905a63cb6" className="block text-sm font-medium text-text mb-2">Albumname *</label>
-                  <input data-ev-id="ev_b4ba04e04d"
+              <div className="flex flex-col gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">Albumname *</label>
+                  <input
               type="text"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
@@ -933,9 +934,9 @@ export default function PhotoAlbumManager() {
               required />
 
                 </div>
-                <div data-ev-id="ev_7210c16595">
-                  <label data-ev-id="ev_2be86991bb" className="block text-sm font-medium text-text mb-2">Beschreibung</label>
-                  <textarea data-ev-id="ev_25eb72b02a"
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">Beschreibung</label>
+                  <textarea
               value={newDescription}
               onChange={(e) => setNewDescription(e.target.value)}
               className="w-full px-4 py-3 bg-input border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
@@ -943,8 +944,8 @@ export default function PhotoAlbumManager() {
               rows={3} />
 
                 </div>
-                <div data-ev-id="ev_4314da2bb1" className="flex gap-3 pt-2">
-                  <button data-ev-id="ev_6173aac716"
+                <div className="flex gap-3 pt-2">
+                  <button
               type="button"
               onClick={() => {
                 setShowCreateForm(false);
@@ -955,7 +956,7 @@ export default function PhotoAlbumManager() {
 
                     Abbrechen
                   </button>
-                  <button data-ev-id="ev_b7f57f4261"
+                  <button
               type="submit"
               disabled={actionLoading === 'create' || !newName.trim()}
               className="px-6 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50 flex items-center gap-2 font-medium">
@@ -973,12 +974,12 @@ export default function PhotoAlbumManager() {
 
           {/* Albums List */}
           {albums.length === 0 ?
-        <div data-ev-id="ev_b82a97532d" className="bg-surface border border-border rounded-xl p-12 text-center">
+        <div className="bg-surface border border-border rounded-xl p-12 text-center">
               <Folder className="w-16 h-16 mx-auto mb-4 text-text-subtle" />
-              <h3 data-ev-id="ev_f26749e7e3" className="text-lg font-medium text-text mb-2">Noch keine Alben</h3>
-              <p data-ev-id="ev_e3da39c137" className="text-text-muted mb-6">Erstelle dein erstes Album.</p>
+              <h3 className="text-lg font-medium text-text mb-2">Noch keine Alben</h3>
+              <p className="text-text-muted mb-6">Erstelle dein erstes Album.</p>
               {!showCreateForm &&
-          <button data-ev-id="ev_a51c918704"
+          <button
           onClick={() => setShowCreateForm(true)}
           className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors font-medium">
 
@@ -988,18 +989,18 @@ export default function PhotoAlbumManager() {
           }
             </div> :
 
-        <div data-ev-id="ev_9b54b302ae" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3">
               {albums.map((album) =>
-          <div data-ev-id="ev_ad69d69f20"
+          <div
           key={album.id}
           className="bg-surface border border-border rounded-xl overflow-hidden hover:border-primary/30 transition-colors">
 
                   {/* Cover Selection Mode */}
                   {selectingCoverId === album.id ?
-            <div data-ev-id="ev_e41dd5e2df" className="p-4">
-                      <div data-ev-id="ev_af6582e62a" className="flex items-center justify-between mb-3">
-                        <h4 data-ev-id="ev_468ae6f85f" className="font-medium text-text">Cover-Foto auswählen</h4>
-                        <button data-ev-id="ev_04baf58bd1"
+            <div className="p-4">
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="font-medium text-text">Cover-Foto auswählen</h4>
+                        <button
                 onClick={cancelAll}
                 className="p-1 text-text-muted hover:text-text rounded">
 
@@ -1007,11 +1008,11 @@ export default function PhotoAlbumManager() {
                         </button>
                       </div>
                       {albumPhotos.length === 0 ?
-              <p data-ev-id="ev_cbeec87907" className="text-text-muted text-sm py-4 text-center">Keine Fotos in diesem Album.</p> :
+              <p className="text-text-muted text-sm py-4 text-center">Keine Fotos in diesem Album.</p> :
 
-              <div data-ev-id="ev_0a0d333ed6" className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
+              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
                           {albumPhotos.map((photo) =>
-                <button data-ev-id="ev_a3575ea009"
+                <button
                 key={photo.id}
                 onClick={() => handleSelectCover(album.id, photo.id)}
                 disabled={actionLoading === `cover-${album.id}`}
@@ -1021,16 +1022,16 @@ export default function PhotoAlbumManager() {
                 'border-transparent hover:border-primary/50'}`
                 }>
 
-                              <img data-ev-id="ev_8dfbba863d" src={photo.url} alt="" className="w-full h-full object-cover" />
+                              <img src={photo.url} alt="" className="w-full h-full object-cover" />
                             </button>
                 )}
                         </div>
               }
                       {album.cover_photo_id &&
-              <button data-ev-id="ev_ed12207605"
+              <button
               onClick={() => handleSelectCover(album.id, null)}
               disabled={actionLoading === `cover-${album.id}`}
-              className="mt-3 text-sm text-destructive hover:underline">
+              className="mt-3 text-sm text-destructive-text hover:underline">
 
                           Cover entfernen
                         </button>
@@ -1038,11 +1039,11 @@ export default function PhotoAlbumManager() {
                     </div> :
             editingId === album.id ? (
             /* Edit Mode */
-            <div data-ev-id="ev_7ff5c25320" className="p-4">
-                      <div data-ev-id="ev_61d976a773" className="flex flex-col gap-3">
-                        <div data-ev-id="ev_a8627a626d">
-                          <label data-ev-id="ev_621dfdf088" className="block text-xs font-medium text-text-muted mb-1">Name</label>
-                          <input data-ev-id="ev_90091787cc"
+            <div className="p-4">
+                      <div className="flex flex-col gap-3">
+                        <div>
+                          <label className="block text-xs font-medium text-text-muted mb-1">Name</label>
+                          <input
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
@@ -1050,23 +1051,23 @@ export default function PhotoAlbumManager() {
                   autoFocus />
 
                         </div>
-                        <div data-ev-id="ev_5790e4feac">
-                          <label data-ev-id="ev_577f9e6c53" className="block text-xs font-medium text-text-muted mb-1">Beschreibung</label>
-                          <input data-ev-id="ev_6ec99ca8ff"
+                        <div>
+                          <label className="block text-xs font-medium text-text-muted mb-1">Beschreibung</label>
+                          <input
                   type="text"
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value)}
                   className="w-full px-3 py-2 bg-input border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-primary/50" />
 
                         </div>
-                        <div data-ev-id="ev_fe08cbc97a" className="flex gap-2 pt-1">
-                          <button data-ev-id="ev_b6385e2a71"
+                        <div className="flex gap-2 pt-1">
+                          <button
                   onClick={cancelAll}
                   className="px-3 py-1.5 bg-secondary text-text-muted rounded-lg hover:bg-surface-hover hover:text-text transition-colors text-sm">
 
                             Abbrechen
                           </button>
-                          <button data-ev-id="ev_a2189d2e6a"
+                          <button
                   onClick={() => handleEditAlbum(album.id)}
                   disabled={actionLoading === album.id || !editName.trim()}
                   className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors text-sm flex items-center gap-1.5 disabled:opacity-50">
@@ -1083,26 +1084,26 @@ export default function PhotoAlbumManager() {
                     </div>) :
             deleteConfirmId === album.id ? (
             /* Delete Confirmation */
-            <div data-ev-id="ev_19398683c0" className="p-4">
-                      <div data-ev-id="ev_1869f31b61" className="flex items-start gap-3">
-                        <div data-ev-id="ev_8201cbda9e" className="w-10 h-10 bg-destructive/10 rounded-full flex items-center justify-center flex-shrink-0">
-                          <AlertCircle className="w-5 h-5 text-destructive" />
+            <div className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="w-10 h-10 bg-destructive/10 rounded-full flex items-center justify-center flex-shrink-0">
+                          <AlertCircle className="w-5 h-5 text-destructive-text" />
                         </div>
-                        <div data-ev-id="ev_8a50f29785" className="flex-1">
-                          <h3 data-ev-id="ev_91a43c6698" className="font-medium text-text">Album "{album.name}" löschen?</h3>
-                          <p data-ev-id="ev_d26d32ab68" className="text-text-muted text-sm mt-1">
+                        <div className="flex-1">
+                          <h3 className="font-medium text-text">Album "{album.name}" löschen?</h3>
+                          <p className="text-text-muted text-sm mt-1">
                             {album.photo_count && album.photo_count > 0 ?
                     `${album.photo_count} Foto(s) werden ebenfalls gelöscht.` :
                     'Diese Aktion kann nicht rückgängig gemacht werden.'}
                           </p>
-                          <div data-ev-id="ev_bfe5951541" className="flex gap-2 mt-3">
-                            <button data-ev-id="ev_1c2caaa467"
+                          <div className="flex gap-2 mt-3">
+                            <button
                     onClick={cancelAll}
                     className="px-3 py-1.5 bg-secondary text-text-muted rounded-lg hover:bg-surface-hover text-sm">
 
                               Abbrechen
                             </button>
-                            <button data-ev-id="ev_7a2cdc48ba"
+                            <button
                     onClick={() => handleDeleteAlbum(album)}
                     disabled={actionLoading === album.id}
                     className="px-3 py-1.5 bg-destructive text-white rounded-lg hover:bg-destructive/90 text-sm flex items-center gap-1.5 disabled:opacity-50">
@@ -1120,26 +1121,26 @@ export default function PhotoAlbumManager() {
                     </div>) : (
 
             /* Normal View */
-            <div data-ev-id="ev_1d2f4367b4" className="flex items-center p-4 gap-4">
-                      <div data-ev-id="ev_5d6f624871" className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-primary/10 flex items-center justify-center">
+            <div className="flex items-center p-4 gap-4">
+                      <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-primary/10 flex items-center justify-center">
                         {album.cover_url ?
-                <img data-ev-id="ev_c10078de99" src={album.cover_url} alt={album.name} className="w-full h-full object-cover" /> :
+                <img src={album.cover_url} alt={album.name} className="w-full h-full object-cover" /> :
 
                 <Folder className="w-7 h-7 text-primary" />
                 }
                       </div>
-                      <div data-ev-id="ev_8fefb7e468" className="flex-1 min-w-0">
-                        <h3 data-ev-id="ev_37ae4cd9be" className="font-medium text-text truncate">{album.name}</h3>
-                        <p data-ev-id="ev_884757223d" className="text-text-muted text-sm truncate">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-medium text-text truncate">{album.name}</h3>
+                        <p className="text-text-muted text-sm truncate">
                           {album.description || 'Keine Beschreibung'}
                         </p>
-                        <p data-ev-id="ev_e151acd712" className="text-text-subtle text-xs mt-1">
+                        <p className="text-text-subtle text-xs mt-1">
                           {album.photo_count} {album.photo_count === 1 ? 'Foto' : 'Fotos'} •
                           Erstellt: {new Date(album.created_at).toLocaleDateString('de-DE')}
                         </p>
                       </div>
-                      <div data-ev-id="ev_65ff764040" className="flex items-center gap-1">
-                        <button data-ev-id="ev_82ad3108aa"
+                      <div className="flex items-center gap-1">
+                        <button
                 onClick={() => {
                   setSelectingCoverId(album.id);
                   loadAlbumPhotos(album.id);
@@ -1151,20 +1152,20 @@ export default function PhotoAlbumManager() {
 
                           <Image className="w-4 h-4" />
                         </button>
-                        <button data-ev-id="ev_2b3a0c50f1"
+                        <button
                 onClick={() => startEditing(album)}
                 className="p-2 text-text-muted hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
                 title="Bearbeiten">
 
                           <Pencil className="w-4 h-4" />
                         </button>
-                        <button data-ev-id="ev_6e0791a79c"
+                        <button
                 onClick={() => {
                   setDeleteConfirmId(album.id);
                   setEditingId(null);
                   setSelectingCoverId(null);
                 }}
-                className="p-2 text-text-muted hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
+                className="p-2 text-text-muted hover:text-destructive-text hover:bg-destructive/10 rounded-lg transition-colors"
                 title="Löschen">
 
                           <Trash2 className="w-4 h-4" />
@@ -1181,21 +1182,21 @@ export default function PhotoAlbumManager() {
 
       {/* Photo Upload View */}
       {activeSubTab === 'upload' &&
-      <div data-ev-id="ev_a2522de603" className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
           {/* Album Selector */}
-          <div data-ev-id="ev_2938ddfe13" className="bg-surface border border-border rounded-xl p-6">
-            <label data-ev-id="ev_5d2350278f" className="block text-sm font-medium text-text mb-2">Album auswählen</label>
-            <div data-ev-id="ev_06f519ebd8" className="relative">
-              <select data-ev-id="ev_8e7d4e12e6"
+          <div className="bg-surface border border-border rounded-xl p-6">
+            <label className="block text-sm font-medium text-text mb-2">Album auswählen</label>
+            <div className="relative">
+              <select
             value={selectedAlbumId}
             onChange={(e) => setSelectedAlbumId(e.target.value)}
             className="w-full px-4 py-3 bg-input border border-border rounded-lg text-text appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50">
 
                 {albums.length === 0 ?
-              <option data-ev-id="ev_cac2437908" value="">Keine Alben vorhanden</option> :
+              <option value="">Keine Alben vorhanden</option> :
 
               albums.map((album) =>
-              <option data-ev-id="ev_048a19e8ff" key={album.id} value={album.id}>
+              <option key={album.id} value={album.id}>
                       {album.name}
                     </option>
               )
@@ -1207,13 +1208,13 @@ export default function PhotoAlbumManager() {
 
           {/* Upload Area */}
           {selectedAlbumId &&
-        <div data-ev-id="ev_4c6260beb6" className="bg-surface border border-border rounded-xl p-6">
-              <h3 data-ev-id="ev_1fefa3c30f" className="font-semibold text-text mb-4 flex items-center gap-2">
+        <div className="bg-surface border border-border rounded-xl p-6">
+              <h3 className="font-semibold text-text mb-4 flex items-center gap-2">
                 <Upload className="w-5 h-5 text-primary" />
                 Fotos hochladen nach "{selectedAlbum?.name}"
               </h3>
 
-              <div data-ev-id="ev_acb2d175eb"
+              <div
           onDragEnter={handleDragEnter}
           onDragLeave={handleDragLeave}
           onDragOver={handleDragOver}
@@ -1224,7 +1225,7 @@ export default function PhotoAlbumManager() {
           'border-border hover:border-primary/50'}`
           }>
 
-                <input data-ev-id="ev_01c0838de1"
+                <input
             ref={fileInputRef}
             type="file"
             accept="image/*"
@@ -1233,22 +1234,22 @@ export default function PhotoAlbumManager() {
             className="hidden"
             id="photo-upload" />
 
-                <label data-ev-id="ev_35a67594fa" htmlFor="photo-upload" className="cursor-pointer">
+                <label htmlFor="photo-upload" className="cursor-pointer">
                   <Images className="w-12 h-12 mx-auto mb-4 text-text-muted" />
-                  <p data-ev-id="ev_098bfddff4" className="text-text font-medium mb-1">
+                  <p className="text-text font-medium mb-1">
                     {isDragging ? 'Fotos hier ablegen' : 'Fotos auswählen oder hierher ziehen'}
                   </p>
-                  <p data-ev-id="ev_2caca7017c" className="text-text-muted text-sm">JPG, PNG, GIF, WebP</p>
+                  <p className="text-text-muted text-sm">JPG, PNG, GIF, WebP</p>
                 </label>
               </div>
 
               {files.length > 0 &&
-          <div data-ev-id="ev_052487cd08" className="mt-4">
-                  <div data-ev-id="ev_5967d87c4a" className="flex items-center justify-between mb-3">
-                    <p data-ev-id="ev_a52f5f8e66" className="text-text font-medium">
+          <div className="mt-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <p className="text-text font-medium">
                       {files.length} {files.length === 1 ? 'Foto' : 'Fotos'} ausgewählt
                     </p>
-                    <button data-ev-id="ev_29ee9b11ec"
+                    <button
               onClick={() => {
                 setFiles([]);
                 if (fileInputRef.current) fileInputRef.current.value = '';
@@ -1259,10 +1260,10 @@ export default function PhotoAlbumManager() {
                     </button>
                   </div>
 
-                  <div data-ev-id="ev_e882cabb51" className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 mb-4">
+                  <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 mb-4">
                     {files.slice(0, 16).map((file, i) =>
-              <div data-ev-id="ev_e5324ca524" key={i} className="aspect-square rounded-lg overflow-hidden bg-muted">
-                        <img data-ev-id="ev_19138e6bd6"
+              <div key={i} className="aspect-square rounded-lg overflow-hidden bg-muted">
+                        <img
                 src={URL.createObjectURL(file)}
                 alt=""
                 className="w-full h-full object-cover" />
@@ -1270,13 +1271,13 @@ export default function PhotoAlbumManager() {
                       </div>
               )}
                     {files.length > 16 &&
-              <div data-ev-id="ev_ffd727f91f" className="aspect-square rounded-lg bg-muted flex items-center justify-center text-text-muted text-sm">
+              <div className="aspect-square rounded-lg bg-muted flex items-center justify-center text-text-muted text-sm">
                         +{files.length - 16}
                       </div>
               }
                   </div>
 
-                  <button data-ev-id="ev_9081cde311"
+                  <button
             onClick={handleUpload}
             disabled={uploading}
             className="w-full px-6 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50 flex items-center justify-center gap-2 font-medium">
@@ -1300,32 +1301,32 @@ export default function PhotoAlbumManager() {
 
           {/* Photos Grid */}
           {selectedAlbumId &&
-        <div data-ev-id="ev_e9290e60ab">
-              <h3 data-ev-id="ev_ee2ebc7daa" className="font-semibold text-text mb-4 flex items-center gap-2">
+        <div>
+              <h3 className="font-semibold text-text mb-4 flex items-center gap-2">
                 <Folder className="w-5 h-5 text-primary" />
                 Fotos in "{selectedAlbum?.name}" ({photos.length})
                 {savingOrder && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
               </h3>
               {photos.length > 1 &&
-          <p data-ev-id="ev_dafa70afdc" className="text-sm text-text-muted mb-4 flex items-center gap-2">
+          <p className="text-sm text-text-muted mb-4 flex items-center gap-2">
                   <GripVertical className="w-4 h-4" />
                   Fotos per Drag & Drop neu anordnen
                 </p>
           }
 
               {loading ?
-          <div data-ev-id="ev_8ca6807bb7" className="flex items-center justify-center py-16">
+          <div className="flex items-center justify-center py-16">
                   <Loader2 className="w-8 h-8 text-primary animate-spin" />
                 </div> :
           photos.length === 0 ?
-          <div data-ev-id="ev_894ddb1bd3" className="bg-surface border border-border rounded-xl p-8 text-center text-text-muted">
+          <div className="bg-surface border border-border rounded-xl p-8 text-center text-text-muted">
                   <Image className="w-12 h-12 mx-auto mb-3 text-text-subtle" />
                   Noch keine Fotos in diesem Album.
                 </div> :
 
-          <div data-ev-id="ev_76f8d410ee" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                   {photos.map((photo) =>
-            <div data-ev-id="ev_1c2ac1bf81"
+            <div
             key={photo.id}
             draggable
             onDragStart={(e) => handlePhotoDragStart(e, photo.id)}
@@ -1336,19 +1337,19 @@ export default function PhotoAlbumManager() {
             className={`group relative aspect-[4/3] bg-surface rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-all cursor-grab active:cursor-grabbing ${draggedPhotoId === photo.id ? 'opacity-50 scale-95' : ''} ${dragOverPhotoId === photo.id ? 'ring-2 ring-primary ring-offset-2' : ''}`}>
 
                       {photo.url ?
-              <img data-ev-id="ev_d18447c70c"
+              <img
               src={photo.url}
               alt={photo.file_name}
               className="w-full h-full object-cover"
               loading="lazy" /> :
 
 
-              <div data-ev-id="ev_62c2f655af" className="w-full h-full flex items-center justify-center bg-muted">
+              <div className="w-full h-full flex items-center justify-center bg-muted">
                           <Image className="w-12 h-12 text-text-subtle" />
                         </div>
               }
 
-                      <div data-ev-id="ev_aaee7d2353" className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-all" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-all" />
 
                       <div className="absolute top-2 left-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
                         <button
@@ -1368,7 +1369,7 @@ export default function PhotoAlbumManager() {
               <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-amber-500 text-white text-xs rounded-full group-hover:opacity-0 transition-opacity">Cover</span>
               }
 
-                      <button data-ev-id="ev_1c05a0484b"
+                      <button
               onClick={() => handleDeletePhoto(photo)}
               disabled={deletingId === photo.id}
               className="absolute top-2 right-2 p-2 bg-black/50 backdrop-blur-sm text-white rounded-lg opacity-0 group-hover:opacity-100 transition-all hover:bg-destructive disabled:opacity-50">
@@ -1380,8 +1381,8 @@ export default function PhotoAlbumManager() {
                 }
                       </button>
 
-                      <div data-ev-id="ev_167720353f" className="absolute bottom-0 left-0 right-0 p-3 opacity-0 group-hover:opacity-100 transition-all">
-                        <p data-ev-id="ev_df4c855ace" className="text-white text-sm font-medium truncate drop-shadow-lg">
+                      <div className="absolute bottom-0 left-0 right-0 p-3 opacity-0 group-hover:opacity-100 transition-all">
+                        <p className="text-white text-sm font-medium truncate drop-shadow-lg">
                           {photo.title || photo.file_name}
                         </p>
                       </div>
