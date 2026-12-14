@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { useSiteConfig, passwordRules, validatePassword } from '@/contexts/SiteConfigContext';
+import { useSiteConfig, passwordRules, validatePassword, effectivePasswordConfig } from '@/contexts/SiteConfigContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Mail, Lock, User, ArrowLeft, Loader2, Eye, EyeOff, Check, X } from 'lucide-react';
 import { Link } from 'react-router';
@@ -258,7 +258,7 @@ export default function Auth() {
                   className="w-full pl-10 pr-12 py-3 bg-input border border-border rounded-lg text-text placeholder:text-text-subtle focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
                   placeholder="••••••••"
                   required
-                  minLength={isLogin ? undefined : config.password_min_length}
+                  minLength={isLogin ? undefined : effectivePasswordConfig(config).minLength}
                   autoComplete={isLogin ? 'current-password' : 'new-password'} />
 
                   <button data-ev-id="ev_629ef4472c"

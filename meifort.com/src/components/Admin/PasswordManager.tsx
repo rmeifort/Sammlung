@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Key, Mail, Lock, Eye, EyeOff, Loader2, CheckCircle, AlertCircle, RefreshCw, ArrowLeft } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { useSiteConfig, validatePassword } from '@/contexts/SiteConfigContext';
+import { useSiteConfig, validatePassword, effectivePasswordConfig } from '@/contexts/SiteConfigContext';
 import { Link } from 'react-router';
 import { AdminCard, AdminCardHeader } from './AdminCard';
 
@@ -287,9 +287,9 @@ export default function PasswordManager({ isLoggedIn, userEmail }: PasswordManag
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className="w-full pl-10 pr-12 py-3 bg-input border border-border rounded-xl text-text placeholder:text-text-subtle focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
-              placeholder={`Mindestens ${config.password_min_length} Zeichen`}
+              placeholder={`Mindestens ${effectivePasswordConfig(config).minLength} Zeichen`}
               required
-              minLength={config.password_min_length} />
+              minLength={effectivePasswordConfig(config).minLength} />
 
                 <button data-ev-id="ev_1aa98eebbf"
               type="button"

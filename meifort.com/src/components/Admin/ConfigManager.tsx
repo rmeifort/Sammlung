@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Settings, Shield, Clock, Key, Save, Loader2, CheckCircle, AlertCircle, Info, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { useSiteConfig } from '@/contexts/SiteConfigContext';
+import { useSiteConfig, SERVER_PASSWORD_BASELINE } from '@/contexts/SiteConfigContext';
 
 interface SiteConfig {
   // Password Policy
@@ -184,14 +184,14 @@ export default function ConfigManager() {
               <div data-ev-id="ev_efcc1bdba6" className="flex items-center gap-3">
                 <input data-ev-id="ev_50c168caf8"
                 type="range"
-                min="6"
+                min={SERVER_PASSWORD_BASELINE.minLength}
                 max="32"
-                value={config.password_min_length}
+                value={Math.max(config.password_min_length, SERVER_PASSWORD_BASELINE.minLength)}
                 onChange={(e) => updateConfig('password_min_length', parseInt(e.target.value))}
                 className="flex-1 h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary" />
 
                 <span data-ev-id="ev_9b97575bf4" className="w-8 text-center font-mono text-sm text-text bg-muted px-2 py-1 rounded">
-                  {config.password_min_length}
+                  {Math.max(config.password_min_length, SERVER_PASSWORD_BASELINE.minLength)}
                 </span>
               </div>
             </div>
@@ -200,36 +200,39 @@ export default function ConfigManager() {
               <label data-ev-id="ev_b29428d817" className="flex items-center gap-3 cursor-pointer group">
                 <input data-ev-id="ev_98a75fff85"
                 type="checkbox"
-                checked={config.password_require_uppercase}
-                onChange={(e) => updateConfig('password_require_uppercase', e.target.checked)}
+                checked
+                disabled
+                readOnly
                 className="w-4 h-4 rounded border-border text-primary focus:ring-primary/50" />
 
                 <span data-ev-id="ev_a652fca390" className="text-sm text-text group-hover:text-primary transition-colors">
-                  Großbuchstaben (A-Z)
+                  Großbuchstaben (A-Z) <span className="text-xs text-text-muted">· vom Server vorgeschrieben</span>
                 </span>
               </label>
 
               <label data-ev-id="ev_5ca4d25c8c" className="flex items-center gap-3 cursor-pointer group">
                 <input data-ev-id="ev_0908ee4aa3"
                 type="checkbox"
-                checked={config.password_require_lowercase}
-                onChange={(e) => updateConfig('password_require_lowercase', e.target.checked)}
+                checked
+                disabled
+                readOnly
                 className="w-4 h-4 rounded border-border text-primary focus:ring-primary/50" />
 
                 <span data-ev-id="ev_3309b32c20" className="text-sm text-text group-hover:text-primary transition-colors">
-                  Kleinbuchstaben (a-z)
+                  Kleinbuchstaben (a-z) <span className="text-xs text-text-muted">· vom Server vorgeschrieben</span>
                 </span>
               </label>
 
               <label data-ev-id="ev_6fda8820af" className="flex items-center gap-3 cursor-pointer group">
                 <input data-ev-id="ev_0efd08675a"
                 type="checkbox"
-                checked={config.password_require_numbers}
-                onChange={(e) => updateConfig('password_require_numbers', e.target.checked)}
+                checked
+                disabled
+                readOnly
                 className="w-4 h-4 rounded border-border text-primary focus:ring-primary/50" />
 
                 <span data-ev-id="ev_5f0b0e1fb6" className="text-sm text-text group-hover:text-primary transition-colors">
-                  Zahlen (0-9)
+                  Zahlen (0-9) <span className="text-xs text-text-muted">· vom Server vorgeschrieben</span>
                 </span>
               </label>
 
@@ -245,6 +248,11 @@ export default function ConfigManager() {
                 </span>
               </label>
             </div>
+            <p className="text-xs text-text-muted">
+              Supabase erzwingt serverseitig mindestens {SERVER_PASSWORD_BASELINE.minLength} Zeichen mit Groß- und
+              Kleinbuchstaben und Ziffer – auch bei Zugriffen an der Website vorbei. Strengere Einstellungen hier prüft
+              zusätzlich die Website. Die Untergrenze lässt sich in supabase/config.toml ändern.
+            </p>
           </div>
         </section>
 
@@ -268,7 +276,7 @@ export default function ConfigManager() {
               onChange={(e) => updateConfig('session_timeout_minutes', parseInt(e.target.value) || 60)}
               className="w-full px-3 py-2 bg-input border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary" />
 
-              <p data-ev-id="ev_6c7eaebc54" className="text-xs text-text-muted mt-1">Inaktivität bis zur automatischen Abmeldung</p>
+              <p data-ev-id="ev_6c7eaebc54" className="text-xs text-text-muted mt-1">Inaktivität bis zur automatischen Abmeldung. Bei geöffneter Seite meldet die Website ab; zusätzlich beendet der Server alle 5 Minuten Sitzungen, die länger als diese Zeit (mindestens 65 Minuten) nicht mehr genutzt wurden.</p>
             </div>
 
             <div data-ev-id="ev_398c70da00">
