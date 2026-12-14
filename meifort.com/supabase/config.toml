@@ -390,6 +390,11 @@ enabled = true
 # Token wird in der Funktion selbst geprüft (inkl. Admin-Recht)
 verify_jwt = false
 
+[functions.cloudflare-stats]
+enabled = true
+# Token wird in der Funktion selbst geprüft (nur Admins)
+verify_jwt = false
+
 [functions.webdav]
 enabled = true
 verify_jwt = false

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { BarChart3, Users, Eye, Clock, TrendingUp, Globe, Calendar, RefreshCw, Link2, Search, Share2, ExternalLink, Smartphone, Tablet, Monitor, Chrome, MapPin, Laptop, Apple, Terminal, Music, Play, Disc3, Image, Folder, BookOpen, FileText } from 'lucide-react';
 import FileboxStatistics from '@/components/Admin/FileboxStatistics';
+import CloudflareStatistics from '@/components/Admin/CloudflareStatistics';
 
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAllRows } from '@/lib/fetchAllRows';
@@ -1393,6 +1394,9 @@ export default function Statistics() {
 
       {/* Filebox Statistics */}
       <FileboxStatistics />
+
+      {/* Cloudflare: gesamter Datenverkehr inkl. Bots und Firewall */}
+      <CloudflareStatistics days={timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 365} />
 
       {/* Section Analytics */}
       {sectionStats.length > 0 &&
