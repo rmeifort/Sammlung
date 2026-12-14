@@ -14,6 +14,7 @@ import {
 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { FILEBOX_MAX_FILE_LABEL } from './fileboxOps';
+import { formatFileSize } from './format';
 
 interface RecentUpload {
   id: string;
@@ -83,13 +84,6 @@ export default function WebDavActivity({ userId, onOpenHelp }: WebDavActivityPro
       return () => clearInterval(interval);
     }
   }, [fetchRecentUploads, autoRefresh]);
-
-  const formatFileSize = (bytes: number): string => {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-    return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-  };
 
   const formatTimeAgo = (dateStr: string): string => {
     const date = new Date(dateStr);

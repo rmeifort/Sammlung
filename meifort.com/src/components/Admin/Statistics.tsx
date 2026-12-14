@@ -6,6 +6,7 @@ import StorageUsage from '@/components/Admin/StorageUsage';
 
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAllRows } from '@/lib/fetchAllRows';
+import { withPhotoUrls } from '@/lib/photoStorage';
 
 
 
@@ -535,7 +536,7 @@ export default function Statistics() {
         const photoIds = Object.keys(photoViewCounts);
         const { data: photosData } = await supabase.
         from('photos').
-        select('id, file_path, album_id').
+        select('id, file_path, thumb_path, album_id').
         in('id', photoIds);
 
         // Fetch album names for photos
@@ -546,17 +547,7 @@ export default function Statistics() {
         const photoAlbumMap = new Map((photoAlbumsData || []).map((a) => [a.id, a.name]));
 
         // Generate signed URLs for photos
-        const photosWithUrls = await Promise.all(
-          (photosData || []).map(async (photo) => {
-            const { data: urlData } = await supabase.storage.
-            from('photos').
-            createSignedUrl(photo.file_path, 3600);
-            return {
-              ...photo,
-              signed_url: urlData?.signedUrl || ''
-            };
-          })
-        );
+        const photosWithUrls = (await withPhotoUrls(photosData || [])).map((photo) => ({ ...photo, signed_url: photo.thumb_url }));
 
         // Build photo stats
         const photoStats: PhotoViewStats[] = photosWithUrls.map((photo) => ({

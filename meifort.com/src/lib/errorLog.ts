@@ -30,12 +30,31 @@ export function reportError(message: string, source?: string, stack?: string): v
     });
 }
 
+const RELOAD_KEY = 'meifort-chunk-reload';
+
 export function installErrorLog(): void {
+  // Nach einem Deploy gibt es die Dateien der alten Version nicht mehr. Wer die Seite noch
+  // offen hat, bekommt beim Nachladen (z. B. Admin, Filebox) einen Ladefehler – dann einmal
+  // neu laden, damit die aktuelle Version kommt (Schutz vor Endlosschleife: höchstens 1× pro Minute).
+  window.addEventListener('vite:preloadError', (event) => {
+    const last = Number(sessionStorage.getItem(RELOAD_KEY)) || 0;
+    if (Date.now() - last < 60_000) return; // Fehler normal melden
+    event.preventDefault();
+    sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+    window.location.reload();
+  });
   window.addEventListener('error', (event) => {
     // Ladefehler von Bildern/Skripten haben kein ErrorEvent mit Meldung
     if (!(event instanceof ErrorEvent) || !event.message) return;
     const where = event.filename ? `${event.filename}:${event.lineno}:${event.colno}` : undefined;
     reportError(event.message, where, event.error instanceof Error ? event.error.stack : undefined);
+  });
+  // Von den Sicherheitsregeln (Content-Security-Policy in public/_headers) blockierte Inhalte –
+  // zeigt, wenn eine Regel nach einer Änderung zu streng ist
+  document.addEventListener('securitypolicyviolation', (event) => {
+    if (event.disposition !== 'enforce') return;
+    const blocked = event.blockedURI || 'inline';
+    reportError(`CSP blockiert (${event.effectiveDirective}): ${blocked}`, event.sourceFile ? `${event.sourceFile}:${event.lineNumber}` : undefined);
   });
   window.addEventListener('unhandledrejection', (event) => {
     const reason: unknown = event.reason;

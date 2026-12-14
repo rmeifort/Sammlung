@@ -16,6 +16,7 @@ import AlbumView from '@/components/PhotoAlbum/AlbumView';
 import AlbumFormModal, { type AlbumFormValues } from '@/components/PhotoAlbum/AlbumFormModal';
 import { deleteAlbum } from '@/components/PhotoAlbum/photoActions';
 import SiteFooter from '@/components/Site/SiteFooter';
+import { thumbUrl } from '@/lib/photoStorage';
 
 interface Album {
   id: string;
@@ -78,33 +79,27 @@ export default function PhotoAlbum() {
           eq('album_id', album.id);
 
           // Cover: gewähltes Foto, sonst das erste Foto des Albums
-          let cover_url: string | null = null;
-          let coverPath: string | null = null;
+          let cover: {file_path: string;thumb_path: string | null;} | null = null;
           if (album.cover_photo_id) {
             const { data: coverPhoto } = await supabase.
             from('photos').
-            select('file_path').
+            select('file_path, thumb_path').
             eq('id', album.cover_photo_id).
             maybeSingle();
-            coverPath = coverPhoto?.file_path ?? null;
+            cover = coverPhoto;
           }
-          if (!coverPath && count) {
+          if (!cover && count) {
             const { data: firstPhoto } = await supabase.
             from('photos').
-            select('file_path').
+            select('file_path, thumb_path').
             eq('album_id', album.id).
             order('sort_order', { ascending: true }).
             order('created_at', { ascending: false }).
             limit(1).
             maybeSingle();
-            coverPath = firstPhoto?.file_path ?? null;
+            cover = firstPhoto;
           }
-          if (coverPath) {
-            const { data } = await supabase.storage.
-            from('photos').
-            createSignedUrl(coverPath, 3600);
-            cover_url = data?.signedUrl || null;
-          }
+          const cover_url = cover ? await thumbUrl(cover) : null;
 
           return {
             ...album,

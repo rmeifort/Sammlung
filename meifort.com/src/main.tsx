@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router';
 import App from './App';
 import { AppProviders } from './providers';
 import { installErrorLog } from './lib/errorLog';
+import ErrorBoundary from './components/Site/ErrorBoundary';
 // Schriften lokal ausliefern (keine Verbindung zu Google Fonts)
 import '@fontsource-variable/inter';
 import '@fontsource-variable/playfair-display';
@@ -18,10 +19,12 @@ installErrorLog();
 
 createRoot(document.getElementById('root')!).render(
 	<StrictMode>
-		<AppProviders>
-			<BrowserRouter>
-				<App />
-			</BrowserRouter>
-		</AppProviders>
+		<ErrorBoundary>
+			<AppProviders>
+				<BrowserRouter>
+					<App />
+				</BrowserRouter>
+			</AppProviders>
+		</ErrorBoundary>
 	</StrictMode>,
 );

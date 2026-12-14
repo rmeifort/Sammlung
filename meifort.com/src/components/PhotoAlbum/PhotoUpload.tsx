@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { Upload, X, Loader2, Image } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { uploadPhoto } from '@/lib/photoStorage';
 
 interface PhotoUploadProps {
   albumId: string;
@@ -92,25 +93,15 @@ export default function PhotoUpload({ albumId, userId, onUploadComplete }: Photo
 
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        const fileExt = file.name.split('.').pop();
-        const fileName = `${albumId}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-
-        // Upload to storage
-        const { error: uploadError } = await supabase.storage.
-        from('photos').
-        upload(fileName, file);
-
-        if (uploadError) throw uploadError;
+        const uploaded = await uploadPhoto(albumId, file);
 
         // Create database record
         const { error: dbError } = await supabase.
         from('photos').
         insert({
           album_id: albumId,
-          file_path: fileName,
+          ...uploaded,
           file_name: file.name,
-          file_size: file.size,
-          mime_type: file.type,
           uploaded_by: userId,
           sort_order: nextSortOrder++
         });

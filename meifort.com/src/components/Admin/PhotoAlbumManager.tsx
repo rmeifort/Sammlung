@@ -21,7 +21,7 @@ import {
 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import type { TablesUpdate } from '@/integrations/supabase/types';
-import { shrinkImage } from '@/lib/imageResize';
+import { photoFiles, thumbUrl, uploadPhoto, withPhotoUrls } from '@/lib/photoStorage';
 
 interface Album {
   id: string;
@@ -50,19 +50,17 @@ interface Photo {
 /** Cover wie auf der Website: gewähltes Cover-Foto, sonst automatisch das erste Foto des Albums */
 async function getAlbumCoverUrl(albumId: string, coverPhotoId: string | null): Promise<string | null> {
   if (!supabase) return null;
-  let path: string | null = null;
+  let photo: {file_path: string;thumb_path: string | null;} | null = null;
   if (coverPhotoId) {
-    const { data } = await supabase.from('photos').select('file_path').eq('id', coverPhotoId).maybeSingle();
-    path = data?.file_path ?? null;
+    const { data } = await supabase.from('photos').select('file_path, thumb_path').eq('id', coverPhotoId).maybeSingle();
+    photo = data;
   }
-  if (!path) {
-    const { data } = await supabase.from('photos').select('file_path').eq('album_id', albumId).
+  if (!photo) {
+    const { data } = await supabase.from('photos').select('file_path, thumb_path').eq('album_id', albumId).
     order('sort_order', { ascending: true }).order('created_at', { ascending: true }).limit(1).maybeSingle();
-    path = data?.file_path ?? null;
+    photo = data;
   }
-  if (!path) return null;
-  const { data: urlData } = await supabase.storage.from('photos').createSignedUrl(path, 3600);
-  return urlData?.signedUrl ?? null;
+  return photo ? thumbUrl(photo) : null;
 }
 
 export default function PhotoAlbumManager() {
@@ -163,18 +161,11 @@ export default function PhotoAlbumManager() {
 
     let recentPhotos: Photo[] = [];
     if (recentPhotosData) {
-      recentPhotos = await Promise.all(
-        recentPhotosData.map(async (photo: Photo & {photo_albums?: {name: string;};}) => {
-          const { data: urlData } = await supabase.storage.
-          from('photos').
-          createSignedUrl(photo.file_path, 3600);
-          return {
-            ...photo,
-            url: urlData?.signedUrl,
-            albumName: photo.photo_albums?.name
-          };
-        })
-      );
+      recentPhotos = (await withPhotoUrls(recentPhotosData as (Photo & {photo_albums?: {name: string;} | null;})[])).map((photo) => ({
+        ...photo,
+        url: photo.thumb_url,
+        albumName: photo.photo_albums?.name
+      }));
     }
 
     setDashboardStats({
@@ -226,15 +217,8 @@ export default function PhotoAlbumManager() {
     order('sort_order', { ascending: true });
 
     if (data) {
-      const photosWithUrls = await Promise.all(
-        data.map(async (photo) => {
-          const { data: urlData } = await supabase.storage.
-          from('photos').
-          createSignedUrl(photo.file_path, 3600);
-          return { ...photo, url: urlData?.signedUrl };
-        })
-      );
-      setPhotos(photosWithUrls);
+      // Admin-Übersichten zeigen nur kleine Bilder – Vorschaubild genügt
+      setPhotos((await withPhotoUrls(data)).map((photo) => ({ ...photo, url: photo.thumb_url })));
     }
     setLoading(false);
   };
@@ -307,13 +291,12 @@ export default function PhotoAlbumManager() {
       // Get all photos in this album
       const { data: photosData } = await supabase.
       from('photos').
-      select('file_path').
+      select('file_path, thumb_path').
       eq('album_id', album.id);
 
       // Delete photos from storage
       if (photosData && photosData.length > 0) {
-        const filePaths = photosData.map((p) => p.file_path);
-        await supabase.storage.from('photos').remove(filePaths);
+        await supabase.storage.from('photos').remove(photoFiles(photosData));
       }
 
       // Delete album (cascade deletes photos in db)
@@ -340,20 +323,12 @@ export default function PhotoAlbumManager() {
 
     const { data } = await supabase.
     from('photos').
-    select('id, file_path, title, sort_order').
+    select('id, file_path, thumb_path, title, sort_order').
     eq('album_id', albumId).
     order('sort_order', { ascending: true });
 
     if (data) {
-      const photosWithUrls = await Promise.all(
-        data.map(async (photo) => {
-          const { data: urlData } = await supabase.storage.
-          from('photos').
-          createSignedUrl(photo.file_path, 3600);
-          return { ...photo, url: urlData?.signedUrl || '' };
-        })
-      );
-      setAlbumPhotos(photosWithUrls);
+      setAlbumPhotos((await withPhotoUrls(data)).map((photo) => ({ ...photo, url: photo.thumb_url })));
     } else {
       setAlbumPhotos([]);
     }
@@ -531,19 +506,11 @@ export default function PhotoAlbumManager() {
 
       for (let i = 0; i < files.length; i++) {
         const original = files[i];
-        const file = await shrinkImage(original);
-        const ext = file.name.split('.').pop();
-        const fileName = `${selectedAlbumId}/${Date.now()}_${i}.${ext}`;
-
-        const { error: uploadError } = await supabase.storage.
-        from('photos').
-        upload(fileName, file, { contentType: file.type });
-
-        if (uploadError) throw uploadError;
+        const uploaded = await uploadPhoto(selectedAlbumId, original);
 
         const { error: dbError } = await supabase.from('photos').insert({
           album_id: selectedAlbumId,
-          file_path: fileName,
+          ...uploaded,
           file_name: original.name,
           title: original.name.replace(/\.[^.]+$/, ''),
           sort_order: nextSortOrder + i
@@ -577,7 +544,7 @@ export default function PhotoAlbumManager() {
     setMessage(null);
 
     try {
-      await supabase.storage.from('photos').remove([photo.file_path]);
+      await supabase.storage.from('photos').remove(photoFiles([photo]));
       const { error } = await supabase.from('photos').delete().eq('id', photo.id);
       if (error) throw error;
 

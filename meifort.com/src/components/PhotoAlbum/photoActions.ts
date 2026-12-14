@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { photoFiles } from '@/lib/photoStorage';
 
 const STORAGE_CHUNK = 100;
 
@@ -12,14 +13,14 @@ async function removeFiles(paths: string[]) {
 }
 
 /** Löscht Fotos: zuerst die Datenbankeinträge, dann die Dateien im Speicher. */
-export async function deletePhotos(photos: { id: string; file_path: string }[]) {
+export async function deletePhotos(photos: { id: string; file_path: string; thumb_path?: string | null }[]) {
   if (!supabase || photos.length === 0) return;
   const { error } = await supabase.
   from('photos').
   delete().
   in('id', photos.map((p) => p.id));
   if (error) throw error;
-  await removeFiles(photos.map((p) => p.file_path));
+  await removeFiles(photoFiles(photos));
 }
 
 /** Löscht ein Album samt aller Fotos und Dateien. */
@@ -27,7 +28,7 @@ export async function deleteAlbum(albumId: string) {
   if (!supabase) return;
   const { data: photos, error: listError } = await supabase.
   from('photos').
-  select('file_path').
+  select('file_path, thumb_path').
   eq('album_id', albumId);
   if (listError) throw listError;
 
@@ -35,5 +36,5 @@ export async function deleteAlbum(albumId: string) {
   const { error } = await supabase.from('photo_albums').delete().eq('id', albumId);
   if (error) throw error;
 
-  await removeFiles((photos ?? []).map((p) => p.file_path));
+  await removeFiles(photoFiles(photos ?? []));
 }

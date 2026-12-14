@@ -1,7 +1,10 @@
 # Automatische Prüfung von www.meifort.com bei jedem Push und Pull Request,
-# der den Ordner meifort.com betrifft: Typprüfung, ESLint, Produktions-Build und
-# Deno-Prüfung der Supabase Edge Functions. Veröffentlicht wird weiterhin nur lokal
-# (npm run deploy) – dieser Workflow hat keine Zugangsdaten.
+# der den Ordner meifort.com betrifft:
+#   check:     Typprüfung, ESLint, Produktions-Build, Deno-Prüfung der Edge Functions
+#   datenbank: frische lokale Supabase mit allen Migrationen, Sicherheitsprüfung der
+#              Datenbank und Login-Rauchtest (Admin, Fotoalbum, Musikbox, Filebox)
+# Veröffentlicht wird weiterhin nur lokal (npm run deploy) – dieser Workflow hat keine
+# Zugangsdaten zur Produktion.
 name: meifort.com CI
 
 on:
@@ -56,3 +59,56 @@ jobs:
 
       - name: Deno-Prüfung der Edge Functions
         run: deno check --quiet --no-lock --node-modules-dir=none supabase/functions/*/index.ts
+
+  datenbank:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: meifort.com/package-lock.json
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: latest
+
+      - name: Lokale Supabase starten (alle Migrationen)
+        run: |
+          # Platzhalter statt echter Secrets (supabase/.env zeigt auf functions/.env)
+          cp supabase/functions/.env.example supabase/functions/.env
+          printf 'SMTP_HOST=127.0.0.1\nSMTP_USER=ci@example.test\nSMTP_PASS=ci\n' >> supabase/functions/.env
+          supabase start -x studio,imgproxy,logflare,vector,supavisor
+
+      - name: Sicherheitsprüfung der Datenbank
+        run: supabase db advisors --type security --level error --fail-on error
+
+      - name: Website gegen die lokale Instanz bauen und ausliefern
+        run: |
+          eval "$(supabase status -o env | sed -n 's/^API_URL=/export VITE_SUPABASE_URL=/p; s/^ANON_KEY=/export VITE_SUPABASE_ANON_KEY=/p')"
+          npx vite build
+          nohup npx vite preview --port 8080 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:8080/ && break; sleep 1; done
+
+      - name: Login-Rauchtest
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          # Chrome braucht unter Ubuntu 24.04 unprivilegierte User-Namespaces für seine Sandbox
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          node scripts/smoke-test-auth.mjs http://localhost:8080
+
+      - name: Protokolle bei Fehlern
+        if: failure()
+        run: |
+          cat "$RUNNER_TEMP/preview.log" || true
+          docker ps -a --format '{{.Names}} {{.Status}}'

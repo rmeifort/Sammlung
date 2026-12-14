@@ -9,6 +9,7 @@ import PhotoSortView from './PhotoSortView';
 import PhotoEditModal from './PhotoEditModal';
 import AlbumFormModal from './AlbumFormModal';
 import { deleteAlbum, deletePhotos } from './photoActions';
+import { withPhotoUrls } from '@/lib/photoStorage';
 
 interface Photo {
   id: string;
@@ -17,7 +18,9 @@ interface Photo {
   file_name: string;
   file_path: string;
   file_size?: number | null;
+  thumb_path?: string | null;
   url: string;
+  thumb_url: string;
   uploaded_by: string | null;
 }
 
@@ -84,18 +87,7 @@ export default function AlbumView({ albumId, userId, onBack, onAlbumDeleted }: A
 
     if (photosData) {
       // Get signed URLs for each photo
-      const photosWithUrls = await Promise.all(
-        photosData.map(async (photo) => {
-          const { data } = await supabase.storage.
-          from('photos').
-          createSignedUrl(photo.file_path, 3600);
-          return {
-            ...photo,
-            url: data?.signedUrl || ''
-          };
-        })
-      );
-      setPhotos(photosWithUrls);
+      setPhotos(await withPhotoUrls(photosData));
     }
 
     setLoading(false);
@@ -239,14 +231,14 @@ export default function AlbumView({ albumId, userId, onBack, onAlbumDeleted }: A
             title="Coverbild ändern"
             className="relative shrink-0 w-16 h-16 rounded-lg overflow-hidden border border-border hover:border-primary/50 transition-colors group/cover">
 
-								<img src={coverPhoto.url} alt={`Cover ${album.name}`} className="w-full h-full object-cover" />
+								<img src={coverPhoto.thumb_url} alt={`Cover ${album.name}`} className="w-full h-full object-cover" />
 								<span className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover/cover:bg-black/40 transition-colors">
 									<ImageIcon className="w-5 h-5 text-white opacity-0 group-hover/cover:opacity-100 transition-opacity" />
 								</span>
 							</button> :
 
           <img
-            src={coverPhoto.url}
+            src={coverPhoto.thumb_url}
             alt={`Cover ${album.name}`}
             className="shrink-0 w-16 h-16 rounded-lg object-cover border border-border" />)
 

@@ -750,6 +750,7 @@ export type Database = {
           id: string
           mime_type: string | null
           sort_order: number
+          thumb_path: string | null
           title: string | null
           uploaded_by: string | null
         }
@@ -763,6 +764,7 @@ export type Database = {
           id?: string
           mime_type?: string | null
           sort_order?: number
+          thumb_path?: string | null
           title?: string | null
           uploaded_by?: string | null
         }
@@ -776,6 +778,7 @@ export type Database = {
           id?: string
           mime_type?: string | null
           sort_order?: number
+          thumb_path?: string | null
           title?: string | null
           uploaded_by?: string | null
         }

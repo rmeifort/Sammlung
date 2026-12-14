@@ -14,6 +14,8 @@ interface Photo {
   file_name: string;
   file_path: string;
   url: string;
+  /** Vorschaubild für die Übersicht (sonst das Original) */
+  thumb_url?: string;
   uploaded_by: string | null;
 }
 
@@ -425,7 +427,7 @@ export default function PhotoGrid({
           }>
 
               <img
-            src={photo.url}
+            src={photo.thumb_url || photo.url}
             alt={photo.title || photo.file_name}
             className={`block w-full h-auto object-cover transition-transform duration-300 group-hover:scale-[1.02] ${
             loadedImages.has(photo.id) ? 'opacity-100' : 'opacity-0 min-h-40'}`

@@ -7,6 +7,7 @@ interface SortablePhoto {
   title: string | null;
   file_name: string;
   url: string;
+  thumb_url?: string;
 }
 
 interface PhotoSortViewProps {
@@ -108,7 +109,7 @@ export default function PhotoSortView({ photos, onCancel, onSaved }: PhotoSortVi
           draggedId === photo.id ? 'opacity-40' : ''}`}>
 
             <img
-            src={photo.url}
+            src={photo.thumb_url || photo.url}
             alt={photo.title || photo.file_name}
             className="w-full h-full object-cover pointer-events-none"
             draggable={false} />

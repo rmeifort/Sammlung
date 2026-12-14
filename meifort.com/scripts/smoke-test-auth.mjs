@@ -3,6 +3,7 @@
 // Legt ein vorübergehendes Admin-Konto an, meldet es im Browser an und prüft:
 //   - Administration (alle Reiter), Fotoalbum, Musikbox und Filebox laden ohne Konsolenfehler
 //   - das Fehlerprotokoll (Admin → Fehler) zeigt einen gemeldeten Testfehler
+//   - Foto-Upload im Fotoalbum: Original wird verkleinert, Vorschaubild entsteht und wird angezeigt
 //   - Besuche von Admins zählen nicht in der Besuchsstatistik, Gastbesuche schon
 // Danach werden Testkonto, Testfehler und die Test-Besuche wieder gelöscht.
 //
@@ -11,7 +12,9 @@
 // Aufruf:  node scripts/smoke-test-auth.mjs [http://localhost:8080]
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { hasChrome, sleep, withChrome } from './lib/chrome.mjs';
 
 const BASE = (process.argv[2] ?? 'http://localhost:8080').replace(/\/$/, '');
@@ -53,6 +56,7 @@ const email = `rauchtest-${Date.now()}@example.test`;
 const password = `Rt-${crypto.randomUUID()}`;
 const errorText = `Rauchtest-Fehler ${Date.now()}`;
 let userId;
+let albumId;
 
 console.log(`\nLogin-Rauchtest gegen ${BASE} (Supabase ${API})`);
 try {
@@ -64,7 +68,7 @@ try {
   // lokalen Datenbank mit abgeschalteten Triggern
   const projectId = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8').match(/^project_id\s*=\s*"([^"]+)"/m)?.[1];
   execFileSync('docker', ['exec', '-i', `supabase_db_${projectId}`, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qc',
-    `SET session_replication_role = replica; UPDATE public.profiles SET is_admin = true, has_album_access = true WHERE id = '${userId}';`]);
+    `SET session_replication_role = replica; UPDATE public.profiles SET is_admin = true, has_album_access = true, full_name = 'Rauch Test' WHERE id = '${userId}';`]);
   const session = await fetch(`${API}/auth/v1/token?grant_type=password`, {
     method: 'POST', headers: { apikey: ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }),
   }).then((r) => r.json());
@@ -106,6 +110,10 @@ try {
       else if (problems().length) fail(`${path}: Konsolenmeldung(en): ${problems().slice(0, 3).map((p) => p.slice(0, 160)).join(' | ')}`);
       else ok(`${path}: "${heading}" als Admin, keine Konsolenfehler`);
 
+      if (path === '/' && found) {
+        const greeting = await waitFor('[...document.querySelectorAll("p")].map((p) => p.textContent.replace(/\\s+/g, " ").trim()).find((t) => t.startsWith("Willkommen zurück")) || null', 5000);
+        greeting === 'Willkommen zurück, Rauch Test' ? ok('Startseite begrüßt mit vollem Namen') : fail(`Begrüßung: "${greeting}"`);
+      }
       if (path === '/admin' && found) {
         const tabs = await evaluate('[...document.querySelectorAll(\'[role="tab"]\')].map((t) => t.textContent.trim())');
         if (!tabs?.length) { fail('Administration: keine Reiter gefunden (nicht als Admin angemeldet?)'); continue; }
@@ -124,6 +132,52 @@ try {
       }
     }
 
+    // ---------------------------------------------------------------- Foto-Upload
+    const album = await api('/rest/v1/photo_albums', {
+      method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ name: `Rauchtest-Album ${Date.now()}` }),
+    }).then((r) => r.json());
+    albumId = album[0].id;
+    // Testbild 3200×2400 (größer als die 2560-px-Grenze), im Browser erzeugt
+    const dataUrl = await evaluate(`(() => {
+      const c = document.createElement('canvas'); c.width = 3200; c.height = 2400;
+      const g = c.getContext('2d');
+      const grad = g.createLinearGradient(0, 0, 3200, 2400); grad.addColorStop(0, '#1e3a8a'); grad.addColorStop(1, '#f59e0b');
+      g.fillStyle = grad; g.fillRect(0, 0, 3200, 2400);
+      for (let i = 0; i < 4000; i++) { g.fillStyle = 'hsl(' + (i * 37 % 360) + ',70%,50%)'; g.fillRect((i * 97) % 3200, (i * 53) % 2400, 40, 40); }
+      return c.toDataURL('image/jpeg', 0.95);
+    })()`);
+    const workDir = mkdtempSync(join(tmpdir(), 'meifort-upload-'));
+    const testImage = join(workDir, 'rauchtest.jpg');
+    writeFileSync(testImage, Buffer.from(dataUrl.split(',')[1], 'base64'));
+    try {
+      messages.length = 0;
+      await send('Page.navigate', { url: `${BASE}/fotoalbum` });
+      await waitFor(`!!document.getElementById('album-card-${albumId}')`, 15000);
+      await evaluate(`document.getElementById('album-card-${albumId}').click()`);
+      await waitFor(`[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Fotos hochladen')`, 10000);
+      await evaluate(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Fotos hochladen').click()`);
+      await waitFor('!!document.querySelector(\'input[type="file"]\')', 5000);
+      const { root } = await send('DOM.getDocument', {});
+      const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[type="file"]' });
+      await send('DOM.setFileInputFiles', { nodeId, files: [testImage] });
+      await waitFor(`[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Hochladen' && !b.disabled)`, 5000);
+      await evaluate(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Hochladen').click()`);
+      let photo;
+      for (let i = 0; i < 40 && !photo; i++) {
+        await sleep(500);
+        photo = (await api(`/rest/v1/photos?album_id=eq.${albumId}&select=file_path,thumb_path,file_size,mime_type`).then((r) => r.json()))[0];
+      }
+      if (!photo) throw new Error('kein Foto in der Datenbank angekommen');
+      const original = readFileSync(testImage).length;
+      const shownThumb = await waitFor(`[...document.querySelectorAll('img')].some((i) => i.src.includes('.thumb.jpg'))`, 10000);
+      const okUpload = photo.thumb_path && photo.mime_type === 'image/jpeg' && photo.file_size < original && shownThumb;
+      okUpload ? ok(`Foto-Upload: ${Math.round(original / 1024)} KB → ${Math.round(photo.file_size / 1024)} KB, Vorschaubild angezeigt`)
+        : fail(`Foto-Upload: ${JSON.stringify(photo)}, Vorschaubild angezeigt: ${shownThumb}`);
+      if (problems().length) fail(`Fotoalbum: Konsolenmeldung(en): ${problems().slice(0, 3).map((p) => p.slice(0, 160)).join(' | ')}`);
+    } finally {
+      rmSync(workDir, { recursive: true, force: true });
+    }
+
     // ---------------------------------------------------------------- Admin wird nicht gezählt
     const afterAdmin = await countVisits(started);
     afterAdmin === afterGuest ? ok('Admin-Besuche werden nicht gezählt') : fail(`Admin-Besuche wurden gezählt (${afterGuest} → ${afterAdmin})`);
@@ -137,6 +191,15 @@ try {
     api(`/rest/v1/page_visits?created_at=gte.${encodeURIComponent(started)}`, { method: 'DELETE' }),
     api(`/rest/v1/section_views?created_at=gte.${encodeURIComponent(started)}`, { method: 'DELETE' }),
   ];
+  if (albumId) {
+    // Dateien des Testalbums löschen, dann das Album (Fotos per ON DELETE CASCADE)
+    cleanup.push((async () => {
+      const files = await api(`/rest/v1/photos?album_id=eq.${albumId}&select=file_path,thumb_path`).then((r) => r.json());
+      const prefixes = files.flatMap((f) => [f.file_path, f.thumb_path].filter(Boolean));
+      if (prefixes.length) await api('/storage/v1/object/photos', { method: 'DELETE', body: JSON.stringify({ prefixes }) });
+      await api(`/rest/v1/photo_albums?id=eq.${albumId}`, { method: 'DELETE' });
+    })());
+  }
   if (userId) cleanup.push(api(`/auth/v1/admin/users/${userId}`, { method: 'DELETE' }));
   const results = await Promise.allSettled(cleanup);
   const failed = results.filter((r) => r.status === 'rejected');

@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   Folder,
-  File,
   Upload,
   FolderPlus,
   Trash2,
@@ -9,7 +8,6 @@ import {
   Share2,
   MoreVertical,
   ChevronRight,
-  ChevronDown,
   Home,
   Grid,
   List,
@@ -33,8 +31,6 @@ import {
   FolderIcon,
   Play,
   Pause,
-  Image,
-  Music,
   Video,
   FileText,
   Sparkles,
@@ -44,15 +40,12 @@ import {
   PanelLeft,
   HardDrive,
   Star,
-  Calendar,
   History,
   FileArchive,
   CheckSquare,
   Square,
-  Settings,
   Link as LinkIcon,
   Copy,
-  RefreshCw,
   FolderUp,
   FolderInput,
   FolderOpen } from
@@ -62,8 +55,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { useAuth } from '@/contexts/AuthContext';
 import Navbar from '@/components/Navbar';
-import WebDavHelp from '@/components/Filebox/WebDavHelp';
-import WebDavActivity from '@/components/Filebox/WebDavActivity';
+import WebDavDialog from '@/components/Filebox/WebDavDialog';
 import FilePreview from '@/components/Filebox/FilePreview';
 import { getPreviewKind, type PreviewKind } from '@/components/Filebox/previewKind';
 import RenameDialog from '@/components/Filebox/RenameDialog';
@@ -90,137 +82,11 @@ import {
   type UploadEntry } from
 '@/components/Filebox/fileboxOps';
 
-// WebDAV-Endpunkt der Filebox:
-//  - Webserver (nginx, Port 8080): <Website>/webdav – nginx leitet an die Edge Function weiter
-//  - Vite-Entwicklungsserver: direkt die Edge Function der Supabase-Instanz
-//  - VITE_WEBDAV_URL überschreibt beides (z. B. für eine eigene Domain)
-const WEBDAV_URL: string =
-import.meta.env.VITE_WEBDAV_URL || (
-import.meta.env.DEV ?
-`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/webdav` :
-`${window.location.origin}/webdav`);
-
-interface FileboxFolder {
-  id: string;
-  name: string;
-  parent_id: string | null;
-  owner_id: string;
-  created_at: string;
-  updated_at: string;
-  deleted_at?: string | null;
-}
-
-interface FileboxFile {
-  id: string;
-  name: string;
-  file_path: string;
-  file_size: number;
-  mime_type: string | null;
-  folder_id: string | null;
-  owner_id: string;
-  created_at: string;
-  updated_at: string;
-  deleted_at?: string | null;
-  last_accessed_at?: string | null;
-  url?: string;
-}
-
-interface FileboxShare {
-  id: string;
-  item_type: 'file' | 'folder';
-  item_id: string;
-  owner_id: string;
-  shared_with_id: string;
-  permission: 'read' | 'write' | 'admin';
-  can_reshare: boolean;
-  created_at: string;
-  shared_with_email?: string;
-}
-
-interface UserProfile {
-  id: string;
-  email: string | null;
-  full_name: string | null;
-}
-
-// Recursive Folder Tree Node Component
-function FolderTreeNode({
-  folder,
-  level,
-  currentFolder,
-  expandedFolders,
-  toggleExpanded,
-  navigateToFolder,
-  hasChildren,
-  getChildFolders
-
-
-
-
-
-
-
-
-
-}: {folder: FileboxFolder;level: number;currentFolder: string | null;expandedFolders: Set<string>;toggleExpanded: (id: string) => void;navigateToFolder: (id: string | null, name: string) => void;hasChildren: (id: string) => boolean;getChildFolders: (parentId: string | null) => FileboxFolder[];}) {
-  const isExpanded = expandedFolders.has(folder.id);
-  const isActive = currentFolder === folder.id;
-  const hasSubs = hasChildren(folder.id);
-  const children = getChildFolders(folder.id);
-
-  return (
-    <div style={{ marginLeft: level > 0 ? '12px' : '0' }}>
-      <div className="flex items-center gap-1">
-        {/* Expand/Collapse Button */}
-        <button
-        onClick={(e) => {
-          e.stopPropagation();
-          if (hasSubs) toggleExpanded(folder.id);
-        }}
-        className={`p-0.5 rounded transition-colors ${hasSubs ? 'hover:bg-muted' : 'invisible'}`}>
-
-          {isExpanded ?
-          <ChevronDown className="w-3.5 h-3.5 text-text-muted" /> :
-
-          <ChevronRight className="w-3.5 h-3.5 text-text-muted" />
-          }
-        </button>
-        
-        {/* Folder Button */}
-        <button
-        onClick={() => navigateToFolder(folder.id, folder.name)}
-        className={`flex-1 flex items-center gap-2 px-2 py-1 rounded-lg text-sm truncate transition-colors ${
-        isActive ?
-        'bg-primary/10 text-primary font-medium' :
-        'text-text hover:bg-muted'}`
-        }>
-
-          <Folder className={`w-4 h-4 shrink-0 ${isActive ? 'text-primary' : 'text-primary/60'}`} />
-          <span className="truncate">{folder.name}</span>
-        </button>
-      </div>
-      
-      {/* Children */}
-      {isExpanded && hasSubs &&
-      <div className="mt-0.5">
-          {children.map((child) =>
-        <FolderTreeNode
-          key={child.id}
-          folder={child}
-          level={level + 1}
-          currentFolder={currentFolder}
-          expandedFolders={expandedFolders}
-          toggleExpanded={toggleExpanded}
-          navigateToFolder={navigateToFolder}
-          hasChildren={hasChildren}
-          getChildFolders={getChildFolders} />
-
-        )}
-        </div>
-      }
-    </div>);
-
-}
+import type { FileboxFile, FileboxFolder } from '@/components/Filebox/types';
+import FolderTreeNode from '@/components/Filebox/FolderTreeNode';
+import ShareDialog from '@/components/Filebox/ShareDialog';
+import StorageUsageBar from '@/components/Filebox/StorageUsageBar';
+import { formatFileSize } from '@/components/Filebox/format';
 
 export default function Filebox() {
   const { user, isAdmin } = useAuth();
@@ -237,11 +103,6 @@ export default function Filebox() {
   const [newFolderName, setNewFolderName] = useState('');
   const [showShareDialog, setShowShareDialog] = useState(false);
   const [shareItem, setShareItem] = useState<{type: 'file' | 'folder';id: string;name: string;} | null>(null);
-  const [shareEmail, setShareEmail] = useState('');
-  const [sharePermission, setSharePermission] = useState<'read' | 'write' | 'admin'>('read');
-  const [shareCanReshare, setShareCanReshare] = useState(false);
-  const [existingShares, setExistingShares] = useState<FileboxShare[]>([]);
-  const [users, setUsers] = useState<UserProfile[]>([]);
   const [contextMenu, setContextMenu] = useState<{x: number;y: number;item: {type: 'file' | 'folder';id: string;name: string;};} | null>(null);
   const [message, setMessage] = useState<{type: 'success' | 'error';text: string;} | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -287,7 +148,6 @@ export default function Filebox() {
   const [recentFiles, setRecentFiles] = useState<FileboxFile[]>([]);
 
   // Share expiry state
-  const [shareExpiresAt, setShareExpiresAt] = useState<string>('');
 
 
 
@@ -298,11 +158,6 @@ export default function Filebox() {
 
   // WebDAV state
   const [showWebDavModal, setShowWebDavModal] = useState(false);
-  const [webdavToken, setWebdavToken] = useState<string | null>(null);
-  const [webdavTokenLoading, setWebdavTokenLoading] = useState(false);
-  const [showWebDavInstructions, setShowWebDavInstructions] = useState(false);
-  const [webdavCopied, setWebdavCopied] = useState<string | null>(null);
-  const [showWebDavHelp, setShowWebDavHelp] = useState(false);
 
   useEffect(() => {
     const doCheckAccess = async () => {
@@ -1146,79 +1001,6 @@ export default function Filebox() {
     });
   };
 
-  // WebDAV Token Management
-  const fetchWebDavToken = async () => {
-    if (!supabase || !user) return;
-
-    const { data } = await supabase.
-    from('webdav_tokens').
-    select('token, is_active').
-    eq('user_id', user.id).
-    single();
-
-    if (data && data.is_active) {
-      setWebdavToken(data.token);
-    } else {
-      setWebdavToken(null);
-    }
-  };
-
-  const generateWebDavToken = async () => {
-    if (!supabase || !user) return;
-    setWebdavTokenLoading(true);
-
-    // Generate a secure random token
-    const tokenArray = new Uint8Array(32);
-    crypto.getRandomValues(tokenArray);
-    const newToken = Array.from(tokenArray).
-    map((b) => b.toString(16).padStart(2, '0')).
-    join('');
-
-    // Check if token exists
-    const { data: existing } = await supabase.
-    from('webdav_tokens').
-    select('id').
-    eq('user_id', user.id).
-    single();
-
-    if (existing) {
-      await supabase.
-      from('webdav_tokens').
-      update({ token: newToken, is_active: true, created_at: new Date().toISOString() }).
-      eq('user_id', user.id);
-    } else {
-      await supabase.
-      from('webdav_tokens').
-      insert({ user_id: user.id, token: newToken });
-    }
-
-    setWebdavToken(newToken);
-    setWebdavTokenLoading(false);
-  };
-
-  const revokeWebDavToken = async () => {
-    if (!supabase || !user) return;
-    setWebdavTokenLoading(true);
-
-    await supabase.
-    from('webdav_tokens').
-    update({ is_active: false }).
-    eq('user_id', user.id);
-
-    setWebdavToken(null);
-    setWebdavTokenLoading(false);
-  };
-
-  const copyToClipboard = (text: string, field: string) => {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    document.body.appendChild(textarea);
-    textarea.select();
-    document.execCommand('copy');
-    document.body.removeChild(textarea);
-    setWebdavCopied(field);
-    setTimeout(() => setWebdavCopied(null), 2000);
-  };
 
   // Multi-selection handlers
   const toggleItemSelection = (id: string) => {
@@ -1369,116 +1151,10 @@ export default function Filebox() {
     }
   };
 
-  const openShareDialog = async (type: 'file' | 'folder', id: string, name: string) => {
-    if (!supabase) return;
-
+  const openShareDialog = (type: 'file' | 'folder', id: string, name: string) => {
     setShareItem({ type, id, name });
-    setShareEmail('');
-    setSharePermission('read');
-    setShareCanReshare(false);
-    setShareExpiresAt('');
-
-    // Fetch existing shares
-    const { data: shares } = await supabase.
-    from('filebox_shares').
-    select('*').
-    eq('item_type', type).
-    eq('item_id', id);
-
-    // Fetch users for email lookup
-    const { data: profiles } = await supabase.
-    from('profiles').
-    select('id, email, full_name');
-
-    setUsers(profiles || []);
-
-    if (shares && profiles) {
-      const sharesWithEmail = shares.map((share) => ({
-        ...share,
-        shared_with_email: profiles.find((p) => p.id === share.shared_with_id)?.email || 'Unbekannt'
-      }));
-      setExistingShares(sharesWithEmail as FileboxShare[]);
-    } else {
-      setExistingShares([]);
-    }
-
     setShowShareDialog(true);
     setContextMenu(null);
-  };
-
-  const handleShare = async () => {
-    if (!supabase || !user || !shareItem || !shareEmail.trim()) return;
-
-    const targetUser = users.find((u) => u.email?.toLowerCase() === shareEmail.toLowerCase().trim());
-    if (!targetUser) {
-      setMessage({ type: 'error', text: 'Benutzer nicht gefunden' });
-      return;
-    }
-
-    if (targetUser.id === user.id) {
-      setMessage({ type: 'error', text: 'Sie können nicht mit sich selbst teilen' });
-      return;
-    }
-
-    setActionLoading('share');
-
-    const { error } = await supabase.
-    from('filebox_shares').
-    insert({
-      item_type: shareItem.type,
-      item_id: shareItem.id,
-      owner_id: user.id,
-      shared_with_id: targetUser.id,
-      permission: sharePermission,
-      can_reshare: shareCanReshare,
-      expires_at: shareExpiresAt || null
-    });
-
-    if (error) {
-      if (error.code === '23505') {
-        setMessage({ type: 'error', text: 'Bereits mit diesem Benutzer geteilt' });
-      } else {
-        setMessage({ type: 'error', text: 'Fehler beim Teilen' });
-      }
-    } else {
-      await logActivity('share', shareItem.type, shareItem.id, shareItem.name, { shared_with: targetUser.email });
-      setMessage({ type: 'success', text: 'Erfolgreich geteilt' });
-      openShareDialog(shareItem.type, shareItem.id, shareItem.name);
-    }
-
-    setActionLoading(null);
-  };
-
-  const handleRemoveShare = async (shareId: string) => {
-    if (!supabase || !user || !shareItem) return;
-
-    setActionLoading(`remove-share-${shareId}`);
-
-    const shareToRemove = existingShares.find((s) => s.id === shareId);
-    const { error } = await supabase
-      .from('filebox_shares')
-      .delete()
-      .eq('id', shareId)
-      .eq('owner_id', user.id);
-
-    if (error) {
-      setMessage({ type: 'error', text: 'Fehler beim Entfernen der Freigabe' });
-    } else {
-      if (shareToRemove) {
-        await logActivity('unshare', shareItem.type, shareItem.id, shareItem.name, { removed_user: shareToRemove.shared_with_email });
-      }
-      setExistingShares((prev) => prev.filter((s) => s.id !== shareId));
-    }
-
-    setActionLoading(null);
-  };
-
-  const formatFileSize = (bytes: number): string => {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
   };
 
   const formatDate = (dateString: string): string => {
@@ -1915,7 +1591,7 @@ export default function Filebox() {
 
             {/* WebDAV Settings */}
             <button
-              onClick={() => {setShowWebDavModal(true);fetchWebDavToken();}}
+              onClick={() => setShowWebDavModal(true)}
               title="WebDAV-Verbindung"
               className="p-2 rounded-lg bg-muted hover:bg-muted/80 transition-colors">
               <LinkIcon className="w-4 h-4 text-text" />
@@ -2847,105 +2523,14 @@ export default function Filebox() {
         </div>
       }
 
-      {/* Share Dialog */}
-      {showShareDialog && shareItem &&
-      <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-surface border border-border rounded-2xl p-6 w-full max-w-lg max-h-[80vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold text-text flex items-center gap-2">
-                <Share2 className="w-5 h-5 text-primary" />
-                "{shareItem.name}" teilen
-              </h3>
-              <button onClick={() => setShowShareDialog(false)} className="p-1 hover:bg-muted rounded-lg">
-                <X className="w-5 h-5 text-text-muted" />
-              </button>
-            </div>
-
-            {/* Add new share */}
-            <div className="mb-6">
-              <label className="block text-sm font-medium text-text mb-2">E-Mail des Empfängers</label>
-              <input
-            type="email"
-            value={shareEmail}
-            onChange={(e) => setShareEmail(e.target.value)}
-            placeholder="beispiel@email.de"
-            className="w-full px-4 py-3 bg-input border border-border rounded-lg text-text mb-3 focus:outline-none focus:ring-2 focus:ring-primary/50" />
-
-
-              <label className="block text-sm font-medium text-text mb-2">Berechtigung</label>
-              <div className="flex flex-wrap gap-2 mb-3">
-                {[
-              { value: 'read', label: 'Lesen', icon: Eye },
-              { value: 'write', label: 'Bearbeiten', icon: Pencil },
-              { value: 'admin', label: 'Verwalten', icon: Shield }].
-              map(({ value, label, icon: Icon }) =>
-              <button
-              key={value}
-              onClick={() => setSharePermission(value as 'read' | 'write' | 'admin')}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
-              sharePermission === value ?
-              'bg-primary text-primary-foreground' :
-              'bg-muted text-text hover:bg-muted/80'}`
-              }>
-
-                    <Icon className="w-4 h-4" />
-                    {label}
-                  </button>
-              )}
-              </div>
-
-              <label className="flex items-center gap-2 text-sm text-text cursor-pointer mb-4">
-                <input
-              type="checkbox"
-              checked={shareCanReshare}
-              onChange={(e) => setShareCanReshare(e.target.checked)}
-              className="rounded border-border" />
-
-                Weitergabe erlauben
-              </label>
-
-              <button
-            onClick={handleShare}
-            disabled={!shareEmail.trim() || actionLoading === 'share'}
-            className="w-full px-4 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
-
-                {actionLoading === 'share' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Share2 className="w-4 h-4" />}
-                Teilen
-              </button>
-            </div>
-
-            {/* Existing shares */}
-            {existingShares.length > 0 &&
-          <div>
-                <h4 className="text-sm font-medium text-text mb-3">Bereits geteilt mit</h4>
-                <div className="flex flex-col gap-2">
-                  {existingShares.map((share) =>
-              <div key={share.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                      <div>
-                        <p className="text-text text-sm font-medium">{share.shared_with_email}</p>
-                        <p className="text-text-muted text-xs capitalize">
-                          {share.permission === 'read' ? 'Lesen' : share.permission === 'write' ? 'Bearbeiten' : 'Verwalten'}
-                          {share.can_reshare && ' • Kann weitergeben'}
-                        </p>
-                      </div>
-                      <button
-                onClick={() => handleRemoveShare(share.id)}
-                disabled={actionLoading === `remove-share-${share.id}`}
-                className="p-2 text-destructive-text hover:bg-destructive/10 rounded-lg transition-colors">
-
-                        {actionLoading === `remove-share-${share.id}` ?
-                  <Loader2 className="w-4 h-4 animate-spin" /> :
-
-                  <Trash2 className="w-4 h-4" />
-                  }
-                      </button>
-                    </div>
-              )}
-                </div>
-              </div>
-          }
-          </div>
-        </div>
+      {/* Teilen */}
+      {showShareDialog && shareItem && user &&
+      <ShareDialog
+        item={shareItem}
+        userId={user.id}
+        onClose={() => setShowShareDialog(false)}
+        setMessage={setMessage}
+        logActivity={logActivity} />
       }
 
       {/* Preview Modal */}
@@ -3029,259 +2614,12 @@ export default function Filebox() {
         </div>
       }
 
-      {/* Storage Usage Bar - Fixed Footer */}
-      {(() => {
-        const usagePercent = totalStorageUsed / STORAGE_LIMIT;
-        const isWarning = usagePercent > 0.7 && usagePercent <= 0.9;
-        const isCritical = usagePercent > 0.9;
+      {/* Speicherbelegung */}
+      <StorageUsageBar used={totalStorageUsed} limit={STORAGE_LIMIT} fileCount={totalFileCount} />
 
-        return (
-          <div
-            className={`fixed bottom-0 left-0 right-0 z-30 backdrop-blur-sm border-t px-3 sm:px-6 py-2 sm:py-3 transition-colors ${
-            isCritical ? 'bg-destructive/10 border-destructive/30' :
-            isWarning ? 'bg-yellow-500/10 border-yellow-500/30' :
-            'bg-surface/95 border-border'}`
-            }>
-
-            <div className="max-w-7xl mx-auto flex items-center gap-2 sm:gap-4">
-              {/* Icon with warning state */}
-              <div className={`flex items-center gap-1.5 sm:gap-2 ${
-              isCritical ? 'text-destructive-text' :
-              isWarning ? 'text-yellow-600' :
-              'text-text-muted'}`
-              }>
-                {isCritical ?
-                <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5 animate-pulse" /> :
-                isWarning ?
-                <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5" /> :
-
-                <HardDrive className="w-4 h-4 sm:w-5 sm:h-5" />
-                }
-                <span className="text-xs sm:text-sm font-medium hidden sm:inline">
-                  {isCritical ? 'Speicher fast voll!' : isWarning ? 'Speicher knapp' : 'Speicher'}
-                </span>
-              </div>
-              
-              {/* Progress bar */}
-              <div className="flex-1 max-w-xs sm:max-w-md">
-                <div className="h-2 sm:h-2.5 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                    isCritical ? 'bg-destructive' :
-                    isWarning ? 'bg-yellow-500' :
-                    'bg-primary'}`
-                    }
-                    style={{ width: `${Math.min(usagePercent * 100, 100)}%` }} />
-
-                </div>
-              </div>
-              
-              {/* Usage text - compact on mobile */}
-              <div className={`text-xs sm:text-sm whitespace-nowrap ${
-              isCritical ? 'text-destructive-text font-semibold' :
-              isWarning ? 'text-yellow-600 font-medium' :
-              'text-text-muted'}`
-              }>
-                <span className={isCritical || isWarning ? '' : 'font-semibold text-text'}>
-                  {formatFileSize(totalStorageUsed)}
-                </span>
-                <span className="mx-0.5 sm:mx-1">/</span>
-                <span>{formatFileSize(STORAGE_LIMIT)}</span>
-              </div>
-              
-              {/* File count - hidden on mobile */}
-              <div className="text-xs text-text-muted hidden lg:block">
-                {totalFileCount} {totalFileCount === 1 ? 'Datei' : 'Dateien'}
-              </div>
-              
-              {/* Critical warning badge on mobile */}
-              {isCritical &&
-              <div className="sm:hidden px-2 py-0.5 bg-destructive text-white text-xs font-bold rounded-full animate-pulse">
-                  Voll!
-                </div>
-              }
-            </div>
-          </div>);
-
-      })()}
-
-      {/* WebDAV Connection Modal */}
-      {showWebDavModal &&
-      <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-surface border border-border rounded-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold text-text flex items-center gap-2">
-                <LinkIcon className="w-5 h-5 text-primary" />
-                WebDAV-Verbindung
-              </h3>
-              <button
-            onClick={() => setShowWebDavModal(false)}
-            className="p-2 hover:bg-muted rounded-lg transition-colors">
-                <X className="w-5 h-5 text-text-muted" />
-              </button>
-            </div>
-
-            <p className="text-text-muted text-sm mb-6">
-              Verbinden Sie sich mit Ihrer Filebox über WebDAV. Unterstützt von Windows Explorer, macOS Finder, Cyberduck und anderen WebDAV-Clients.
-            </p>
-
-            {webdavToken ?
-          <div className="space-y-4">
-                {/* Server URL */}
-                <div>
-                  <label className="block text-sm font-medium text-text mb-2">Server-URL</label>
-                  <div className="flex gap-2">
-                    <input
-                type="text"
-                readOnly
-                value={WEBDAV_URL}
-                className="flex-1 px-3 py-2 bg-muted border border-border rounded-lg text-text text-sm font-mono" />
-
-                    <button
-                onClick={() => copyToClipboard(WEBDAV_URL, 'url')}
-                className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg transition-colors">
-                      {webdavCopied === 'url' ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4 text-text" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Username */}
-                <div>
-                  <label className="block text-sm font-medium text-text mb-2">Benutzername</label>
-                  <div className="flex gap-2">
-                    <input
-                type="text"
-                readOnly
-                value={user?.email || ''}
-                className="flex-1 px-3 py-2 bg-muted border border-border rounded-lg text-text text-sm font-mono" />
-
-                    <button
-                onClick={() => copyToClipboard(user?.email || '', 'username')}
-                className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg transition-colors">
-                      {webdavCopied === 'username' ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4 text-text" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Password (Token) */}
-                <div>
-                  <label className="block text-sm font-medium text-text mb-2">Passwort (Token)</label>
-                  <div className="flex gap-2">
-                    <input
-                type="password"
-                readOnly
-                value={webdavToken}
-                className="flex-1 px-3 py-2 bg-muted border border-border rounded-lg text-text text-sm font-mono" />
-
-                    <button
-                onClick={() => copyToClipboard(webdavToken, 'token')}
-                className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg transition-colors">
-                      {webdavCopied === 'token' ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4 text-text" />}
-                    </button>
-                  </div>
-                  <p className="text-xs text-text-muted mt-1">
-                    Kopieren Sie dieses Token als Passwort für Ihren WebDAV-Client.
-                  </p>
-                </div>
-
-                {/* Token Actions */}
-                <div className="flex gap-3 pt-4 border-t border-border">
-                  <button
-              onClick={generateWebDavToken}
-              disabled={webdavTokenLoading}
-              className="flex items-center gap-2 px-4 py-2 bg-muted text-text rounded-lg hover:bg-muted/80 transition-colors text-sm">
-
-                    {webdavTokenLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                    Neues Token
-                  </button>
-                  <button
-              onClick={revokeWebDavToken}
-              disabled={webdavTokenLoading}
-              className="flex items-center gap-2 px-4 py-2 bg-destructive/10 text-destructive-text rounded-lg hover:bg-destructive/20 transition-colors text-sm">
-
-                    <X className="w-4 h-4" />
-                    Zugang widerrufen
-                  </button>
-                </div>
-
-                {/* Größenhinweis - immer sichtbar */}
-                <div className="mt-4 p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg">
-                  <div className="flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                    <div>
-                      <p className="text-sm font-medium text-amber-600 dark:text-amber-400">Max. {FILEBOX_MAX_FILE_LABEL} pro Datei</p>
-                      <p className="text-xs text-text-muted mt-1">
-                        Gilt für WebDAV und die Web-Oberfläche gleichermaßen. Größere Dateien vorher verkleinern (z. B. Videos in geringerer Auflösung) oder aufteilen.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Windows Help Button */}
-                <button
-            onClick={() => setShowWebDavHelp(true)}
-            className="w-full mt-3 flex items-center justify-center gap-2 px-4 py-2.5 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-colors text-sm font-medium">
-
-                  <HardDrive className="w-4 h-4" />
-                  Anleitung: Windows, macOS, Linux
-                </button>
-
-                {/* WebDAV Activity */}
-                {user &&
-            <WebDavActivity
-              userId={user.id}
-              onOpenHelp={() => setShowWebDavHelp(true)} />
-
-            }
-              </div> :
-
-          <div className="text-center py-8">
-                <LinkIcon className="w-12 h-12 text-text-muted mx-auto mb-4 opacity-50" />
-                <p className="text-text-muted mb-4">Kein WebDAV-Token aktiv</p>
-                <button
-            onClick={generateWebDavToken}
-            disabled={webdavTokenLoading}
-            className="flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors mx-auto">
-                  {webdavTokenLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Shield className="w-4 h-4" />}
-                  WebDAV-Zugang aktivieren
-                </button>
-              </div>
-          }
-
-            {/* Quick Instructions */}
-            <div className="mt-6 pt-4 border-t border-border">
-              <h4 className="text-sm font-medium text-text mb-3">Schnellanleitung</h4>
-              <div className="space-y-2 text-xs text-text-muted">
-                <p><strong className="text-text">Windows:</strong> Explorer → Rechtsklick auf „Dieser PC“ → „Netzlaufwerk verbinden“ → Server-URL eingeben{WEBDAV_URL.startsWith('http:') ? ' (vorher einmalig Registry anpassen, siehe Anleitung)' : ''}</p>
-                <p><strong className="text-text">macOS:</strong> Finder → Gehe zu → Mit Server verbinden (⌘K) → Server-URL eingeben</p>
-                <p><strong className="text-text">Linux:</strong> Dateimanager → Mit Server verbinden → <code className="font-mono">{WEBDAV_URL.replace(/^https:/, 'davs:').replace(/^http:/, 'dav:')}</code></p>
-                <p><strong className="text-text">Anmeldung:</strong> Benutzername = Ihre E-Mail, Passwort = WebDAV-Token (nicht Ihr Login-Passwort)</p>
-                {/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(WEBDAV_URL) &&
-                <p><strong className="text-text">Lokal:</strong> „localhost“ gilt nur auf diesem Computer – andere Geräte im Heimnetz nutzen die IP-Adresse dieses Rechners (siehe Anleitung).</p>
-                }
-              </div>
-              <button
-                onClick={() => setShowWebDavHelp(true)}
-                className="mt-3 text-xs text-primary hover:underline">
-
-                Ausführliche Anleitung für Windows, macOS und Linux
-              </button>
-              <p className="text-xs text-text-muted mt-3 pt-3 border-t border-border">
-                <strong>Alternative Clients:</strong>{' '}
-                <a href="https://cyberduck.io" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 hover:text-primary-muted">Cyberduck</a>,{' '}
-                <a href="https://winscp.net" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 hover:text-primary-muted">WinSCP</a>
-              </p>
-            </div>
-          </div>
-        </div>
-      }
-
-      {/* WebDAV Help Modal */}
-      {showWebDavHelp &&
-      <WebDavHelp
-        onClose={() => setShowWebDavHelp(false)}
-        webdavUrl={WEBDAV_URL} />
-
+      {/* WebDAV-Verbindung */}
+      {showWebDavModal && user &&
+      <WebDavDialog userId={user.id} userEmail={user.email ?? ''} onClose={() => setShowWebDavModal(false)} />
       }
     </div>);
 

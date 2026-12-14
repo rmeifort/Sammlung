@@ -8,6 +8,8 @@ interface AuthContextType {
 	loading: boolean;
 	hasAlbumAccess: boolean;
 	isAdmin: boolean;
+	/** Vor- und Nachname aus dem Profil (Admin → Benutzer), falls hinterlegt */
+	fullName: string | null;
 	signOut: () => Promise<void>;
 	checkAlbumAccess: () => Promise<void>;
 	refreshProfile: () => Promise<void>;
@@ -23,6 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 	const [loading, setLoading] = useState(true);
 	const [hasAlbumAccess, setHasAlbumAccess] = useState(false);
 	const [isAdmin, setIsAdmin] = useState(false);
+	const [fullName, setFullName] = useState<string | null>(null);
 	// Für welches Konto das Profil (is_admin, Albumzugriff) geladen ist – bis dahin gilt die
 	// Anmeldung noch als "lädt", damit Seiten wie /admin nicht vorschnell umleiten.
 	const [profileFor, setProfileFor] = useState<string | null>(null);
@@ -31,16 +34,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		if (!supabase || !user) {
 			setHasAlbumAccess(false);
 			setIsAdmin(false);
+			setFullName(null);
 			return;
 		}
 
 		const { data } = await supabase
 			.from('profiles')
-			.select('has_album_access, is_admin')
+			.select('has_album_access, is_admin, full_name')
 			.eq('id', user.id)
 			.single();
 
 		setHasAlbumAccess(data?.has_album_access ?? false);
+		setFullName(data?.full_name?.trim() || null);
 		
 		// Check if user is admin (either by database flag or by email)
 		const adminByEmail = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
@@ -92,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		} else {
 			setHasAlbumAccess(false);
 			setIsAdmin(false);
+			setFullName(null);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [user]);
@@ -102,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 	};
 
 	return (
-		<AuthContext.Provider value={{ user, session, loading: loading || (!!user && profileFor !== user.id), hasAlbumAccess, isAdmin, signOut, checkAlbumAccess, refreshProfile }}>
+		<AuthContext.Provider value={{ user, session, loading: loading || (!!user && profileFor !== user.id), hasAlbumAccess, isAdmin, fullName, signOut, checkAlbumAccess, refreshProfile }}>
 			{children}
 		</AuthContext.Provider>
 	);

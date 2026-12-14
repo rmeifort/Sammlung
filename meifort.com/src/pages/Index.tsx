@@ -12,7 +12,7 @@ const TRACKED_SECTIONS = [
 ];
 
 export default function Index() {
-  const { user } = useAuth();
+  const { user, fullName } = useAuth();
   
   // Track which sections users actually read
   useSectionTracking(TRACKED_SECTIONS);
@@ -137,7 +137,7 @@ export default function Index() {
 
             <p className="inline-flex items-center gap-2 text-sm text-text-muted">
                 <User className="w-4 h-4 text-primary" />
-                Willkommen zurück, <span className="text-text font-medium">{user.email?.split('@')[0]}</span>
+                Willkommen zurück, <span className="text-text font-medium">{fullName ?? user.email?.split('@')[0]}</span>
               </p>
             }
           </div>

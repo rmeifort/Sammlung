@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X, Loader2, Save, FolderPlus, Check, ImageIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { withPhotoUrls } from '@/lib/photoStorage';
 
 export interface AlbumFormValues {
   id?: string;
@@ -43,21 +44,19 @@ export default function AlbumFormModal({ album, onClose, onSaved }: AlbumFormMod
       setLoadingCandidates(true);
       const { data: photos } = await supabase.
       from('photos').
-      select('id, title, file_name, file_path').
+      select('id, title, file_name, file_path, thumb_path').
       eq('album_id', albumId).
       order('sort_order', { ascending: true }).
       order('created_at', { ascending: false });
 
       if (photos && photos.length > 0) {
-        const { data: signed } = await supabase.storage.
-        from('photos').
-        createSignedUrls(photos.map((p) => p.file_path), 3600);
+        const signed = await withPhotoUrls(photos);
         if (!cancelled) {
-          setCandidates(photos.map((p, i) => ({
+          setCandidates(signed.map((p) => ({
             id: p.id,
             title: p.title,
             file_name: p.file_name,
-            url: signed?.[i]?.signedUrl ?? ''
+            url: p.thumb_url
           })));
         }
       }
