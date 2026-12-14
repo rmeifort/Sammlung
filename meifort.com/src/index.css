@@ -3,3 +3,11 @@
 @import 'tailwindcss';
 
 @import './theme.css' layer(theme);
+
+/* Waagerecht wischbare Leisten (Reiter auf dem Handy) ohne sichtbaren Scrollbalken */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

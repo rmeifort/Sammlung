@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router';
-import { Mail, Phone, MapPin, Send, CheckCircle, Loader2, Linkedin, ShieldCheck, Home, ArrowLeft } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, CheckCircle, Loader2, Linkedin, ShieldCheck, Home, Lock, Contact as ContactIcon, ExternalLink } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useSectionTracking } from '@/hooks/useSectionTracking';
 import SiteFooter from '@/components/Site/SiteFooter';
 import { isPrerendering } from '@/lib/tracking';
+import { usePrivateContact, PUBLIC_CONTACT, formatAddress, mapsUrl, downloadVCard } from '@/hooks/usePrivateContact';
 
 // Define trackable sections
 const TRACKED_SECTIONS = [
@@ -36,6 +37,9 @@ declare global {
 export default function Contact() {
   // Track which sections users actually read
   useSectionTracking(TRACKED_SECTIONS);
+  const { contact, isLoggedIn } = usePrivateContact();
+  const address = formatAddress(contact);
+  const mapLink = mapsUrl(contact);
 
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -191,12 +195,7 @@ export default function Contact() {
   return (
     <main className="min-h-screen pt-24 pb-16">
       <div className="max-w-4xl mx-auto px-6">
-        <Link to="/" className="inline-flex items-center gap-2 text-text-muted hover:text-text mb-8 transition-colors">
-          <ArrowLeft className="w-4 h-4" />
-          Zurück zur Startseite
-        </Link>
-
-        <header id="contact-header" className="text-center mb-10">
+        <header id="contact-header" className="text-center mb-10 pt-4">
           <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
             <Mail className="w-5 h-5 text-primary" />
           </div>
@@ -207,87 +206,38 @@ export default function Contact() {
         </header>
 
         <div className="grid md:grid-cols-3 gap-6">
-          {/* Contact Info */}
-          <div id="contact-info" className="flex flex-col gap-5">
-            {/* Digital Contact Group */}
-            <div>
-              <h2 className="text-[11px] font-medium text-text-subtle uppercase tracking-wider mb-2 px-1">
-                Digital
-              </h2>
-              <div className="grid grid-cols-2 md:grid-cols-1 gap-2">
-                <a
-                href="mailto:ralf@meifort.com"
-                className="group bg-surface border border-border hover:border-primary/30 rounded-lg p-4 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
-                      <Mail className="w-4 h-4 text-primary" />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="font-medium text-text text-sm">E-Mail</h3>
-                      <p className="text-text-muted text-xs truncate group-hover:text-primary transition-colors">
-                        ralf@meifort.com
-                      </p>
-                    </div>
+          {/* Kontaktdaten */}
+          <div id="contact-info" className="flex flex-col gap-2.5">
+            <ContactCard href={`mailto:${PUBLIC_CONTACT.email}`} icon={Mail} label="E-Mail" value={PUBLIC_CONTACT.email} />
+            <ContactCard href={PUBLIC_CONTACT.linkedin} external icon={Linkedin} label="LinkedIn" value="Profil ansehen" />
+            {contact?.phone_intl &&
+            <ContactCard href={`tel:${contact.phone_intl}`} icon={Phone} label="Telefon" value={contact.phone_display ?? contact.phone_intl} />
+            }
+            {address && mapLink &&
+            <ContactCard href={mapLink} external icon={MapPin} label="Adresse" value={address} />
+            }
+            {!isLoggedIn &&
+            <Link
+              to="/anmelden"
+              className="group bg-surface/60 border border-dashed border-border hover:border-primary/40 rounded-lg p-4 transition-colors">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 bg-muted rounded-lg flex items-center justify-center shrink-0">
+                    <Lock className="w-4 h-4 text-text-muted" />
                   </div>
-                </a>
-
-                <a
-                href="https://www.linkedin.com/in/ralf-meifort-610089152"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group bg-surface border border-border hover:border-primary/30 rounded-lg p-4 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
-                      <Linkedin className="w-4 h-4 text-primary" />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="font-medium text-text text-sm">LinkedIn</h3>
-                      <p className="text-text-muted text-xs truncate group-hover:text-primary transition-colors">
-                        Profil ansehen
-                      </p>
-                    </div>
-                  </div>
-                </a>
-              </div>
-            </div>
-
-            {/* Personal Contact Group */}
-            <div>
-              <h2 className="text-[11px] font-medium text-text-subtle uppercase tracking-wider mb-2 px-1">
-                Persönlich
-              </h2>
-              <div className="grid grid-cols-2 md:grid-cols-1 gap-2">
-                <a
-                href="tel:+491736500755"
-                className="group bg-surface border border-border hover:border-primary/30 rounded-lg p-4 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
-                      <Phone className="w-4 h-4 text-primary" />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="font-medium text-text text-sm">Telefon</h3>
-                      <p className="text-text-muted text-xs truncate group-hover:text-primary transition-colors">
-                        0173 / 6500755
-                      </p>
-                    </div>
-                  </div>
-                </a>
-
-                <div className="bg-surface border border-border rounded-lg p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
-                      <MapPin className="w-4 h-4 text-primary" />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="font-medium text-text text-sm">Adresse</h3>
-                      <p className="text-text-muted text-xs">
-                        Mozartstr. 9, 71732 Tamm
-                      </p>
-                    </div>
+                  <div className="min-w-0">
+                    <h3 className="font-medium text-text text-sm">Telefon &amp; Adresse</h3>
+                    <p className="text-text-muted text-xs group-hover:text-primary transition-colors">Nach Anmeldung sichtbar</p>
                   </div>
                 </div>
-              </div>
-            </div>
+              </Link>
+            }
+            <button
+              type="button"
+              onClick={() => downloadVCard(contact)}
+              className="mt-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg border border-border text-text-muted hover:text-text hover:border-primary/40 transition-colors">
+              <ContactIcon className="w-4 h-4" />
+              Visitenkarte speichern
+            </button>
           </div>
 
           {/* Contact Form */}
@@ -453,5 +403,32 @@ export default function Contact() {
 
       <SiteFooter />
     </main>);
+
+}
+
+/** Eine Kachel mit Kontaktmöglichkeit (vollständiger Text, kein Abschneiden) */
+function ContactCard({ href, external = false, icon: Icon, label, value }: {
+  href: string;
+  external?: boolean;
+  icon: typeof Mail;
+  label: string;
+  value: string;
+}) {
+  return (
+    <a
+      href={href}
+      {...external ? { target: '_blank', rel: 'noopener noreferrer' } : {}}
+      className="group bg-surface border border-border hover:border-primary/30 rounded-lg p-4 transition-colors">
+      <div className="flex items-center gap-3">
+        <div className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+          <Icon className="w-4 h-4 text-primary" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-medium text-text text-sm">{label}</h3>
+          <p className="text-text-muted text-xs break-words group-hover:text-primary transition-colors">{value}</p>
+        </div>
+        {external && <ExternalLink className="w-3.5 h-3.5 text-text-subtle shrink-0" />}
+      </div>
+    </a>);
 
 }

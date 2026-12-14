@@ -218,6 +218,24 @@ Admin kann im Admin-Bereich weitere Rechte vergeben.
 Hat ein Admin die Zwei-Faktor-Anmeldung eingerichtet (Administration → Passwort), gelten
 seine Admin-Rechte nur in einer Sitzung mit Code (serverseitig geprüft).
 
+### Private Kontaktdaten und Lebenslauf-PDF
+
+Adresse, Telefon und Geburtsdatum sowie die Lebenslauf-PDF sehen nur **angemeldete** Besucher
+(Lebenslauf- und Kontaktseite). Sie stehen deshalb bewusst **nicht im Quellcode**, denn das
+Repository ist öffentlich:
+
+- Daten: Tabelle `public.private_contact` (eine Zeile, lesbar nur für angemeldete Benutzer, ändern nur Admins).
+- PDF: privater Bucket `documents`, Datei `Lebenslauf.pdf` (die lokale Kopie und die Word-Vorlage `Lebenslauf m. Bild 202612.docx` liegen in `private/`, per `.gitignore` ausgeschlossen). Nach Änderungen in Word als PDF speichern und neu hochladen (Befehl unten).
+
+Ändern (Beispiel Produktion; lokal `--local` statt `--remote`):
+
+```bash
+npx supabase db query --remote --yes "UPDATE public.private_contact SET phone_display = '+49 …', phone_intl = '+49…', updated_at = now() WHERE id = 1"
+npx supabase storage cp private/Lebenslauf.pdf ss:///documents/Lebenslauf.pdf --experimental --remote --yes --content-type application/pdf
+```
+
+Im Impressum und in der Datenschutzerklärung bleiben Anschrift und Telefon öffentlich, weil sie dort vorgeschrieben bzw. üblich sind.
+
 ---
 
 ## Datenbank

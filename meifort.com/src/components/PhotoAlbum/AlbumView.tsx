@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { ArrowLeft, Loader2, Pencil, Trash2, ArrowUpDown, ImageIcon } from 'lucide-react';
+import { ArrowLeft, Loader2, Pencil, Trash2, ArrowUpDown, ImageIcon, CalendarDays, MapPin } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSectionTracking } from '@/hooks/useSectionTracking';
@@ -8,7 +8,7 @@ import PhotoUpload from './PhotoUpload';
 import PhotoSortView from './PhotoSortView';
 import PhotoEditModal from './PhotoEditModal';
 import AlbumFormModal from './AlbumFormModal';
-import { deleteAlbum, deletePhotos } from './photoActions';
+import { deleteAlbum, deletePhotos, photoCountLabel } from './photoActions';
 import { withPhotoUrls } from '@/lib/photoStorage';
 
 interface Photo {
@@ -29,6 +29,9 @@ interface Album {
   name: string;
   description: string | null;
   cover_photo_id: string | null;
+  period?: string | null;
+  location?: string | null;
+  cover_position?: string | null;
 }
 
 interface AlbumViewProps {
@@ -248,8 +251,10 @@ export default function AlbumView({ albumId, userId, onBack, onAlbumDeleted }: A
 						{album.description &&
             <p className="text-text-muted text-sm mt-1">{album.description}</p>
             }
-						<p className="text-text-subtle text-xs mt-1">
-							{photos.length} {photos.length === 1 ? 'Foto' : 'Fotos'}
+						<p className="text-text-subtle text-xs mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+							<span>{photoCountLabel(photos.length)}</span>
+							{album.period && <span className="flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" />{album.period}</span>}
+							{album.location && <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{album.location}</span>}
 						</p>
 					</div>
 				</div>

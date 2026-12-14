@@ -28,3 +28,6 @@ dist-prod
 
 # Cloudflare wrangler
 .wrangler
+
+# Private Dokumente (liegen im Supabase-Bucket "documents", nicht öffentlich)
+private/

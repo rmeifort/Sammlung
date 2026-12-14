@@ -38,3 +38,10 @@ export async function deleteAlbum(albumId: string) {
 
   await removeFiles(photoFiles(photos ?? []));
 }
+
+/** Bildausschnitt des Album-Titelbilds (Spalte photo_albums.cover_position) als CSS-Klasse */
+export const coverPositionClass = (pos: string | null | undefined) =>
+  pos === 'top' ? 'object-top' : pos === 'bottom' ? 'object-bottom' : 'object-center';
+
+/** "1 Foto" / "3 Fotos" */
+export const photoCountLabel = (n: number) => `${n} ${n === 1 ? 'Foto' : 'Fotos'}`;

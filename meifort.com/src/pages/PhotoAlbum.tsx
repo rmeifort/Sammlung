@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
-import { Lock, Camera, Mail, CheckCircle, Loader2, LogIn, ArrowLeft, FolderPlus } from 'lucide-react';
+import { Lock, Camera, Mail, CheckCircle, Loader2, LogIn, FolderPlus } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useSectionTracking } from '@/hooks/useSectionTracking';
@@ -14,7 +14,8 @@ const TRACKED_SECTIONS = [
 import AlbumGrid from '@/components/PhotoAlbum/AlbumGrid';
 import AlbumView from '@/components/PhotoAlbum/AlbumView';
 import AlbumFormModal, { type AlbumFormValues } from '@/components/PhotoAlbum/AlbumFormModal';
-import { deleteAlbum } from '@/components/PhotoAlbum/photoActions';
+import { deleteAlbum, photoCountLabel } from '@/components/PhotoAlbum/photoActions';
+import PageHeader from '@/components/Site/PageHeader';
 import SiteFooter from '@/components/Site/SiteFooter';
 import { thumbUrl } from '@/lib/photoStorage';
 
@@ -25,6 +26,9 @@ interface Album {
   photo_count?: number;
   cover_url?: string | null;
   cover_photo_id?: string | null;
+  period?: string | null;
+  location?: string | null;
+  cover_position?: string | null;
 }
 
 export default function PhotoAlbum() {
@@ -178,12 +182,7 @@ export default function PhotoAlbum() {
   if (!user) {
     return (
       <main className="min-h-screen pt-24 pb-16">
-        <div className="max-w-md mx-auto px-6">
-          <Link to="/" className="inline-flex items-center gap-2 text-text-muted hover:text-text mb-8 transition-colors">
-            <ArrowLeft className="w-4 h-4" />
-            Zurück zur Startseite
-          </Link>
-          
+        <div className="max-w-md mx-auto px-6 pt-8">
           <div className="text-center">
             <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
               <Lock className="w-5 h-5 text-primary" />
@@ -229,31 +228,19 @@ export default function PhotoAlbum() {
 
 
           <>
-              <Link to="/" className="inline-flex items-center gap-2 text-text-muted hover:text-text mb-8 transition-colors">
-                <ArrowLeft className="w-4 h-4" />
-                Zurück zur Startseite
-              </Link>
-
-              <header id="album-header" className="mb-8 flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
-                    <Camera className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <h1 className="text-2xl font-semibold text-text">Fotoalbum</h1>
-                    <p className="text-sm text-text-muted">Wählen Sie ein Album aus</p>
-                  </div>
-                </div>
-                {isAdmin &&
+              <PageHeader
+              id="album-header"
+              icon={Camera}
+              title="Fotoalbum"
+              subtitle={loadingAlbums ? '\u00a0' : `${albums.length} ${albums.length === 1 ? 'Album' : 'Alben'} · ${photoCountLabel(albums.reduce((n, a) => n + (a.photo_count ?? 0), 0))}`}
+              actions={isAdmin &&
               <button
                 onClick={() => setAlbumForm({ name: '', description: null })}
                 className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary-muted transition-colors">
-
                     <FolderPlus className="w-4 h-4" />
                     Neues Album
                   </button>
-              }
-              </header>
+              } />
 
               {albumError &&
             <div className="mb-6 p-3 rounded-lg text-sm bg-red-500/10 border border-red-500/30 text-red-500">
@@ -284,7 +271,7 @@ export default function PhotoAlbum() {
               <AlbumGrid
                 albums={albums}
                 onSelectAlbum={setSelectedAlbumId}
-                onEditAlbum={isAdmin ? (album) => setAlbumForm({ id: album.id, name: album.name, description: album.description, cover_photo_id: album.cover_photo_id }) : undefined}
+                onEditAlbum={isAdmin ? (album) => setAlbumForm({ id: album.id, name: album.name, description: album.description, cover_photo_id: album.cover_photo_id, period: album.period, location: album.location, cover_position: album.cover_position }) : undefined}
                 onDeleteAlbum={isAdmin ? handleDeleteAlbum : undefined} />
               }
             </div>
@@ -310,12 +297,7 @@ export default function PhotoAlbum() {
   // Logged in without access - show request form
   return (
     <main className="min-h-screen pt-24 pb-16">
-      <div className="max-w-2xl mx-auto px-6">
-        <Link to="/" className="inline-flex items-center gap-2 text-text-muted hover:text-text mb-8 transition-colors">
-          <ArrowLeft className="w-4 h-4" />
-          Zurück zur Startseite
-        </Link>
-
+      <div className="max-w-2xl mx-auto px-6 pt-8">
         <div className="text-center mb-8">
           <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
             <Lock className="w-5 h-5 text-primary" />

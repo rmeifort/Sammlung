@@ -675,26 +675,35 @@ export type Database = {
       photo_albums: {
         Row: {
           cover_photo_id: string | null
+          cover_position: string
           created_at: string
           description: string | null
           id: string
+          location: string | null
           name: string
+          period: string | null
           updated_at: string
         }
         Insert: {
           cover_photo_id?: string | null
+          cover_position?: string
           created_at?: string
           description?: string | null
           id?: string
+          location?: string | null
           name: string
+          period?: string | null
           updated_at?: string
         }
         Update: {
           cover_photo_id?: string | null
+          cover_position?: string
           created_at?: string
           description?: string | null
           id?: string
+          location?: string | null
           name?: string
+          period?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -791,6 +800,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      private_contact: {
+        Row: {
+          birth_date: string | null
+          city: string | null
+          id: number
+          phone_display: string | null
+          phone_intl: string | null
+          postal_code: string | null
+          street: string | null
+          updated_at: string
+        }
+        Insert: {
+          birth_date?: string | null
+          city?: string | null
+          id?: number
+          phone_display?: string | null
+          phone_intl?: string | null
+          postal_code?: string | null
+          street?: string | null
+          updated_at?: string
+        }
+        Update: {
+          birth_date?: string | null
+          city?: string | null
+          id?: number
+          phone_display?: string | null
+          phone_intl?: string | null
+          postal_code?: string | null
+          street?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {

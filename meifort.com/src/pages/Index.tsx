@@ -54,7 +54,7 @@ export default function Index() {
           </h1>
           
           <p className="text-primary font-medium mb-4">
-            Abteilungsleiter Application Services — Financial Markets
+            Abteilungsleiter Application Services Financial Markets
           </p>
           
           <p className="text-text-muted text-sm max-w-xl mx-auto leading-relaxed mb-8">

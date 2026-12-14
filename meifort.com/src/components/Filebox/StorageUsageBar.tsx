@@ -18,7 +18,7 @@ export default function StorageUsageBar({ used, limit, fileCount }: {used: numbe
         'bg-surface/95 border-border'}`
         }>
 
-        <div className="max-w-7xl mx-auto flex items-center gap-2 sm:gap-4">
+        <div className="max-w-6xl mx-auto flex items-center gap-2 sm:gap-4">
           {/* Icon with warning state */}
           <div className={`flex items-center gap-1.5 sm:gap-2 ${
           isCritical ? 'text-destructive-text' :

@@ -95,13 +95,28 @@ try {
     const afterGuest = await countVisits(started);
     afterGuest > beforeGuest ? ok('Gastbesuch wird gezählt') : fail(`Gastbesuch nicht gezählt (${beforeGuest} → ${afterGuest})`);
 
+    // ---------------------------------------------------------------- private Kontaktdaten: Gast sieht nichts
+    const privateRow = (await api('/rest/v1/private_contact?select=phone_intl').then((r) => r.json()))[0] ?? null;
+    const guestContact = await fetch(`${API}/rest/v1/private_contact?select=phone_intl`, { headers: { apikey: ANON } });
+    const guestRows = guestContact.ok ? await guestContact.json() : [];
+    guestRows.length === 0 ? ok(`Gast liest keine privaten Kontaktdaten (HTTP ${guestContact.status})`) : fail('Gast kann private Kontaktdaten lesen!');
+    const guestPdf = await fetch(`${API}/storage/v1/object/documents/Lebenslauf.pdf`, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` } });
+    !guestPdf.ok ? ok(`Gast lädt die Lebenslauf-PDF nicht (HTTP ${guestPdf.status})`) : fail('Gast kann die Lebenslauf-PDF laden!');
+    await send('Page.navigate', { url: `${BASE}/lebenslauf` });
+    await h1();
+    await sleep(1500);
+    const guestTel = await evaluate('!!document.querySelector(\'a[href^="tel:"]\')');
+    !guestTel ? ok('Lebenslauf als Gast ohne Telefonnummer') : fail('Lebenslauf zeigt Gästen die Telefonnummer');
+    await sleep(1000);
+    const guestBaseline = await countVisits(started); // inkl. des Gastbesuchs auf /lebenslauf
+
     // ---------------------------------------------------------------- als Admin anmelden
     const storageKey = `sb-${new URL(API).hostname.split('.')[0]}-auth-token`;
     await send('Page.addScriptToEvaluateOnNewDocument', {
       source: `try { localStorage.setItem(${JSON.stringify(storageKey)}, ${JSON.stringify(JSON.stringify(session))}); } catch {}`,
     });
 
-    const PAGES = { '/admin': 'Administration', '/fotoalbum': 'Fotoalbum', '/musikbox': 'Musikbox', '/filebox': 'Filebox', '/': 'Ralf Meifort' };
+    const PAGES = { '/admin': 'Administration', '/fotoalbum': 'Fotoalbum', '/musikbox': 'Musikbox', '/filebox': 'Filebox', '/lebenslauf': 'Ralf Meifort', '/': 'Ralf Meifort' };
     for (const [path, heading] of Object.entries(PAGES)) {
       messages.length = 0;
       await send('Page.navigate', { url: BASE + path });
@@ -112,6 +127,18 @@ try {
       else if (problems().length) fail(`${path}: Konsolenmeldung(en): ${problems().slice(0, 3).map((p) => p.slice(0, 160)).join(' | ')}`);
       else ok(`${path}: "${heading}" als Admin, keine Konsolenfehler`);
 
+      if (path === '/lebenslauf' && found) {
+        if (privateRow) {
+          const tel = await waitFor('document.querySelector(\'a[href^="tel:"]\')?.getAttribute("href") || null', 5000);
+          tel === `tel:${privateRow.phone_intl}` ? ok('Lebenslauf zeigt angemeldet die Telefonnummer') : fail(`Lebenslauf angemeldet: Telefon-Link "${tel}"`);
+        } else {
+          ok('Lebenslauf angemeldet: keine privaten Kontaktdaten hinterlegt (übersprungen)');
+        }
+        const pdf = await fetch(`${API}/storage/v1/object/authenticated/documents/Lebenslauf.pdf`, { headers: { apikey: ANON, Authorization: `Bearer ${session.access_token}` } });
+        if (pdf.ok) ok(`Lebenslauf-PDF angemeldet abrufbar (${Math.round((await pdf.arrayBuffer()).byteLength / 1024)} KB)`);
+        else if (process.env.SMOKE_NO_CLOUDFLARE) ok(`Lebenslauf-PDF nicht im Bucket (HTTP ${pdf.status}, in CI erwartet)`);
+        else fail(`Lebenslauf-PDF angemeldet nicht abrufbar (HTTP ${pdf.status})`);
+      }
       if (path === '/' && found) {
         const greeting = await waitFor('[...document.querySelectorAll("p")].map((p) => p.textContent.replace(/\\s+/g, " ").trim()).find((t) => t.startsWith("Willkommen zurück")) || null', 5000);
         greeting === 'Willkommen zurück, Rauch Test' ? ok('Startseite begrüßt mit vollem Namen') : fail(`Begrüßung: "${greeting}"`);
@@ -182,7 +209,7 @@ try {
 
     // ---------------------------------------------------------------- Admin wird nicht gezählt
     const afterAdmin = await countVisits(started);
-    afterAdmin === afterGuest ? ok('Admin-Besuche werden nicht gezählt') : fail(`Admin-Besuche wurden gezählt (${afterGuest} → ${afterAdmin})`);
+    afterAdmin === guestBaseline ? ok('Admin-Besuche werden nicht gezählt') : fail(`Admin-Besuche wurden gezählt (${guestBaseline} → ${afterAdmin})`);
   });
 } catch (e) {
   fail(`Abgebrochen: ${e.message}`);

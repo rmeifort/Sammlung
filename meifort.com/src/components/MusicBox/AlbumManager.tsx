@@ -731,13 +731,14 @@ export default function AlbumManager({
 
                 {/* Info */}
                 <div className="p-2 bg-surface">
-                  <p className="font-medium text-text text-sm truncate leading-tight">{album.title}</p>
-                  {(album.artist || album.release_year) &&
-                <p className="text-xs text-text-muted truncate mt-0.5">
-                      {[album.artist, album.release_year].filter(Boolean).join(' · ')}
-                    </p>
-                }
-                  {album.description &&
+                  <p className="font-medium text-text text-sm line-clamp-2 break-words leading-snug" title={album.title}>{album.title}</p>
+                  {/* Interpret/Beschreibung nur zeigen, wenn sie nicht einfach den Titel wiederholen */}
+                  {(() => {
+                  const artist = album.artist && album.artist !== album.title ? album.artist : null;
+                  const meta = [artist, album.release_year].filter(Boolean).join(' · ');
+                  return meta ? <p className="text-xs text-text-muted truncate mt-0.5">{meta}</p> : null;
+                })()}
+                  {album.description && album.description !== album.title &&
                 <p className="text-xs text-text-muted line-clamp-2 mt-0.5" title={album.description}>{album.description}</p>
                 }
                 </div>

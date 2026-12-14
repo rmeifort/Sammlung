@@ -8,7 +8,12 @@ export interface AlbumFormValues {
   name: string;
   description: string | null;
   cover_photo_id?: string | null;
+  period?: string | null;
+  location?: string | null;
+  cover_position?: string | null;
 }
+
+type CoverPosition = 'top' | 'center' | 'bottom';
 
 interface CoverCandidate {
   id: string;
@@ -28,6 +33,10 @@ export default function AlbumFormModal({ album, onClose, onSaved }: AlbumFormMod
   const isEdit = Boolean(album?.id);
   const [name, setName] = useState(album?.name ?? '');
   const [description, setDescription] = useState(album?.description ?? '');
+  const [period, setPeriod] = useState(album?.period ?? '');
+  const [location, setLocation] = useState(album?.location ?? '');
+  const [coverPosition, setCoverPosition] = useState<CoverPosition>(
+    (album?.cover_position as CoverPosition | undefined) ?? 'center');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [coverId, setCoverId] = useState<string | null>(album?.cover_photo_id ?? null);
@@ -75,7 +84,10 @@ export default function AlbumFormModal({ album, onClose, onSaved }: AlbumFormMod
     try {
       const values = {
         name: name.trim(),
-        description: description.trim() || null
+        description: description.trim() || null,
+        period: period.trim() || null,
+        location: location.trim() || null,
+        cover_position: coverPosition
       };
 
       if (isEdit && album?.id) {
@@ -149,6 +161,35 @@ export default function AlbumFormModal({ album, onClose, onSaved }: AlbumFormMod
 
           </div>
 
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="album-period" className="block text-sm font-medium text-text mb-1">
+                Zeitraum <span className="text-text-muted font-normal">(optional)</span>
+              </label>
+              <input
+                id="album-period"
+                type="text"
+                value={period}
+                onChange={(e) => setPeriod(e.target.value)}
+                placeholder="z. B. Mai 2026"
+                maxLength={60}
+                className="w-full px-4 py-2 bg-background border border-border rounded-lg text-text focus:border-primary focus:outline-none" />
+            </div>
+            <div>
+              <label htmlFor="album-location" className="block text-sm font-medium text-text mb-1">
+                Ort <span className="text-text-muted font-normal">(optional)</span>
+              </label>
+              <input
+                id="album-location"
+                type="text"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="z. B. Mallorca"
+                maxLength={80}
+                className="w-full px-4 py-2 bg-background border border-border rounded-lg text-text focus:border-primary focus:outline-none" />
+            </div>
+          </div>
+
           {isEdit &&
           <div>
               <span className="block text-sm font-medium text-text mb-1">Coverbild</span>
@@ -196,6 +237,26 @@ export default function AlbumFormModal({ album, onClose, onSaved }: AlbumFormMod
               )}
                 </div>
             }
+            </div>
+          }
+
+          {isEdit &&
+          <div>
+              <span className="block text-sm font-medium text-text mb-1">Bildausschnitt in der Übersicht</span>
+              <p className="text-xs text-text-muted mb-2">Welcher Teil des Coverbilds auf der Albumkarte zu sehen ist.</p>
+              <div className="inline-flex bg-background border border-border rounded-lg p-1">
+                {([['top', 'Oben'], ['center', 'Mitte'], ['bottom', 'Unten']] as const).map(([value, label]) =>
+              <button
+                key={value}
+                type="button"
+                onClick={() => setCoverPosition(value)}
+                aria-pressed={coverPosition === value}
+                className={`px-4 py-1.5 text-sm rounded-md transition-colors ${
+                coverPosition === value ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-text'}`}>
+                    {label}
+                  </button>
+              )}
+              </div>
             </div>
           }
 

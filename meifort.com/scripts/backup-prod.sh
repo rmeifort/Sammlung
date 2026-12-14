@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sichert das Supabase-Produktivprojekt von www.meifort.com auf diesen Mac:
 #   - Datenbank: Rollen, Schema und Daten (je eine SQL-Datei, gzip-komprimiert)
-#   - Storage: alle Dateien der Buckets photos, music und filebox
+#   - Storage: alle Dateien der Buckets photos, music, filebox und documents
 #
 # Aufruf:  npm run backup
 #          BACKUP_DIR=/Volumes/Platte/meifort npm run backup   (anderes Ziel)
@@ -22,7 +22,7 @@ BACKUP_ROOT="${BACKUP_DIR:-$HOME/Backups/meifort.com}"
 KEEP="${KEEP:-14}"
 MIRROR_DIR="${MIRROR_DIR-$HOME/Library/Mobile Documents/com~apple~CloudDocs/Backups/meifort.com}"
 MIRROR_KEEP="${MIRROR_KEEP:-7}"
-BUCKETS=(photos music filebox)
+BUCKETS=(photos music filebox documents)
 
 die() { printf '\033[31mFehler: %s\033[0m\n' "$*" >&2; exit 1; }
 step() { printf '\n\033[1m%s\033[0m\n' "$*"; }

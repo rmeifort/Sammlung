@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   X, ChevronLeft, ChevronRight, Trash2, Loader2, ImageIcon, Check,
   Download, ZoomIn, ZoomOut, RotateCw, CheckSquare, Square, FileArchive,
-  Pencil, FolderInput } from
+  Pencil, FolderInput, Play, Pause } from
 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { getVisitorId } from '@/lib/visitorId';
@@ -50,6 +50,7 @@ export default function PhotoGrid({
   onBulkMove
 }: PhotoGridProps) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [slideshow, setSlideshow] = useState(false);
   const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
 
   // Spaltenzahl wie zuvor die Tailwind-Breakpoints sm/lg/xl
@@ -139,6 +140,7 @@ export default function PhotoGrid({
   }, [lightboxIndex]);
 
   const closeLightbox = () => {
+    setSlideshow(false);
     setLightboxIndex(null);
     setZoomLevel(1);
     setPanPosition({ x: 0, y: 0 });
@@ -167,12 +169,25 @@ export default function PhotoGrid({
       if (e.key === 'Escape') closeLightbox();
       if (e.key === 'ArrowLeft') goToPrev();
       if (e.key === 'ArrowRight') goToNext();
+      if (e.key === ' ' && photos.length > 1) {
+        e.preventDefault();
+        setSlideshow((on) => !on);
+      }
       if (e.key === '+' || e.key === '=') setZoomLevel((z) => Math.min(z + 0.5, 4));
       if (e.key === '-') setZoomLevel((z) => Math.max(z - 0.5, 1));
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxIndex, goToPrev, goToNext]);
+  }, [lightboxIndex, goToPrev, goToNext, photos.length]);
+
+  // Diashow: alle 4 Sekunden weiter, am Ende wieder von vorn; Zoom hält sie an
+  useEffect(() => {
+    if (!slideshow || lightboxIndex === null || zoomLevel > 1 || photos.length < 2) return;
+    const timer = setTimeout(() => {
+      setLightboxIndex((idx) => idx === null ? idx : (idx + 1) % photos.length);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [slideshow, lightboxIndex, zoomLevel, photos.length]);
 
   // Touch swipe handling
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -545,6 +560,16 @@ export default function PhotoGrid({
             </div>
             
             <div className="flex items-center gap-2">
+              {/* Diashow */}
+              {photos.length > 1 &&
+            <button
+              onClick={() => setSlideshow((on) => !on)}
+              className={`p-3 rounded-full transition-colors ${slideshow ? 'bg-primary text-primary-foreground hover:bg-primary-muted' : 'bg-white/10 hover:bg-white/20 text-white'}`}
+              title={slideshow ? 'Diashow anhalten (Leertaste)' : 'Diashow starten (Leertaste)'}>
+                  {slideshow ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+                </button>
+            }
+
               {/* Zoom controls */}
               <button
             onClick={() => setZoomLevel((z) => Math.max(z - 0.5, 1))}

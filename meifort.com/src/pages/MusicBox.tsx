@@ -35,6 +35,8 @@ import { useMusic } from '@/contexts/MusicContext';
 import { supabase } from '@/integrations/supabase/client';
 import AlbumManager, { type MusicAlbum } from '@/components/MusicBox/AlbumManager';
 import { UNASSIGNED_ALBUM, type MusicTrack } from '@/components/MusicBox/types';
+import PageHeader from '@/components/Site/PageHeader';
+import SiteFooter from '@/components/Site/SiteFooter';
 import TrackAssignment from '@/components/MusicBox/TrackAssignment';
 import PlayerBar from '@/components/MusicBox/PlayerBar';
 import MiniPlayer from '@/components/MusicBox/MiniPlayer';
@@ -563,6 +565,11 @@ export default function MusicBox() {
   tracks.filter((t) => t.album_id === selectedAlbum.id).sort((a, b) => (a.track_number || 0) - (b.track_number || 0)) :
   tracks;
 
+  // Die zuletzt hochgeladenen Titel für die Übersicht
+  const recentTracks = [...tracks].
+  sort((a, b) => b.created_at.localeCompare(a.created_at)).
+  slice(0, 6);
+
   // Loading state
   if (loading) {
     return (
@@ -576,7 +583,7 @@ export default function MusicBox() {
   if (!user) {
     return (
       <main className="min-h-screen pt-24 pb-16">
-        <div className="max-w-2xl mx-auto px-6 text-center">
+        <div className="max-w-2xl mx-auto px-6 text-center pt-8">
           <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
             <Music className="w-10 h-10 text-primary" />
           </div>
@@ -586,6 +593,7 @@ export default function MusicBox() {
             Jetzt anmelden
           </Link>
         </div>
+        <SiteFooter />
       </main>);
 
   }
@@ -595,12 +603,7 @@ export default function MusicBox() {
     return (
       <main className="min-h-screen pt-24 pb-16">
         <div className="max-w-2xl mx-auto px-6">
-          <Link to="/" className="inline-flex items-center gap-2 text-text-muted hover:text-text mb-8 transition-colors">
-            <ArrowLeft className="w-4 h-4" />
-            Zurück zur Startseite
-          </Link>
-
-          <div className="text-center">
+          <div className="text-center pt-8">
             <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
               <Lock className="w-10 h-10 text-primary" />
             </div>
@@ -649,6 +652,7 @@ export default function MusicBox() {
             }
           </div>
         </div>
+        <SiteFooter />
       </main>);
 
   }
@@ -656,69 +660,74 @@ export default function MusicBox() {
   // Has access - show music player
   return (
     <main className="min-h-screen pt-24 pb-48">
-      <div className="max-w-5xl mx-auto px-6">
-        <Link to="/" className="inline-flex items-center gap-2 text-text-muted hover:text-text mb-8 transition-colors">
-          <ArrowLeft className="w-4 h-4" />
-          Zurück zur Startseite
-        </Link>
-
-        <header id="music-header" className="mb-6">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
-                <Music className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-semibold text-text">Musikbox</h1>
-                <p className="text-sm text-text-muted">{tracks.length} Titel</p>
-              </div>
-            </div>
-
-            {canUpload && activeTab === 'library' &&
-            <div>
-                <input ref={fileInputRef} type="file" accept="audio/*" multiple onChange={handleFileUpload} className="hidden" />
-                <input ref={coverInputRef} type="file" accept="image/*" onChange={handleCoverSelect} className="hidden" />
-                <button
+      <div className="max-w-6xl mx-auto px-6">
+        <PageHeader
+          id="music-header"
+          icon={Music}
+          title="Musikbox"
+          subtitle={`${tracks.length} Titel · ${albums.length} ${albums.length === 1 ? 'Album' : 'Alben'}`}
+          className="mb-6"
+          actions={canUpload && activeTab === 'library' &&
+          <>
+              <input ref={fileInputRef} type="file" accept="audio/*" multiple onChange={handleFileUpload} className="hidden" />
+              <input ref={coverInputRef} type="file" accept="image/*" onChange={handleCoverSelect} className="hidden" />
+              <button
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              className="flex items-center gap-2 px-3 py-2 text-sm bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50">
-
-                  {uploading ?
-                <><Loader2 className="w-4 h-4 animate-spin" />{uploadProgress}%</> :
-
-                <><Plus className="w-4 h-4" />Hochladen</>
-                }
-                </button>
-              </div>
-            }
-          </div>
-        </header>
-
-        {/* Tab Navigation */}
-        <nav className="mb-5">
-          <div className="inline-flex flex-wrap gap-1 bg-muted/40 rounded-lg p-1">
-            {[
-            { id: 'library' as const, label: 'Musik', icon: Music },
-            { id: 'playlists' as const, label: 'Playlists', icon: ListMusic },
-            { id: 'favorites' as const, label: 'Favoriten', icon: Heart },
-            { id: 'history' as const, label: 'Verlauf', icon: Clock },
-            { id: 'search' as const, label: 'Suche', icon: Search }].
-            map((tab) =>
-            <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            title={tab.label}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-sm font-medium transition-all ${
-            activeTab === tab.id ?
-            'bg-surface text-primary shadow-sm' :
-            'text-text-muted hover:text-text hover:bg-surface/50'}`
-            }>
-
-                <tab.icon className="w-4 h-4" />
-                <span className="hidden sm:inline">{tab.label}</span>
+              className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors disabled:opacity-50">
+                {uploading ?
+              <><Loader2 className="w-4 h-4 animate-spin" />{uploadProgress}%</> :
+              <><Plus className="w-4 h-4" />Hochladen</>
+              }
               </button>
-            )}
+            </>
+          } />
+
+        {/* Reiter (auf dem Handy waagerecht wischbar) und Ansicht */}
+        <nav className="mb-6 flex items-center gap-3">
+          <div className="flex-1 min-w-0 overflow-x-auto scrollbar-none -mx-1 px-1">
+            <div className="inline-flex gap-1 bg-muted/40 rounded-lg p-1">
+              {[
+              { id: 'library' as const, label: 'Musik', icon: Music },
+              { id: 'playlists' as const, label: 'Playlists', icon: ListMusic },
+              { id: 'favorites' as const, label: 'Favoriten', icon: Heart },
+              { id: 'history' as const, label: 'Verlauf', icon: Clock },
+              { id: 'search' as const, label: 'Suche', icon: Search }].
+              map((tab) =>
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                aria-pressed={activeTab === tab.id}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all ${
+                activeTab === tab.id ?
+                'bg-surface text-primary shadow-sm' :
+                'text-text-muted hover:text-text hover:bg-surface/50'}`
+                }>
+                  <tab.icon className="w-4 h-4" />
+                  {tab.label}
+                </button>
+              )}
+            </div>
           </div>
+
+          {activeTab === 'library' &&
+          <div className="flex items-center bg-muted/40 rounded-lg p-1 shrink-0">
+              <button
+              onClick={() => setViewMode('albums')}
+              title="Alben"
+              aria-pressed={viewMode === 'albums'}
+              className={`p-1.5 rounded-md transition-colors ${viewMode === 'albums' ? 'bg-surface text-primary shadow-sm' : 'text-text-muted hover:text-text'}`}>
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+              <button
+              onClick={() => {setViewMode('tracks');setSelectedAlbum(null);}}
+              title="Alle Titel"
+              aria-pressed={viewMode === 'tracks'}
+              className={`p-1.5 rounded-md transition-colors ${viewMode === 'tracks' ? 'bg-surface text-primary shadow-sm' : 'text-text-muted hover:text-text'}`}>
+                <List className="w-4 h-4" />
+              </button>
+            </div>
+          }
         </nav>
 
         {/* Message */}
@@ -732,33 +741,16 @@ export default function MusicBox() {
         {/* Tab Content */}
         {activeTab === 'library' &&
         <div id="music-library">
-            {/* View Toggle for Library */}
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center bg-muted rounded-lg p-1">
+            {canUpload && selectedAlbum && selectedAlbum.id !== UNASSIGNED_ALBUM.id &&
+            <div className="flex justify-end mb-4">
                 <button
-              onClick={() => setViewMode('albums')}
-              className={`p-2 rounded-md transition-colors ${viewMode === 'albums' ? 'bg-surface text-primary shadow-sm' : 'text-text-muted hover:text-text'}`}>
-
-                  <LayoutGrid className="w-4 h-4" />
-                </button>
-                <button
-              onClick={() => {setViewMode('tracks');setSelectedAlbum(null);}}
-              className={`p-2 rounded-md transition-colors ${viewMode === 'tracks' ? 'bg-surface text-primary shadow-sm' : 'text-text-muted hover:text-text'}`}>
-
-                  <List className="w-4 h-4" />
-                </button>
-              </div>
-              
-              {canUpload && selectedAlbum && selectedAlbum.id !== UNASSIGNED_ALBUM.id &&
-            <button
-            onClick={() => {setAlbumToManage(selectedAlbum);setShowTrackAssignment(true);}}
-            className="flex items-center gap-2 px-3 py-2 bg-surface border border-border rounded-lg text-text-muted hover:text-text hover:border-primary/30 transition-colors">
-
+              onClick={() => {setAlbumToManage(selectedAlbum);setShowTrackAssignment(true);}}
+              className="flex items-center gap-2 px-3 py-2 bg-surface border border-border rounded-lg text-text-muted hover:text-text hover:border-primary/30 transition-colors">
                   <Settings2 className="w-4 h-4" />
                   <span className="hidden sm:inline">Titel verwalten</span>
                 </button>
+              </div>
             }
-            </div>
 
             {/* Album Manager */}
             {viewMode === 'albums' && !selectedAlbum &&
@@ -770,6 +762,51 @@ export default function MusicBox() {
             selectedAlbum={selectedAlbum}
             onRefresh={() => {fetchTracks();fetchAlbums();}} />
 
+          }
+
+            {/* Zuletzt hinzugefügt – füllt die Übersicht auch bei wenigen Alben */}
+            {viewMode === 'albums' && !selectedAlbum && recentTracks.length > 0 &&
+          <section className="mt-8">
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-sm font-semibold text-text flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-primary" />
+                    Zuletzt hinzugefügt
+                  </h2>
+                  <button
+                onClick={() => {setViewMode('tracks');setSelectedAlbum(null);}}
+                className="text-xs text-text-muted hover:text-primary transition-colors">
+                    Alle {tracks.length} Titel anzeigen
+                  </button>
+                </div>
+                <div className="grid sm:grid-cols-2 gap-1.5">
+                  {recentTracks.map((track) => {
+                const isCurrent = music.currentTrack?.id === track.id;
+                return (
+                  <button
+                    key={track.id}
+                    onClick={() => handlePlay(track)}
+                    className={`group flex items-center gap-3 p-2 rounded-lg text-left transition-colors ${
+                    isCurrent ? 'bg-primary/10' : 'hover:bg-muted/60'}`}>
+                        <div className="relative w-11 h-11 rounded-md overflow-hidden shrink-0 bg-muted flex items-center justify-center">
+                          {track.coverUrl ?
+                      <img src={track.coverUrl} alt="" className="w-full h-full object-cover" /> :
+                      <Disc3 className="w-5 h-5 text-text-muted" />}
+                          <span className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            {isCurrent && music.isPlaying ? <Pause className="w-4 h-4 text-white" /> : <Play className="w-4 h-4 text-white" />}
+                          </span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className={`text-sm font-medium truncate ${isCurrent ? 'text-primary' : 'text-text'}`}>{track.title}</p>
+                          <p className="text-xs text-text-muted truncate">{track.artist || 'Unbekannt'}</p>
+                        </div>
+                        {track.duration &&
+                    <span className="text-xs text-text-subtle tabular-nums">{formatTime(track.duration)}</span>
+                    }
+                      </button>);
+
+              })}
+                </div>
+              </section>
           }
 
             {/* Track List */}
@@ -1097,6 +1134,7 @@ export default function MusicBox() {
       {menuOpenId &&
       <div className="fixed inset-0 z-10" onClick={() => setMenuOpenId(null)} />
       }
+      <SiteFooter />
     </main>);
 
 }

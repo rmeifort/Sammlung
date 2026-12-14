@@ -1,4 +1,5 @@
-import { Folder, Image, MoreVertical, Pencil, Trash2 } from 'lucide-react';
+import { Folder, Image, MoreVertical, Pencil, Trash2, MapPin, CalendarDays } from 'lucide-react';
+import { coverPositionClass, photoCountLabel } from './photoActions';
 import { useSectionTracking } from '@/hooks/useSectionTracking';
 import { useMemo, useState } from 'react';
 
@@ -9,6 +10,9 @@ interface Album {
   photo_count?: number;
   cover_url?: string | null;
   cover_photo_id?: string | null;
+  period?: string | null;
+  location?: string | null;
+  cover_position?: string | null;
 }
 
 interface AlbumGridProps {
@@ -35,20 +39,22 @@ export default function AlbumGrid({ albums, onSelectAlbum, onEditAlbum, onDelete
   useSectionTracking(trackedSections);
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    // Wenige Alben: größere Karten statt einer halb leeren Dreierreihe
+    <div className={`grid grid-cols-1 gap-5 ${albums.length <= 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
       {albums.map((album) =>
       <div key={album.id} className="relative group/card">
       <button
         id={`album-card-${album.id}`}
         onClick={() => onSelectAlbum(album.id)}
-        className="group w-full bg-surface border border-border rounded-lg overflow-hidden hover:border-primary/30 transition-colors text-left">
+        className="group w-full bg-surface border border-border rounded-xl overflow-hidden hover:border-primary/40 hover:shadow-xl hover:shadow-black/30 transition-all text-left">
 
-          <div className="aspect-[4/3] relative bg-muted overflow-hidden">
+          <div className={`${albums.length <= 2 ? 'aspect-[4/3] sm:aspect-[16/11]' : 'aspect-[4/3]'} relative bg-muted overflow-hidden`}>
             {album.cover_url ?
           <img
           src={album.cover_url}
           alt={album.name}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" /> :
+          loading="lazy"
+          className={`w-full h-full object-cover ${coverPositionClass(album.cover_position)} transition-transform duration-500 group-hover:scale-105`} /> :
 
 
           <div className="absolute inset-0 flex items-center justify-center">
@@ -56,14 +62,19 @@ export default function AlbumGrid({ albums, onSelectAlbum, onEditAlbum, onDelete
               </div>
           }
             {/* Subtle gradient overlay for text readability */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
             
             {/* Album info */}
-            <div className="absolute bottom-0 left-0 right-0 p-4">
-              <h3 className="font-semibold text-white text-lg truncate">{album.name}</h3>
-              <p className="text-white/70 text-sm flex items-center gap-2 mt-1">
-                <Image className="w-4 h-4" />
-                {album.photo_count ?? 0} Fotos
+            <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5">
+              <h3 className="font-semibold text-white text-lg sm:text-xl truncate drop-shadow">{album.name}</h3>
+              <p className="text-white/80 text-sm flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
+                {album.period &&
+              <span className="flex items-center gap-1.5"><CalendarDays className="w-4 h-4" />{album.period}</span>
+              }
+                {album.location &&
+              <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" />{album.location}</span>
+              }
+                <span className="flex items-center gap-1.5"><Image className="w-4 h-4" />{photoCountLabel(album.photo_count ?? 0)}</span>
               </p>
             </div>
           </div>

@@ -48,13 +48,19 @@ import {
   Copy,
   FolderUp,
   FolderInput,
-  FolderOpen } from
+  FolderOpen,
+  Plus,
+  SlidersHorizontal,
+  ArrowDown,
+  ArrowUp } from
 'lucide-react';
 import { Link } from 'react-router';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { useAuth } from '@/contexts/AuthContext';
-import Navbar from '@/components/Navbar';
+import PageHeader from '@/components/Site/PageHeader';
+import SiteFooter from '@/components/Site/SiteFooter';
+import { ToolbarMenu, MenuItem, MenuHeading, MenuDivider } from '@/components/Filebox/ToolbarMenu';
 import WebDavDialog from '@/components/Filebox/WebDavDialog';
 import FilePreview from '@/components/Filebox/FilePreview';
 import { getPreviewKind, type PreviewKind } from '@/components/Filebox/previewKind';
@@ -1259,7 +1265,6 @@ export default function Filebox() {
   if (loading && hasAccess === null) {
     return (
       <div className="min-h-screen bg-background">
-        <Navbar />
         <div className="pt-24 flex items-center justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
@@ -1270,8 +1275,7 @@ export default function Filebox() {
   if (!user) {
     return (
       <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="pt-24 px-6 max-w-4xl mx-auto text-center">
+        <div className="pt-32 px-6 max-w-4xl mx-auto text-center">
           <Lock className="w-16 h-16 text-text-muted mx-auto mb-4" />
           <h1 className="text-2xl font-semibold text-text mb-2">Anmeldung erforderlich</h1>
           <p className="text-text-muted">Bitte melden Sie sich an, um auf die Filebox zuzugreifen.</p>
@@ -1283,8 +1287,7 @@ export default function Filebox() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="pt-24 px-6 max-w-4xl mx-auto text-center">
+        <div className="pt-32 px-6 max-w-4xl mx-auto text-center">
           <Shield className="w-16 h-16 text-text-muted mx-auto mb-4" />
           <h1 className="text-2xl font-semibold text-text mb-2">Kein Zugang</h1>
           <p className="text-text-muted">Sie haben keinen Zugang zur Filebox. Bitte kontaktieren Sie den Administrator.</p>
@@ -1293,62 +1296,61 @@ export default function Filebox() {
 
   }
 
+  // Bereiche der Filebox (Seitenleiste, Handy-Leiste und Kopfbereich nutzen dieselben Aktionen)
+  const openMyFiles = () => {
+    setShowSharedWithMe(false);
+    setShowTrash(false);
+    setShowFavorites(false);
+    setShowRecent(false);
+    setCurrentFolder(null);
+    setSelectedItems(new Set());
+    setBreadcrumbs([{ id: null, name: 'Meine Dateien' }]);
+  };
+  const openSharedWithMe = () => {
+    setShowSharedWithMe(true);
+    setShowTrash(false);
+    setShowFavorites(false);
+    setShowRecent(false);
+    setCurrentFolder(null);
+    setSelectedItems(new Set());
+    setBreadcrumbs([{ id: null, name: 'Geteilt mit mir' }]);
+  };
+  const openFavorites = () => {setShowFavorites(true);setShowRecent(false);setShowTrash(false);setShowSharedWithMe(false);};
+  const openRecent = () => {setShowRecent(true);setShowFavorites(false);setShowTrash(false);setShowSharedWithMe(false);fetchRecentFiles();};
+  const openTrash = () => {setShowTrash(true);setShowFavorites(false);setShowRecent(false);setShowSharedWithMe(false);fetchTrash();};
+  const trashCount = trashedFiles.length + trashedFolders.length;
+
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
       
-      <main className="pt-24 pb-20 px-6 max-w-7xl mx-auto">
-        {/* Back Link */}
-        <Link to="/" className="inline-flex items-center gap-2 text-text-muted hover:text-text mb-6 transition-colors">
-          <ArrowLeft className="w-4 h-4" />
-          Zurück zur Startseite
-        </Link>
-
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
-              <Folder className="w-5 h-5 text-primary" />
+      <main className="pt-24 pb-24 px-6 max-w-6xl mx-auto">
+        <PageHeader
+          icon={Folder}
+          title="Filebox"
+          subtitle="Ihre persönliche Dateiablage"
+          className="mb-6"
+          actions={
+          <div className="inline-flex bg-muted/40 rounded-lg p-1">
+              <button
+              onClick={openMyFiles}
+              aria-pressed={!showSharedWithMe}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+              !showSharedWithMe ? 'bg-surface text-primary shadow-sm' : 'text-text-muted hover:text-text'}`
+              }>
+                <Home className="w-4 h-4" />
+                Meine Dateien
+              </button>
+              <button
+              onClick={openSharedWithMe}
+              aria-pressed={showSharedWithMe}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+              showSharedWithMe ? 'bg-surface text-primary shadow-sm' : 'text-text-muted hover:text-text'}`
+              }>
+                <Users className="w-4 h-4" />
+                Geteilt mit mir
+              </button>
             </div>
-            <h1 className="text-2xl font-semibold text-text">Filebox</h1>
-            <p className="text-text-muted text-sm mt-1">Ihre persönliche Dateiablage</p>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-            onClick={() => {
-              setShowSharedWithMe(false);
-              setShowTrash(false);
-              setShowFavorites(false);
-              setShowRecent(false);
-
-              setCurrentFolder(null);
-              setSelectedItems(new Set());
-              setBreadcrumbs([{ id: null, name: 'Meine Dateien' }]);
-            }}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            !showSharedWithMe && !showTrash && !showFavorites && !showRecent ? 'bg-primary text-primary-foreground' : 'bg-muted text-text hover:bg-muted/80'}`
-            }>
-              Meine Dateien
-            </button>
-            <button
-            onClick={() => {
-              setShowSharedWithMe(true);
-              setShowTrash(false);
-              setShowFavorites(false);
-              setShowRecent(false);
-              setCurrentFolder(null);
-              setSelectedItems(new Set());
-              setBreadcrumbs([{ id: null, name: 'Geteilt mit mir' }]);
-            }}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
-            showSharedWithMe && !showTrash ? 'bg-primary text-primary-foreground' : 'bg-muted text-text hover:bg-muted/80'}`
-            }>
-              <Users className="w-4 h-4" />
-              Geteilt mit mir
-            </button>
-          </div>
-        </div>
+          } />
 
         {/* Message */}
         {message &&
@@ -1364,8 +1366,9 @@ export default function Filebox() {
         <div className="flex gap-6">
           {/* Folder Tree Sidebar */}
           {!showSharedWithMe &&
-          <div className={`${showSidebar ? 'w-64' : 'w-0'} shrink-0 transition-all duration-300 overflow-hidden hidden lg:block`}>
-              <div className="bg-surface border border-border rounded-xl p-3 sticky top-24">
+          // sticky am äußeren Element: innerhalb von overflow-hidden würde "top-24" den Kasten nach unten schieben
+          <div className={`${showSidebar ? 'w-64' : 'w-0'} shrink-0 self-start sticky top-24 transition-all duration-300 overflow-hidden hidden lg:block`}>
+              <div className="bg-surface border border-border rounded-xl p-3">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-medium text-text flex items-center gap-2">
                     <FolderIcon className="w-4 h-4 text-primary" />
@@ -1414,7 +1417,7 @@ export default function Filebox() {
                   
                   {/* Favorites */}
                   <button
-                  onClick={() => {setShowFavorites(true);setShowRecent(false);setShowTrash(false);setShowSharedWithMe(false);}}
+                  onClick={openFavorites}
                   className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm transition-colors ${
                   showFavorites ? 'bg-primary/10 text-primary font-medium' : 'text-text hover:bg-muted'}`
                   }>
@@ -1428,7 +1431,7 @@ export default function Filebox() {
                   
                   {/* Recent Files */}
                   <button
-                  onClick={() => {setShowRecent(true);setShowFavorites(false);setShowTrash(false);setShowSharedWithMe(false);fetchRecentFiles();}}
+                  onClick={openRecent}
                   className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm transition-colors ${
                   showRecent ? 'bg-primary/10 text-primary font-medium' : 'text-text hover:bg-muted'}`
                   }>
@@ -1439,7 +1442,7 @@ export default function Filebox() {
                   
                   {/* Trash */}
                   <button
-                  onClick={() => {setShowTrash(true);setShowFavorites(false);setShowRecent(false);setShowSharedWithMe(false);fetchTrash();}}
+                  onClick={openTrash}
                   className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm transition-colors ${
                   showTrash ? 'bg-destructive/10 text-destructive-text font-medium' : 'text-text hover:bg-muted'}`
                   }>
@@ -1472,37 +1475,61 @@ export default function Filebox() {
 
           {/* Main Content Area */}
           <div className="flex-1 min-w-0">
-            {/* Toolbar */}
+            {/* Handy/Tablet: Bereiche, die sonst in der Seitenleiste stehen */}
+            {!showSharedWithMe &&
+            <div className="lg:hidden flex gap-1.5 overflow-x-auto scrollbar-none -mx-1 px-1 mb-4">
+                {[
+              { key: 'files', label: 'Dateien', icon: <Home className="w-4 h-4" />, active: !showTrash && !showFavorites && !showRecent, onClick: openMyFiles },
+              { key: 'fav', label: 'Favoriten', icon: <Star className="w-4 h-4" />, active: showFavorites, onClick: openFavorites },
+              { key: 'recent', label: 'Zuletzt verwendet', icon: <History className="w-4 h-4" />, active: showRecent, onClick: openRecent },
+              { key: 'trash', label: trashCount > 0 ? `Papierkorb (${trashCount})` : 'Papierkorb', icon: <Trash2 className="w-4 h-4" />, active: showTrash, onClick: openTrash }].
+              map((tab) =>
+              <button
+                key={tab.key}
+                onClick={tab.onClick}
+                aria-pressed={tab.active}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm whitespace-nowrap border transition-colors ${
+                tab.active ? 'bg-primary/10 border-primary/40 text-primary' : 'border-border text-text-muted hover:text-text'}`}>
+                    {tab.icon}
+                    {tab.label}
+                  </button>
+              )}
+              </div>
+            }
+
+            {/* Werkzeugleiste: Neu · Suche · Ansicht · WebDAV */}
         {!showSharedWithMe && !showTrash && !showFavorites && !showRecent &&
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-6 p-4 bg-surface border border-border rounded-xl">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setShowNewFolderDialog(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors text-sm font-medium">
-
-                <FolderPlus className="w-4 h-4" />
-                Neuer Ordner
-              </button>
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploading}
-                className="flex items-center gap-2 px-4 py-2 bg-muted text-text rounded-lg hover:bg-muted/80 transition-colors text-sm font-medium disabled:opacity-50">
-
-                {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-                {uploadProgress ? `${uploadProgress.done}/${uploadProgress.total}` : 'Hochladen'}
-              </button>
-              <span className="hidden md:inline text-xs text-text-muted whitespace-nowrap" title="Größere Dateien werden nicht hochgeladen">
-                max. {FILEBOX_MAX_FILE_LABEL} pro Datei
-              </span>
-              <button
-                onClick={() => folderInputRef.current?.click()}
-                disabled={uploading}
-                title="Ganzen Ordner mit Unterordnern hochladen"
-                className="flex items-center gap-2 px-3 py-2 bg-muted text-text rounded-lg hover:bg-muted/80 transition-colors text-sm font-medium disabled:opacity-50">
-
-                <FolderUp className="w-4 h-4" />
-                <span className="hidden xl:inline">Ordner hochladen</span>
-              </button>
+            <div className="flex items-center gap-2 mb-5 p-2 bg-surface border border-border rounded-xl">
+              <ToolbarMenu
+                label="Neu anlegen oder hochladen"
+                buttonClassName="flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary-muted transition-colors text-sm font-medium disabled:opacity-50"
+                button={uploading ?
+                <><Loader2 className="w-4 h-4 animate-spin" />{uploadProgress ? `${uploadProgress.done}/${uploadProgress.total}` : '…'}</> :
+                <><Plus className="w-4 h-4" />Neu</>
+                }>
+                {(close) =>
+                <>
+                    <MenuItem icon={<FolderPlus className="w-4 h-4" />} onClick={() => {close();setShowNewFolderDialog(true);}}>
+                      Neuer Ordner
+                    </MenuItem>
+                    <MenuDivider />
+                    <MenuItem
+                    icon={<Upload className="w-4 h-4" />}
+                    disabled={uploading}
+                    hint={`max. ${FILEBOX_MAX_FILE_LABEL} pro Datei`}
+                    onClick={() => {close();fileInputRef.current?.click();}}>
+                      Dateien hochladen
+                    </MenuItem>
+                    <MenuItem
+                    icon={<FolderUp className="w-4 h-4" />}
+                    disabled={uploading}
+                    hint="mit allen Unterordnern"
+                    onClick={() => {close();folderInputRef.current?.click();}}>
+                      Ordner hochladen
+                    </MenuItem>
+                  </>
+                }
+              </ToolbarMenu>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -1520,83 +1547,61 @@ export default function Filebox() {
                 onChange={handleFileUpload}
                 className="hidden" />
 
-            </div>
 
-            <div className="flex-1 w-full sm:w-auto">
-              <div className="relative">
+              <div className="relative flex-1 min-w-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
                 <input
-                  type="text"
-                  placeholder="Suchen..."
+                  type="search"
+                  placeholder="Suchen …"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 bg-input border border-border rounded-lg text-text text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
-
+                  className="w-full pl-9 pr-3 py-2 bg-input border border-border rounded-lg text-text text-sm placeholder:text-text-subtle focus:outline-none focus:ring-2 focus:ring-primary/50" />
               </div>
-            </div>
 
-            {/* Content Filter */}
-            <div className="flex items-center gap-1 bg-muted rounded-lg p-1">
-              <button
-                onClick={() => setContentFilter('all')}
-                title="Alle anzeigen"
-                className={`p-2 rounded-md transition-colors ${contentFilter === 'all' ? 'bg-surface shadow-sm' : 'hover:bg-surface/50'}`}>
-                <Filter className="w-4 h-4 text-text" />
-              </button>
-              <button
-                onClick={() => setContentFilter('folders')}
-                title="Nur Ordner"
-                className={`p-2 rounded-md transition-colors ${contentFilter === 'folders' ? 'bg-surface shadow-sm' : 'hover:bg-surface/50'}`}>
-                <FolderIcon className="w-4 h-4 text-text" />
-              </button>
-              <button
-                onClick={() => setContentFilter('files')}
-                title="Nur Dateien"
-                className={`p-2 rounded-md transition-colors ${contentFilter === 'files' ? 'bg-surface shadow-sm' : 'hover:bg-surface/50'}`}>
-                <FileIcon className="w-4 h-4 text-text" />
-              </button>
-            </div>
+              <ToolbarMenu
+                label="Anzeigen und sortieren"
+                align="right"
+                buttonClassName={`flex items-center gap-1.5 p-2 sm:px-3 rounded-lg text-sm font-medium transition-colors ${
+                contentFilter !== 'all' ? 'bg-primary/10 text-primary' : 'bg-muted text-text hover:bg-muted/80'}`}
+                button={<><SlidersHorizontal className="w-4 h-4" /><span className="hidden sm:inline">Ansicht</span></>}>
+                {() =>
+                <>
+                    <MenuHeading>Darstellung</MenuHeading>
+                    <MenuItem icon={<Grid className="w-4 h-4" />} active={viewMode === 'grid'} onClick={() => setViewMode('grid')}>Raster</MenuItem>
+                    <MenuItem icon={<List className="w-4 h-4" />} active={viewMode === 'list'} onClick={() => setViewMode('list')}>Liste</MenuItem>
+                    <MenuDivider />
+                    <MenuHeading>Sortieren</MenuHeading>
+                    <MenuItem
+                    icon={sortBy === 'name' ? sortOrder === 'asc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" /> : <ArrowUpDown className="w-4 h-4" />}
+                    active={sortBy === 'name'}
+                    hint={sortBy === 'name' ? sortOrder === 'asc' ? 'A → Z (nochmals klicken: Z → A)' : 'Z → A' : undefined}
+                    onClick={() => {setSortBy('name');setSortOrder(sortBy === 'name' && sortOrder === 'asc' ? 'desc' : 'asc');}}>
+                      Name
+                    </MenuItem>
+                    <MenuItem
+                    icon={sortBy === 'updated' ? sortOrder === 'desc' ? <ArrowDown className="w-4 h-4" /> : <ArrowUp className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
+                    active={sortBy === 'updated'}
+                    hint={sortBy === 'updated' ? sortOrder === 'desc' ? 'Neueste zuerst' : 'Älteste zuerst' : undefined}
+                    onClick={() => {setSortBy('updated');setSortOrder(sortBy === 'updated' && sortOrder === 'desc' ? 'asc' : 'desc');}}>
+                      Änderungsdatum
+                    </MenuItem>
+                    <MenuDivider />
+                    <MenuHeading>Anzeigen</MenuHeading>
+                    <MenuItem icon={<Filter className="w-4 h-4" />} active={contentFilter === 'all'} onClick={() => setContentFilter('all')}>Alles</MenuItem>
+                    <MenuItem icon={<FolderIcon className="w-4 h-4" />} active={contentFilter === 'folders'} onClick={() => setContentFilter('folders')}>Nur Ordner</MenuItem>
+                    <MenuItem icon={<FileIcon className="w-4 h-4" />} active={contentFilter === 'files'} onClick={() => setContentFilter('files')}>Nur Dateien</MenuItem>
+                  </>
+                }
+              </ToolbarMenu>
 
-            {/* Sort Options */}
-            <div className="flex items-center gap-1 bg-muted rounded-lg p-1">
               <button
-                onClick={() => {setSortBy('name');setSortOrder(sortBy === 'name' && sortOrder === 'asc' ? 'desc' : 'asc');}}
-                title="Nach Name sortieren"
-                className={`p-2 rounded-md transition-colors ${sortBy === 'name' ? 'bg-surface shadow-sm' : 'hover:bg-surface/50'}`}>
-                <ArrowUpDown className="w-4 h-4 text-text" />
-              </button>
-              <button
-                onClick={() => {setSortBy('updated');setSortOrder(sortBy === 'updated' && sortOrder === 'desc' ? 'asc' : 'desc');}}
-                title="Nach Änderungsdatum sortieren"
-                className={`p-2 rounded-md transition-colors ${sortBy === 'updated' ? 'bg-surface shadow-sm' : 'hover:bg-surface/50'}`}>
-                <Clock className="w-4 h-4 text-text" />
-              </button>
-            </div>
-
-            {/* View Mode */}
-            <div className="flex items-center gap-1 bg-muted rounded-lg p-1">
-              <button
-                onClick={() => setViewMode('grid')}
-                title="Rasteransicht"
-                className={`p-2 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-surface shadow-sm' : 'hover:bg-surface/50'}`}>
-                <Grid className="w-4 h-4 text-text" />
-              </button>
-              <button
-                onClick={() => setViewMode('list')}
-                title="Listenansicht"
-                className={`p-2 rounded-md transition-colors ${viewMode === 'list' ? 'bg-surface shadow-sm' : 'hover:bg-surface/50'}`}>
-                <List className="w-4 h-4 text-text" />
+                onClick={() => setShowWebDavModal(true)}
+                title="WebDAV-Verbindung (Filebox als Netzlaufwerk)"
+                aria-label="WebDAV-Verbindung"
+                className="p-2 rounded-lg bg-muted hover:bg-muted/80 transition-colors shrink-0">
+                <LinkIcon className="w-4 h-4 text-text" />
               </button>
             </div>
-
-            {/* WebDAV Settings */}
-            <button
-              onClick={() => setShowWebDavModal(true)}
-              title="WebDAV-Verbindung"
-              className="p-2 rounded-lg bg-muted hover:bg-muted/80 transition-colors">
-              <LinkIcon className="w-4 h-4 text-text" />
-            </button>
-          </div>
             }
 
         {/* Breadcrumbs */}
@@ -2359,6 +2364,8 @@ export default function Filebox() {
           </div>{/* End Drop Zone Wrapper */}
           </div>{/* End Main Content Area */}
         </div>{/* End Main Layout with Sidebar */}
+
+        <SiteFooter />
       </main>
 
       {/* Context Menu */}
