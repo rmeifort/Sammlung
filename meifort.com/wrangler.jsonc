@@ -16,6 +16,8 @@
   // Eigene Domains (Zone meifort.com liegt bei Cloudflare; DNS + Zertifikat legt Cloudflare an)
   "routes": [
     { "pattern": "www.meifort.com", "custom_domain": true },
-    { "pattern": "meifort.com", "custom_domain": true }
+    { "pattern": "meifort.com", "custom_domain": true },
+    // Weiterleitung zum FritzBox-Fernzugriff (siehe worker/index.ts)
+    { "pattern": "fritzbox.meifort.com", "custom_domain": true }
   ]
 }
