@@ -47,7 +47,7 @@ fi
 
 # --- 1. Migrationen -------------------------------------------------------
 bold "1/3  Datenbank-Migrationen (Projekt $PROJECT_REF)"
-PENDING=$(supabase db push --linked --dry-run --yes 2>/dev/null | grep -E '^ • ' || true)
+PENDING=$(supabase db push --linked --dry-run --yes 2>&1 | grep -E '^ • ' || true)
 if [[ -z "$PENDING" ]]; then
   echo "Datenbank ist aktuell."
 else
