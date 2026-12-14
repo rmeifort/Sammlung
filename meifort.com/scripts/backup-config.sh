@@ -18,8 +18,13 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.."
 OUT="${1:?Zielordner angeben}"
-ZONE_ID=afc3e86cb5d4e064131f4b773e066330
-export CLOUDFLARE_ACCOUNT_ID=992c7bf010d304deae871d9a8fab20f7
+# Cloudflare-Kennungen stehen in supabase/.env.prod (nicht im Git): MEIFORT_CF_ACCOUNT_ID, MEIFORT_CF_ZONE_ID
+if [[ -f supabase/.env.prod ]]; then
+  # shellcheck disable=SC1091
+  . ./supabase/.env.prod
+fi
+ZONE_ID="${MEIFORT_CF_ZONE_ID:-}"
+export CLOUDFLARE_ACCOUNT_ID="${MEIFORT_CF_ACCOUNT_ID:-}"
 WORKER=meifort
 
 mkdir -p "$OUT"/{zugangsdaten,quellcode,word-vorlage,cloudflare,supabase}
@@ -54,7 +59,9 @@ if compgen -G "private/*" >/dev/null; then cp -p private/* "$OUT/word-vorlage/" 
 else note "word-vorlage: Ordner private/ ist leer oder fehlt"; fi
 
 echo "Cloudflare"
-if command -v cf >/dev/null; then
+if [[ -z "$ZONE_ID" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+  note "cloudflare: MEIFORT_CF_ACCOUNT_ID/MEIFORT_CF_ZONE_ID fehlen in supabase/.env.prod"
+elif command -v cf >/dev/null; then
   save "$OUT/cloudflare/dns-zone.txt" cf dns records export -z "$ZONE_ID"
   save "$OUT/cloudflare/dns-records.json" cf dns records list -z "$ZONE_ID"
   save "$OUT/cloudflare/zone.json" cf zones get -z "$ZONE_ID"

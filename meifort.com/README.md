@@ -227,7 +227,7 @@ Die Zugangsdaten niemals in Git, E-Mails oder Chats kopieren.
 - **Exit-Code 3** heißt: Datenbank und Dateien sind gesichert, aber ein Teil der Konfiguration fehlt
   (Details in `konfiguration/FEHLER.txt` der Sicherung, meist eine abgelaufene Anmeldung von `cf` oder `supabase`).
 - **Voraussetzungen:** Der Mac ist an und du bist angemeldet; **Docker Desktop läuft** (Datenbank-Sicherung
-  und Test laufen in Containern); `supabase/.env.prod` enthält `SUPABASE_DB_PASSWORD`; die Kommandozeilen
+  und Test laufen in Containern); `supabase/.env.prod` enthält `SUPABASE_DB_PASSWORD` sowie die Cloudflare-Kennungen `MEIFORT_CF_ACCOUNT_ID` und `MEIFORT_CF_ZONE_ID` (Konto- und Zonen-ID aus dem Cloudflare-Dashboard); die Kommandozeilen
   sind angemeldet: `supabase login` und `cf auth login` (prüfen mit `cf auth whoami`).
 - Schläft der Mac um 18 Uhr, holt launchd die Sicherung nach dem Aufwachen nach. War er ausgeschaltet,
   fällt der Lauf aus; dann bei Bedarf `npm run backup` von Hand starten.
