@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "signature": "dbbc19e0fa13508a0e4c17b57c8bfdc27c07001db27a693e954be515fcfcf576",
+  "signature": "31edc0ab88451db72f1d8877a2e885ede09f2ef0bdf124acf6d4d71e627658ee",
   "n8nacVersion": "2.7.0",
-  "n8nVersion": "3.4.4",
-  "generatedAt": "2026-12-16T00:04:25.839Z",
-  "reason": "sync-initialized"
+  "n8nVersion": "Unknown",
+  "generatedAt": "2026-12-16T01:52:15.772Z",
+  "reason": "snapshot:startup"
 }
