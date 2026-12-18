@@ -1,0 +1,4 @@
+{
+  "_hinweis": "Optional: Zuordnung Gerätename -> Raum, z. B. \"Thermostat Bad\": \"Bad\". Namen wie in Homebridge.",
+  "Beispiel Thermostat": "Wohnzimmer"
+}
