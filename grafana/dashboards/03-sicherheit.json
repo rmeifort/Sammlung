@@ -1526,23 +1526,133 @@
       }
     },
     {
-      "type": "text",
-      "title": "Live-Bilder",
-      "options": {
-        "mode": "markdown",
-        "content": "Grafana kann HomeKit-Videostreams nicht direkt zeigen. Für Live-Bilder hier im Dashboard eignet sich **go2rtc** oder das Homebridge-Plugin **homebridge-camera-ui**: deren Snapshot-/MJPEG-Adressen lassen sich als Bild einbinden.\n\n[Homebridge öffnen](http://192.168.178.156:8581/accessories)"
-      },
+      "type": "row",
+      "title": "Live-Kameras (EZVIZ)",
+      "collapsed": true,
       "id": 21,
       "gridPos": {
         "x": 0,
         "y": 50,
         "w": 24,
-        "h": 3
+        "h": 1
       },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "vm"
-      }
+      "panels": [
+        {
+          "type": "text",
+          "title": "Haustür",
+          "options": {
+            "mode": "html",
+            "content": "<iframe src=\"/go2rtc/stream.html?src=haustuer&mode=mse\" style=\"border:0;width:100%;height:100%;background:#000\" allow=\"autoplay; fullscreen\"></iframe>",
+            "code": {
+              "showLineNumbers": false,
+              "showMiniMap": false
+            }
+          },
+          "id": 900,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 51,
+            "w": 8,
+            "h": 10
+          }
+        },
+        {
+          "type": "text",
+          "title": "Garage",
+          "options": {
+            "mode": "html",
+            "content": "<iframe src=\"/go2rtc/stream.html?src=garage&mode=mse\" style=\"border:0;width:100%;height:100%;background:#000\" allow=\"autoplay; fullscreen\"></iframe>",
+            "code": {
+              "showLineNumbers": false,
+              "showMiniMap": false
+            }
+          },
+          "id": 901,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 51,
+            "w": 8,
+            "h": 10
+          }
+        },
+        {
+          "type": "text",
+          "title": "Garten",
+          "options": {
+            "mode": "html",
+            "content": "<iframe src=\"/go2rtc/stream.html?src=garten&mode=mse\" style=\"border:0;width:100%;height:100%;background:#000\" allow=\"autoplay; fullscreen\"></iframe>",
+            "code": {
+              "showLineNumbers": false,
+              "showMiniMap": false
+            }
+          },
+          "id": 902,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 51,
+            "w": 8,
+            "h": 10
+          }
+        },
+        {
+          "type": "text",
+          "title": "Terrasse",
+          "options": {
+            "mode": "html",
+            "content": "<iframe src=\"/go2rtc/stream.html?src=terrasse&mode=mse\" style=\"border:0;width:100%;height:100%;background:#000\" allow=\"autoplay; fullscreen\"></iframe>",
+            "code": {
+              "showLineNumbers": false,
+              "showMiniMap": false
+            }
+          },
+          "id": 903,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 61,
+            "w": 8,
+            "h": 10
+          }
+        },
+        {
+          "type": "text",
+          "title": "Wohnung",
+          "options": {
+            "mode": "html",
+            "content": "<iframe src=\"/go2rtc/stream.html?src=wohnung&mode=mse\" style=\"border:0;width:100%;height:100%;background:#000\" allow=\"autoplay; fullscreen\"></iframe>",
+            "code": {
+              "showLineNumbers": false,
+              "showMiniMap": false
+            }
+          },
+          "id": 904,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 61,
+            "w": 8,
+            "h": 10
+          }
+        }
+      ]
     }
   ],
   "templating": {

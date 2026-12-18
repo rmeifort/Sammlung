@@ -6,6 +6,7 @@ import fs from 'node:fs';
 
 const cfg = {
   port: Number(process.env.PORT || 9105),
+  host: process.env.HOST || '0.0.0.0',
   sonnenUrl: (process.env.SONNEN_URL || 'http://192.168.178.118').replace(/\/$/, ''),
   sonnenToken: process.env.SONNEN_TOKEN || '',
   hbUrl: (process.env.HOMEBRIDGE_URL || 'http://192.168.178.156:8581').replace(/\/$/, ''),
@@ -219,8 +220,10 @@ async function pollHomebridge() {
       const info = svc.accessoryInformation || {};
       const name = svc.serviceName || info.Name || 'unbekannt';
       const accessory = info.Name || name;
-      const label = labelFor(name, accessory);
+      let label = labelFor(name, accessory);
       const room = roomFor([name, accessory, label], rooms);
+      // Netatmo-Hauptmodul heißt nur "Weather Station": nach dem zugeordneten Raum benennen
+      if (label === 'Netatmo Weather Station' && room) label = `Netatmo ${room}`;
       const br = bridges[svc.instance?.username] || { name: 'Homebridge (Haupt-Bridge)', plugin: 'homebridge' };
       const base = {
         name, label, accessory, room,
@@ -307,18 +310,22 @@ async function loopHomebridge() {
 }
 
 // ---------- HTTP-Server ----------
+// /metrics/sonnen (häufig abfragen), /metrics/homebridge (seltener), /metrics (beides)
 http.createServer(async (req, res) => {
-  if (req.url === '/metrics') {
+  const path = req.url.split('?')[0];
+  if (path === '/metrics' || path === '/metrics/sonnen' || path === '/metrics/homebridge') {
     const out = new Out();
-    await sonnenMetrics(out);
-    out.add('homebridge_up', 'Homebridge-API zuletzt erfolgreich abgefragt (1/0)', hbCache.ok);
-    out.add('homebridge_last_poll_age_seconds', 'Alter der letzten Homebridge-Abfrage', (Date.now() - hbCache.at) / 1000);
+    if (path !== '/metrics/homebridge') await sonnenMetrics(out);
+    if (path !== '/metrics/sonnen') {
+      out.add('homebridge_up', 'Homebridge-API zuletzt erfolgreich abgefragt (1/0)', hbCache.ok);
+      out.add('homebridge_last_poll_age_seconds', 'Alter der letzten Homebridge-Abfrage', (Date.now() - hbCache.at) / 1000);
+    }
     res.writeHead(200, { 'content-type': 'text/plain; version=0.0.4' });
-    res.end(out.toString() + (hbCache.ok ? hbCache.lines : ''));
+    res.end(out.toString() + (path !== '/metrics/sonnen' && hbCache.ok ? hbCache.lines : ''));
   } else if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ homebridge: { ok: !!hbCache.ok, error: hbCache.error, at: new Date(hbCache.at).toISOString() } }));
   } else { res.writeHead(404); res.end(); }
-}).listen(cfg.port, () => log(`Collector läuft auf :${cfg.port} (sonnen ${cfg.sonnenUrl}, Homebridge ${cfg.hbUrl})`));
+}).listen(cfg.port, cfg.host, () => log(`Collector läuft auf :${cfg.port} (sonnen ${cfg.sonnenUrl}, Homebridge ${cfg.hbUrl})`));
 
 loopHomebridge();

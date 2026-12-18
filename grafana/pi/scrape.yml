@@ -1,0 +1,25 @@
+# VictoriaMetrics auf dem Pi: sonnen alle 10 s, Homebridge alle 30 s, eigene Kennzahlen (Speicher) alle 60 s
+scrape_configs:
+  - job_name: haus
+    scrape_interval: 10s
+    scrape_timeout: 8s
+    metrics_path: /metrics/sonnen
+    static_configs: [{ targets: ["127.0.0.1:9105"] }]
+    relabel_configs:   # gleiche Labels wie auf dem Mac, damit die Historie nahtlos weiterläuft
+      - { target_label: instance, replacement: "collector:9105" }
+      - { target_label: job, replacement: haus }
+  - job_name: haus-homebridge
+    scrape_interval: 30s
+    scrape_timeout: 20s
+    metrics_path: /metrics/homebridge
+    static_configs: [{ targets: ["127.0.0.1:9105"] }]
+    relabel_configs:   # gleiche Labels wie auf dem Mac, damit die Historie nahtlos weiterläuft
+      - { target_label: instance, replacement: "collector:9105" }
+      - { target_label: job, replacement: haus }
+  - job_name: victoriametrics
+    scrape_interval: 60s
+    static_configs: [{ targets: ["127.0.0.1:8428"] }]
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: "vm_(free_disk_space_bytes|data_size_bytes|rows|app_uptime_seconds|free_disk_space_limit_bytes)"
+        action: keep

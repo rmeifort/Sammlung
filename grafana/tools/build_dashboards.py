@@ -598,10 +598,18 @@ def sicherheit():
     b.add(p, 12, 7)
     b.add(bargauge("Akku Sicherheitsgeräte", [t(f'max by (label) ({HB}{{characteristic="BatteryLevel", plugin=~".*(x-sense|blink|ezviz|homematicip|tuya).*"}})', "{{label}}", instant=True)],
                    thr=thresholds((RED, None), (ORANGE, 20), (GREEN, 40))), 12, 7)
-    b.add(text("Live-Bilder", "Grafana kann HomeKit-Videostreams nicht direkt zeigen. "
-               "Für Live-Bilder hier im Dashboard eignet sich **go2rtc** oder das Homebridge-Plugin **homebridge-camera-ui**: "
-               "deren Snapshot-/MJPEG-Adressen lassen sich als Bild einbinden.\n\n"
-               "[Homebridge öffnen](http://192.168.178.156:8581/accessories)"), 24, 3)
+    # Live-Bilder über go2rtc (EZVIZ, lokal per RTSP). Zugeklappt, damit nur bei Bedarf gestreamt wird.
+    b.row("Live-Kameras (EZVIZ)", collapsed=True)
+    live = []
+    for cam, title in (("haustuer", "Haustür"), ("garage", "Garage"), ("garten", "Garten"), ("terrasse", "Terrasse"), ("wohnung", "Wohnung")):
+        live.append(text(title, f'<iframe src="/go2rtc/stream.html?src={cam}&mode=mse" '
+                                'style="border:0;width:100%;height:100%;background:#000" allow="autoplay; fullscreen"></iframe>', mode="html"))
+    for i, p in enumerate(live):
+        p["id"] = 900 + i
+        p["datasource"] = DS
+        p["options"]["code"] = {"showLineNumbers": False, "showMiniMap": False}
+        p["gridPos"] = {"x": (i % 3) * 8, "y": b.y + (i // 3) * 10, "w": 8, "h": 10}
+    b.d["panels"][-1]["panels"] = live
     return b
 
 
@@ -725,6 +733,18 @@ def system():
         t("100 * (1 - homebridge_host_memory_available_bytes / homebridge_host_memory_total_bytes)", "RAM belegt %", "B")],
         "percent", min_=0, max_=100, fill=10), 12, 7)
     b.add(series("CPU-Temperatur Host", [t("homebridge_host_cpu_temperature_celsius", "CPU")], "celsius", fill=10), 12, 7)
+    b.row("Datenspeicher (USB-Stick)")
+    b.add(stat("Frei auf dem Stick", [t("max(vm_free_disk_space_bytes)", instant=True)], "bytes", 1,
+               thr=thresholds((RED, None), (ORANGE, 10e9), (GREEN, 20e9)),
+               desc="Unter 5 GB nimmt VictoriaMetrics keine neuen Daten mehr an (Schutz vor vollem Stick)."), 6, 4)
+    b.add(stat("Größe der Historie", [t("sum(vm_data_size_bytes)", instant=True)], "bytes", 1, fixed(BLUE)), 6, 4)
+    b.add(stat("Zuwachs pro Tag", [t("sum(deriv(vm_data_size_bytes[1d])) * 86400", instant=True)], "bytes", 1, fixed(GREY),
+               desc="Gemittelt über den letzten Tag."), 6, 4)
+    b.add(stat("Reicht noch für", [t("(max(vm_free_disk_space_bytes) - 5e9) / clamp_min(sum(deriv(vm_data_size_bytes[1d])) * 86400, 1)", instant=True)],
+               "d", 0, thr=thresholds((RED, None), (ORANGE, 365), (GREEN, 3650))), 6, 4)
+    b.add(series("Größe der Historie & freier Platz", [
+        t("sum(vm_data_size_bytes)", "Historie", "A"), t("max(vm_free_disk_space_bytes)", "frei", "B")], "bytes", fill=10,
+        overrides=[color_override("Historie", BLUE), color_override("frei", GREEN, {"custom.axisPlacement": "right"})]), 24, 6)
     b.add(stat("sonnenBatterie-API", [t("sonnen_up", instant=True)], mappings=bool_map("ok", "Fehler", GREEN, RED)), 6, 4)
     b.add(stat("Homebridge-API", [t("homebridge_up", instant=True)], mappings=bool_map("ok", "Fehler", GREEN, RED)), 6, 4)
     b.add(stat("Letzte Homebridge-Abfrage vor", [t("homebridge_last_poll_age_seconds", instant=True)], "s", 0,
@@ -733,9 +753,54 @@ def system():
     return b
 
 
+# ======================================================= 6. Wand-Tablet
+def tablet(boards):
+    """Kompakte Übersicht für ein Wand-Tablet: Panels werden aus den anderen Dashboards übernommen."""
+    import copy
+
+    def take(board, title):
+        for p in board.d["panels"]:
+            if p.get("title") == title:
+                return copy.deepcopy(p)
+        raise KeyError(title)
+
+    sol, tmp, sec, klima, sysb = boards
+    b = Board("haus-tablet", "Wand-Tablet", ["haus"], refresh="30s", time_from="now/d")
+    b.d["links"] = []
+    flow = take(sol, "Energiefluss live")
+    f = 0.78  # Canvas arbeitet mit festen Pixeln: für die schmalere Tablet-Spalte verkleinern
+    for el in flow["options"]["root"]["elements"]:
+        for k in ("top", "left", "width", "height"):
+            el["placement"][k] = round(el["placement"][k] * f)
+        if "size" in el.get("config", {}):
+            el["config"]["size"] = round(el["config"]["size"] * f)
+        if "radius" in el.get("border", {}):
+            el["border"]["radius"] = round(el["border"]["radius"] * f)
+    b.place(flow, 0, 0, 10, 13)
+    b.place(take(sol, "Ladestand Batterie"), 10, 0, 4, 6)
+    b.place(take(sol, "PV heute"), 14, 0, 5, 3)
+    b.place(take(sol, "Verbrauch heute"), 19, 0, 5, 3)
+    b.place(take(sol, "Autarkie heute"), 14, 3, 5, 3)
+    b.place(take(sol, "Bezug heute"), 19, 3, 5, 3)
+    rt = take(tmp, "Jetzt")
+    rt["title"] = "Raumtemperaturen"
+    rt["targets"][0]["expr"] = rt["targets"][0]["expr"].replace('{room=~"$raum"}', "")
+    b.place(rt, 10, 6, 14, 7)
+    x = 0
+    for title in ("Rauchmelder (9 + CO)", "Hochwassersensor", "Fenster/Türen offen", "Türschloss Flur", "Garagentor", "Bewegung jetzt"):
+        b.place(take(sec, title), x, 13, 4, 4)
+        x += 4
+    al = take(sec, "Alarmsysteme")
+    b.place(al, 0, 17, 12, 5)
+    co2 = take(klima, "CO₂ jetzt (Netatmo)")
+    b.place(co2, 12, 17, 6, 5)
+    b.place(take(klima, "Außen jetzt"), 18, 17, 3, 5)
+    b.place(take(sysb, "Akkus unter 20 %"), 21, 17, 3, 5)
+    return b
+
+
 if __name__ == "__main__":
-    solar().save("01-solar.json")
-    temperaturen().save("02-temperaturen.json")
-    sicherheit().save("03-sicherheit.json")
-    raumklima().save("04-raumklima.json")
-    system().save("05-system.json")
+    boards = (solar(), temperaturen(), sicherheit(), raumklima(), system())
+    for board, f in zip(boards, ("01-solar.json", "02-temperaturen.json", "03-sicherheit.json", "04-raumklima.json", "05-system.json")):
+        board.save(f)
+    tablet(boards).save("06-tablet.json")

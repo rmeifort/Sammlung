@@ -1,0 +1,14 @@
+[Unit]
+Description=Cloudflare Tunnel haus-monitoring (grafana.meifort.com)
+After=network-online.target nginx.service
+
+[Service]
+EnvironmentFile=/etc/haus-monitoring/cloudflared.env
+ExecStart=/usr/local/bin/cloudflared --no-autoupdate tunnel run
+Restart=always
+RestartSec=10
+Nice=5
+MemoryMax=200M
+
+[Install]
+WantedBy=multi-user.target

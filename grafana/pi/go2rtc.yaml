@@ -1,0 +1,21 @@
+# Kamerastreams für Grafana. Codes kommen aus .env (EZVIZ_CODE_*), IPs ebenfalls.
+# Code = 6-stelliger Bestätigungscode auf dem Aufkleber der Kamera (bzw. in der EZVIZ-App).
+api:
+  listen: "127.0.0.1:1984"
+  base_path: "/go2rtc"
+  origin: "*"
+rtsp:
+  listen: ""          # keinen eigenen RTSP-Server anbieten
+webrtc:
+  listen: ""          # nur MSE über HTTP/WebSocket (funktioniert auch über den Tunnel)
+streams:
+  haustuer:
+    - rtsp://admin:${EZVIZ_CODE_HAUSTUER:}@${EZVIZ_IP_HAUSTUER:192.168.178.59}:554/H.264
+  garage:
+    - rtsp://admin:${EZVIZ_CODE_GARAGE:}@${EZVIZ_IP_GARAGE:192.168.178.45}:554/H.264
+  garten:
+    - rtsp://admin:${EZVIZ_CODE_GARTEN:}@${EZVIZ_IP_GARTEN:192.168.178.42}:554/H.264
+  terrasse:
+    - rtsp://admin:${EZVIZ_CODE_TERRASSE:}@${EZVIZ_IP_TERRASSE:192.168.178.111}:554/H.264
+  wohnung:
+    - rtsp://admin:${EZVIZ_CODE_WOHNUNG:}@${EZVIZ_IP_WOHNUNG:192.168.178.62}:554/H.264

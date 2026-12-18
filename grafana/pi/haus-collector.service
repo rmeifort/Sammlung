@@ -1,0 +1,16 @@
+[Unit]
+Description=Haus-Collector (sonnenBatterie + Homebridge -> Prometheus-Metriken)
+After=network-online.target homebridge.service
+
+[Service]
+User=hausmon
+EnvironmentFile=/etc/haus-monitoring/collector.env
+Environment=HOST=127.0.0.1 ROOMS_FILE=/opt/haus-monitoring/config/rooms.json
+ExecStart=/usr/local/bin/node /opt/haus-monitoring/collector/collector.mjs
+Restart=always
+RestartSec=10
+Nice=5
+MemoryMax=200M
+
+[Install]
+WantedBy=multi-user.target

@@ -16,6 +16,20 @@ docker compose up -d --build
 open http://localhost:3000  # Benutzer admin, Passwort aus .env
 ```
 
+## Zugriff
+
+| Wo | Adresse | Anmeldung |
+|---|---|---|
+| Zuhause (WLAN) | `http://<Rechner>:3000` | Grafana-Login |
+| Unterwegs | https://grafana.meifort.com | Cloudflare Access (Einmal-PIN per E-Mail, nur freigegebene Adressen), dann Grafana-Login |
+| Wand-Tablet | `http://<Rechner>:3000/d/haus-tablet?kiosk` | Benutzer `tablet` (nur Lesen), Passwort `TABLET_PASSWORD` in `.env` |
+
+Der Dienst `web` (nginx) ist der gemeinsame Eingang: Grafana unter `/`, Kamerastreams (go2rtc) unter `/go2rtc/`. Der Tunnel-Connector `cloudflared` läuft im Stack mit (Profil `remote`, Token `CLOUDFLARE_TUNNEL_TOKEN`). Cloudflare: Tunnel `haus-monitoring`, Access-App „Grafana Haus“.
+
+## Kameras
+
+go2rtc holt die EZVIZ-Kameras lokal per RTSP (`go2rtc/go2rtc.yaml`). Dafür in `.env` je Kamera `EZVIZ_CODE_*` eintragen (6-stelliger Bestätigungscode vom Aufkleber bzw. aus der EZVIZ-App) und ggf. `EZVIZ_IP_*` korrigieren, danach `docker compose restart go2rtc`. Test: `http://<Rechner>:3000/go2rtc/`. Im Dashboard „Sicherheit“ liegen die Bilder im zugeklappten Bereich „Live-Kameras“ und werden nur beim Aufklappen gestreamt. Blink und Netatmo Presence haben keinen lokalen Stream.
+
 ## Dashboards (Ordner „Haus“)
 
 | Dashboard | Inhalt |
@@ -24,6 +38,7 @@ open http://localhost:3000  # Benutzer admin, Passwort aus .env
 | Raumtemperaturen | alle Temperatursensoren und Thermostate, Soll/Ist, Heizbetrieb, Tagesmittel, Min/Max, Luftfeuchte |
 | Sicherheit | Rauch/CO/Wasser, offene Fenster und Türen, Bewegung (Kameras und Melder), Schlösser, Alarmanlage, Akkus der Sicherheitsgeräte |
 | Raumklima & Luftqualität | CO₂ mit Lüftungsampel, Luftqualität, Feinstaub, Rollläden/Velux, Fenster offen bei laufender Heizung, Außentemperatur |
+| Wand-Tablet | Energiefluss, Tageswerte, Raumtemperaturen, Sicherheitsstatus, CO₂, Außentemperatur (für iPad im Querformat) |
 | Geräte & System | Homebridge- und Child-Bridge-Status, Host-CPU/RAM/Temperatur, Batteriestände aller Geräte, Lampen und Steckdosen |
 
 Die Dashboards werden aus `tools/build_dashboards.py` erzeugt: Skript ändern, `python3 tools/build_dashboards.py` ausführen, Grafana lädt sie nach ca. 10 s neu.

@@ -1,0 +1,16 @@
+[Unit]
+Description=VictoriaMetrics (Haus-Monitoring, Daten auf USB-Stick)
+After=network-online.target mnt-hausdaten.mount
+Requires=mnt-hausdaten.mount
+
+[Service]
+User=hausmon
+ExecStart=/usr/local/bin/victoria-metrics -httpListenAddr=127.0.0.1:8428 -storageDataPath=/mnt/hausdaten/victoriametrics -retentionPeriod=10y -storage.minFreeDiskSpaceBytes=5GB -promscrape.config=/opt/haus-monitoring/scrape.yml -search.latencyOffset=5s -memory.allowedPercent=15 -inmemoryDataFlushInterval=1m
+Restart=always
+RestartSec=10
+Nice=5
+MemoryMax=600M
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
