@@ -568,7 +568,7 @@
         "showUnfilled": true,
         "valueMode": "color",
         "namePlacement": "left",
-        "sizing": "auto",
+        "sizing": "manual",
         "minVizHeight": 16,
         "maxVizHeight": 22,
         "reduceOptions": {
@@ -637,7 +637,7 @@
         "showUnfilled": true,
         "valueMode": "color",
         "namePlacement": "left",
-        "sizing": "auto",
+        "sizing": "manual",
         "minVizHeight": 16,
         "maxVizHeight": 22,
         "reduceOptions": {
@@ -854,9 +854,6 @@
       },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
           "mappings": [
             {
               "type": "value",
@@ -874,15 +871,6 @@
               }
             }
           ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#8E8E93",
-                "value": null
-              }
-            ]
-          },
           "custom": {
             "fillOpacity": 80,
             "lineWidth": 0
@@ -939,7 +927,7 @@
         "showUnfilled": true,
         "valueMode": "color",
         "namePlacement": "left",
-        "sizing": "auto",
+        "sizing": "manual",
         "minVizHeight": 16,
         "maxVizHeight": 22,
         "reduceOptions": {
@@ -1038,9 +1026,6 @@
       },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
           "mappings": [
             {
               "type": "value",
@@ -1058,15 +1043,6 @@
               }
             }
           ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#8E8E93",
-                "value": null
-              }
-            ]
-          },
           "custom": {
             "fillOpacity": 80,
             "lineWidth": 0
@@ -1232,7 +1208,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max by (label) (avg_over_time(homebridge_characteristic{service_type=\"Lightbulb\", characteristic=\"On\"}[24h])) * 24",
+          "expr": "sum_over_time((max by (label) (homebridge_characteristic{service_type=\"Lightbulb\", characteristic=\"On\"}))[24h:1m]) / 60",
           "legendFormat": "{{label}}",
           "range": false,
           "instant": true,
@@ -1245,7 +1221,7 @@
         "showUnfilled": true,
         "valueMode": "color",
         "namePlacement": "left",
-        "sizing": "auto",
+        "sizing": "manual",
         "minVizHeight": 16,
         "maxVizHeight": 22,
         "reduceOptions": {
@@ -1258,7 +1234,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "h",
+          "unit": "suffix: h",
           "min": 0,
           "max": 24,
           "decimals": 1,
@@ -1327,7 +1303,7 @@
         "showUnfilled": true,
         "valueMode": "color",
         "namePlacement": "left",
-        "sizing": "auto",
+        "sizing": "manual",
         "minVizHeight": 16,
         "maxVizHeight": 22,
         "reduceOptions": {
@@ -1407,7 +1383,8 @@
           "legendFormat": "__auto",
           "range": false,
           "instant": true,
-          "editorMode": "code"
+          "editorMode": "code",
+          "format": "table"
         }
       ],
       "options": {
@@ -1502,9 +1479,6 @@
       },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
           "mappings": [
             {
               "type": "value",
@@ -1522,15 +1496,6 @@
               }
             }
           ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#8E8E93",
-                "value": null
-              }
-            ]
-          },
           "custom": {
             "fillOpacity": 80,
             "lineWidth": 0

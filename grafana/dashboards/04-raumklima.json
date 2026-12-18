@@ -372,7 +372,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "h",
+          "unit": "suffix: h",
           "color": {
             "mode": "palette-classic"
           },
@@ -466,9 +466,6 @@
       },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
           "mappings": [
             {
               "type": "value",
@@ -484,15 +481,6 @@
               }
             }
           ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#8E8E93",
-                "value": null
-              }
-            ]
-          },
           "custom": {
             "fillOpacity": 80,
             "lineWidth": 0

@@ -38,6 +38,13 @@ HomeKit-Räume kennt Homebridge nicht. Die Dashboards verwenden deshalb die Ger�
 
 `/api/v2/status` ist ohne Token lesbar und liefert alle Live-Werte. Mit einem Token (sonnen-Dashboard unter http://192.168.178.118 > Software-Integration > JSON API) liest der Collector zusätzlich `/api/v2/powermeter` (Zählerstände, Phasen) und `/api/v2/battery` (Zyklen, Kapazität). Token in `SONNEN_TOKEN` eintragen.
 
+## Was der Collector aufbereitet
+
+- **Räume:** aus den Gerätenamen abgeleitet („Heizkörperthermostat Bad“ → Bad). Je Raum gibt es eine Temperatur und Luftfeuchte aus dem besten Sensor: Netatmo > Wandthermostat > Heizkörperthermostat.
+- **Anzeigenamen:** Netatmo-Präfixe werden gekürzt, generische Kanäle („switch 1“) bekommen den Gerätenamen davor.
+- **Einheiten:** Manche Tuya-Steckdosen melden Spannung und Leistung in Zehntel, Netatmo den Luftdruck in Zehntel-hPa. Das wird umgerechnet.
+- **sonnen mit Token:** Zählerstände (`sonnen_meter`), Akku-Details (`sonnen_battery_info`), Komponentenstatus und Fehlerbits aus `latestdata`. Die Zählerstände ändern sich nur grob, deshalb werden kWh aus der Leistung berechnet.
+
 ## Hinweise
 
 - Tageswerte (kWh) werden aus der Leistung integriert. Läuft der Rechner nicht, fehlt die Zeit in der Historie. Für den Dauerbetrieb läuft der Stack am besten auf einem immer eingeschalteten Gerät (z. B. dem Homebridge-Rechner, falls Docker dort möglich ist).

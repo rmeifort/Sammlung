@@ -278,7 +278,8 @@
           "legendFormat": "{{room}}",
           "range": false,
           "instant": true,
-          "editorMode": "code"
+          "editorMode": "code",
+          "format": "table"
         },
         {
           "refId": "Max",
@@ -290,7 +291,8 @@
           "legendFormat": "{{room}}",
           "range": false,
           "instant": true,
-          "editorMode": "code"
+          "editorMode": "code",
+          "format": "table"
         },
         {
           "refId": "Aktuell",
@@ -302,7 +304,8 @@
           "legendFormat": "{{room}}",
           "range": false,
           "instant": true,
-          "editorMode": "code"
+          "editorMode": "code",
+          "format": "table"
         },
         {
           "refId": "Q",
@@ -314,7 +317,8 @@
           "legendFormat": "__auto",
           "range": false,
           "instant": true,
-          "editorMode": "code"
+          "editorMode": "code",
+          "format": "table"
         }
       ],
       "options": {
@@ -529,7 +533,7 @@
         "showUnfilled": true,
         "valueMode": "color",
         "namePlacement": "left",
-        "sizing": "auto",
+        "sizing": "manual",
         "minVizHeight": 16,
         "maxVizHeight": 22,
         "reduceOptions": {
@@ -696,9 +700,6 @@
       },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
           "mappings": [
             {
               "type": "value",
@@ -718,15 +719,6 @@
               }
             }
           ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#8E8E93",
-                "value": null
-              }
-            ]
-          },
           "custom": {
             "fillOpacity": 80,
             "lineWidth": 0

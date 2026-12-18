@@ -162,9 +162,8 @@ def timeline(title, targets, mappings, thr=None, desc="", row_height=0.8):
         "type": "state-timeline", "title": title, "description": desc, "targets": targets,
         "options": {"showValue": "never", "mergeValues": True, "rowHeight": row_height, "alignValue": "left",
                     "legend": {"showLegend": True, "displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "single"}},
-        "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "mappings": mappings,
-                                     "thresholds": thr or thresholds((GREY, None)),
-                                     "custom": {"fillOpacity": 80, "lineWidth": 0}}, "overrides": []},
+        "fieldConfig": {"defaults": {"mappings": mappings, "custom": {"fillOpacity": 80, "lineWidth": 0},
+                                     **({"color": {"mode": "thresholds"}, "thresholds": thr} if thr else {})}, "overrides": []},
     }
 
 
@@ -172,7 +171,7 @@ def bargauge(title, targets, unit="percent", thr=None, min_=0, max_=100, desc=""
     return {
         "type": "bargauge", "title": title, "description": desc, "targets": targets,
         "options": {"displayMode": "gradient", "orientation": "horizontal", "showUnfilled": True, "valueMode": "color",
-                    "namePlacement": "left", "sizing": "auto", "minVizHeight": 16, "maxVizHeight": 22,
+                    "namePlacement": "left", "sizing": "manual", "minVizHeight": 16, "maxVizHeight": 22,
                     "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}},
         "fieldConfig": {"defaults": {"unit": unit, "min": min_, "max": max_, "decimals": decimals,
                                      "color": {"mode": "thresholds"}, "thresholds": thr or thresholds((GREEN, None))},
@@ -182,6 +181,8 @@ def bargauge(title, targets, unit="percent", thr=None, min_=0, max_=100, desc=""
 
 
 def table(title, targets, overrides=None, transformations=None, desc="", unit=None):
+    for q in targets:
+        q["format"] = "table"
     return {
         "type": "table", "title": title, "description": desc, "targets": targets,
         "options": {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}},
@@ -203,7 +204,7 @@ def bool_map(on_text, off_text, on_color, off_color):
 ENERGY = "/3600000"  # W·s -> kWh
 
 
-def kwh(metric, rng="$__range", meter=True):
+def kwh(metric, rng="$__range", meter=False):
     """kWh im Zeitraum. PV und Hausverbrauch kommen aus den geeichten sonnen-Zählern (Zählerstand-Differenz),
     Netz und Batterie werden aus der Leistung integriert (dafür gibt es keinen Zähler)."""
     meter = METERS.get(metric) if meter else None
@@ -359,6 +360,7 @@ def solar():
         color_override("Batterie entladen", "#56A64B", {"custom.fillOpacity": 25}),
         color_override("Netzbezug", GREY, {"custom.fillOpacity": 20}),
         color_override("Einspeisung", "#6e9f2a", {"custom.fillOpacity": 20, "custom.transform": "negative-Y"}),
+        color_override("Wallbox", PURPLE, {"custom.fillOpacity": 0, "custom.lineWidth": 2, "custom.lineStyle": {"fill": "dash", "dash": [6, 4]}}),
     ]
     b.add(series("Leistung", [
         t("sonnen_production_watts", "Erzeugung", "A"),
@@ -367,6 +369,7 @@ def solar():
         t("sonnen_battery_discharge_watts", "Batterie entladen", "D"),
         t("sonnen_grid_import_watts", "Netzbezug", "E"),
         t("sonnen_grid_export_watts", "Einspeisung", "F"),
+        t("sum(sonnen_wallbox_watts)", "Wallbox", "G"),
     ], "watt", ov, fill=20, legend_calcs=["max", "mean"], desc="Laden und Einspeisung werden nach unten gezeichnet."), 24, 10)
     b.add(series("Ladestand Batterie", [t("sonnen_soc_percent", "Ladestand (USOC)")], "percent",
                  [color_override("Ladestand (USOC)", GREEN, {"custom.fillOpacity": 30})], min_=0, max_=100), 12, 7)
@@ -377,16 +380,40 @@ def solar():
     # --- Tageswerte (kWh je Tag)
     b.row("Energiebilanz pro Tag (letzte 30 Tage)")
     day_ov = [color_override("Erzeugung", YELLOW), color_override("Verbrauch", BLUE), color_override("Netzbezug", GREY),
-              color_override("Einspeisung", "#6e9f2a"), color_override("Batterie geladen", GREEN), color_override("Batterie entladen", "#56A64B")]
+              color_override("Einspeisung", "#6e9f2a"), color_override("Batterie geladen", GREEN), color_override("Batterie entladen", "#56A64B"), color_override("Wallbox", PURPLE)]
     p = series("kWh pro Tag", [
         t(kwh("sonnen_production_watts", "1d"), "Erzeugung", "A", interval="1d"),
         t(kwh("sonnen_consumption_watts", "1d"), "Verbrauch", "B", interval="1d"),
         t(kwh("sonnen_grid_import_watts", "1d"), "Netzbezug", "C", interval="1d"),
         t(kwh("sonnen_grid_export_watts", "1d"), "Einspeisung", "D", interval="1d"),
+        t(kwh("sonnen_wallbox_watts", "1d"), "Wallbox", "E", interval="1d"),
     ], "kwatth", day_ov, draw="bars", fill=80, decimals=1, time_from="30d", legend_calcs=["sum", "mean"],
         desc="Tagesgrenzen in UTC (1 h Versatz zur Ortszeit).")
     p["fieldConfig"]["defaults"]["custom"]["barWidthFactor"] = 0.8
     b.add(p, 24, 9)
+
+    # --- Wallbox (zwei sonnen-Zähler WM271)
+    b.row("Wallbox")
+    wb_map = bool_map("lädt", "bereit", PURPLE, GREY)
+    p = stat("Status", [t("sonnen_wallbox_charging", "{{wallbox}}", instant=True)], mappings=wb_map, thr=thresholds((GREY, None)))
+    p["options"]["textMode"] = "value_and_name"
+    b.add(p, 6, 5)
+    p = stat("Ladeleistung jetzt", [t("sonnen_wallbox_watts", "{{wallbox}}", instant=True)], "watt", 1, fixed(PURPLE))
+    p["options"]["textMode"] = "value_and_name"
+    b.add(p, 6, 5)
+    b.add(stat("Geladen heute", [t(kwh("sonnen_wallbox_watts"), instant=True)], "kwatth", 1, fixed(PURPLE), time_from="now/d"), 4, 5)
+    b.add(stat("Geladen diesen Monat", [t(kwh("sonnen_wallbox_watts"), instant=True)], "kwatth", 1, fixed(PURPLE), time_from="now/M"), 4, 5)
+    p = stat("Zählerstand", [t("sonnen_wallbox_energy_kwh_total", "{{wallbox}}", instant=True)], "kwatth", 1, fixed(GREY),
+             desc="Gesamtzählerstand der Wallbox-Zähler seit Inbetriebnahme.")
+    p["options"]["textMode"] = "value_and_name"
+    b.add(p, 4, 5)
+    b.add(series("Ladeleistung & Solaranteil", [
+        t("sonnen_wallbox_watts", "{{wallbox}}", "A"),
+        t("sonnen_production_watts", "PV-Erzeugung", "B")], "watt", fill=25,
+        overrides=[color_override("PV-Erzeugung", YELLOW, {"custom.fillOpacity": 10, "custom.lineWidth": 1}),
+                   color_override("Wallbox 1", PURPLE), color_override("Wallbox 2", "#D683CE")],
+        desc="Laden, während die Sonne scheint, spart Netzstrom."), 16, 8)
+    b.add(series("Ladestrom je Phase", [t("sonnen_wallbox_phase_amperes", "{{wallbox}} {{phase}}")], "amp", fill=0, decimals=1), 8, 8)
 
     # --- Monat / Jahr
     b.row("Dieser Monat / dieses Jahr")
@@ -552,8 +579,8 @@ def sicherheit():
     b.add(timeline("Fenster- und Türkontakte", [t(f'max by (room) ({HB}{{characteristic="ContactSensorState", service_type="ContactSensor", room!=""}})', "{{room}}")],
                    bool_map("offen", "zu", ORANGE, "#2b4b2b")), 16, 9)
     b.add(bargauge("Wie lange offen (letzte 24 h)", [
-        t(f'avg_over_time((max by (room) ({HB}{{characteristic="ContactSensorState", service_type="ContactSensor", room!=""}}))[24h:1m]) * 24', "{{room}}", instant=True)],
-        unit="h", min_=0, max_=24, decimals=1, thr=thresholds((GREEN, None), (ORANGE, 2), (RED, 8)), sort=False), 8, 9)
+        t(f'sum_over_time((max by (room) ({HB}{{characteristic="ContactSensorState", service_type="ContactSensor", room!=""}}))[24h:1m]) / 60', "{{room}}", instant=True)],
+        unit="suffix: h", min_=0, max_=24, decimals=1, thr=thresholds((GREEN, None), (ORANGE, 2), (RED, 8)), sort=False), 8, 9)
     b.add(timeline("Türschloss & Garagentor", [
         t(f'max({HB}{{characteristic="LockCurrentState"}})', "Türschloss Flur", "A"),
         t(f'max({HB}{{characteristic="CurrentDoorState"}})', "Garagentor", "B")],
@@ -598,7 +625,7 @@ def raumklima():
     b.add(series("CO₂-Verlauf", [t(co2, "{{label}}")], "ppm", decimals=0, fill=0, thr=co2_thr, thr_style="line+area",
                  legend_calcs=["lastNotNull", "max", "mean"], legend="right"), 24, 9)
     b.add(series("Lüftungsbedarf: Stunden über 1000 ppm pro Tag", [
-        t(f"sum_over_time(({co2} > bool 1000)[1d:10m]) / 6", "{{label}}", interval="1d")], "h", draw="bars", fill=70,
+        t(f"sum_over_time(({co2} > bool 1000)[1d:10m]) / 6", "{{label}}", interval="1d")], "suffix: h", draw="bars", fill=70,
         decimals=1, time_from="14d"), 12, 8)
     b.add(timeline("Fenster offen vs. Heizventil", [
         t(f'max by (room) ({HB}{{characteristic="ContactSensorState", service_type="ContactSensor", room!=""}})', "Fenster {{room}}", "A"),
@@ -679,8 +706,8 @@ def system():
         "none", fill=20, decimals=0,
         overrides=[color_override("Lampen an", YELLOW), color_override("Steckdosen/Schalter an", BLUE)]), 12, 8)
     b.add(bargauge("Lampen: Stunden an (letzte 24 h)", [
-        t(f'max by (label) (avg_over_time({HB}{{service_type="Lightbulb", characteristic="On"}}[24h])) * 24', "{{label}}", instant=True)],
-        unit="h", min_=0, max_=24, thr=thresholds((YELLOW, None)), decimals=1, sort=False), 12, 8)
+        t(f'sum_over_time((max by (label) ({HB}{{service_type="Lightbulb", characteristic="On"}}))[24h:1m]) / 60', "{{label}}", instant=True)],
+        unit="suffix: h", min_=0, max_=24, thr=thresholds((YELLOW, None)), decimals=1, sort=False), 12, 8)
 
     b.row("Batterien aller Geräte")
     b.add(bargauge("Akkustand (niedrigste zuerst)", [t(f'max by (label) ({HB}{{characteristic="BatteryLevel"}})', "{{label}}", instant=True)],

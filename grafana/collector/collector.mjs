@@ -13,6 +13,8 @@ const cfg = {
   hbPass: process.env.HOMEBRIDGE_PASSWORD || '',
   hbPollSec: Number(process.env.HOMEBRIDGE_POLL_SECONDS || 30),
   roomsFile: process.env.ROOMS_FILE || '/config/rooms.json',
+  // sonnen-Zähler (deviceid), an denen die Wallbox hängt
+  wallboxMeters: (process.env.SONNEN_WALLBOX_DEVICE_IDS || '2,3').split(',').map((x) => x.trim()).filter(Boolean),
 };
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -103,6 +105,14 @@ async function sonnenMetrics(out) {
         if (['deviceid', 'channel', 'direction'].includes(k)) continue;
         out.add('sonnen_meter', 'Messwert der sonnen-Zähler (direction = production/consumption)', v, { ...labels, field: k });
       }
+      const wb = cfg.wallboxMeters.indexOf(String(m.deviceid));
+      if (wb >= 0) {
+        const wl = { wallbox: `Wallbox ${wb + 1}` };
+        out.add('sonnen_wallbox_watts', 'Ladeleistung der Wallbox in W', m.w_total, wl);
+        out.add('sonnen_wallbox_energy_kwh_total', 'Zählerstand der Wallbox in kWh', m.kwh_imported, wl);
+        out.add('sonnen_wallbox_charging', 'Wallbox lädt (Leistung > 50 W)', (m.w_total || 0) > 50, wl);
+        for (const ph of ['l1', 'l2', 'l3']) out.add('sonnen_wallbox_phase_amperes', 'Ladestrom je Phase in A', m[`a_${ph}`], { ...wl, phase: ph.toUpperCase() });
+      }
     }
   } catch (e) { log('sonnen powermeter:', e.message); }
   try {
@@ -148,7 +158,7 @@ const ROOM_WORDS = [
   ['Flur DG', 'Flur DG'], ['Flur EG', 'Flur'], ['Gäste WC', 'Toilette'], ['Badezimmer', 'Bad'], ['Heizungskeller', 'Heizungskeller'],
   ['Arbeitszimmer', 'Arbeitszimmer'], ['Schlafzimmer', 'Schlafzimmer'], ['Wohnzimmer', 'Wohnzimmer'], ['Hobbyraum', 'Hobbyraum'],
   ['Abstellkammer', 'Abstellkammer'], ['Dachboden', 'Dachboden'], ['Toilette', 'Toilette'], ['Küche', 'Küche'], ['Sauna', 'Sauna'],
-  ['Garage', 'Garage'], ['Garten', 'Garten'], ['Terrasse', 'Terrasse'], ['Haustür', 'Haustür'], ['Pool', 'Pool'],
+  ['Garage', 'Garage'], ['Garten', 'Garten'], ['Terrasse', 'Terrasse'], ['Haustür', 'Haustür'], ['Pool', 'Pool'], ['Wohnung', 'Wohnung'],
   ['Flur', 'Flur'], ['Bad', 'Bad'], ['Nick', 'Zimmer Nick'], ['Tim', 'Zimmer Tim'],
 ];
 function roomFor(names, rooms) {
@@ -231,10 +241,19 @@ async function pollHomebridge() {
       }
       count++;
       byType[svc.type] = (byType[svc.type] || 0) + 1;
+      // Manche Tuya-Steckdosen melden Spannung und Leistung in Zehntel (2354 statt 235,4 V),
+      // Netatmo den Luftdruck in Zehntel-hPa. Hier auf echte Einheiten umrechnen.
+      const tenth = typeof v.Voltage === 'number' && v.Voltage > 1000;
+      const scale = (type, value) => {
+        if (typeof value !== 'number') return value;
+        if (tenth && (type === 'Voltage' || type === 'Consumption')) return value / 10;
+        if (type === 'AirPressure' && value > 2000) return value / 10;
+        return value;
+      };
       for (const c of svc.serviceCharacteristics || []) {
         if (SKIP_CHAR.has(c.type) || c.canRead === false) continue;
         if (!['bool', 'int', 'float', 'uint8', 'uint16', 'uint32', 'uint64'].includes(c.format)) continue;
-        out.add('homebridge_characteristic', 'Wert eines HomeKit-Merkmals (Bool als 1/0)', c.value, { ...base, characteristic: c.type, unit: c.unit });
+        out.add('homebridge_characteristic', 'Wert eines HomeKit-Merkmals (Bool als 1/0)', scale(c.type, c.value), { ...base, characteristic: c.type, unit: c.unit });
       }
     }
     const perRoom = (list, metric, help) => {
@@ -257,7 +276,7 @@ async function pollHomebridge() {
     });
     await optional(async () => {
       const st = await hbGet('/api/status/homebridge');
-      out.add('homebridge_running', 'Homebridge-Hauptprozess läuft (1/0)', st.status === 'up');
+      out.add('homebridge_running', 'Homebridge-Hauptprozess läuft (1/0)', ['up', 'ok'].includes(st.status));
     });
     await optional(async () => {
       const cpu = await hbGet('/api/status/cpu');

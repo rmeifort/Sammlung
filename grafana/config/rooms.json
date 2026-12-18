@@ -1,4 +1,4 @@
 {
-  "_hinweis": "Optional: Zuordnung Gerätename -> Raum, z. B. \"Thermostat Bad\": \"Bad\". Namen wie in Homebridge.",
-  "Beispiel Thermostat": "Wohnzimmer"
+  "_hinweis": "Zuordnung Gerätename -> Raum. Schlüssel: Anzeigename (label) oder Homebridge-Name. Alles andere wird aus dem Namen abgeleitet.",
+  "Netatmo Weather Station": "Wohnzimmer"
 }
