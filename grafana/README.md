@@ -8,7 +8,28 @@ sonnenBatterie 192.168.178.118 ─┐
 Homebridge UI 192.168.178.156 ──┘
 ```
 
-## Start
+## Betrieb (seit 19.12.2026 auf dem Homebridge-Pi)
+
+Der Stack läuft dauerhaft auf dem Raspberry Pi 4 (192.168.178.156, Raspbian 11, 32-Bit) **ohne Docker** als systemd-Dienste. Installiert wird er mit `pi/install.sh`; das Skript ist mehrfach ausführbar.
+
+| Dienst | Aufgabe | Adresse (nur lokal) |
+|---|---|---|
+| `victoriametrics` | Historie auf dem USB-Stick `/mnt/hausdaten` (ext4, Label `hausdaten`) | 127.0.0.1:8428 |
+| `haus-collector` | sonnen + Homebridge → Metriken (Node 22 des Pi) | 127.0.0.1:9105 |
+| `grafana-server` | Grafana (apt.grafana.com) | 127.0.0.1:3001 |
+| `go2rtc` | Kamerastreams | 127.0.0.1:1984 |
+| nginx (Site `haus-monitoring`) | Eingang Port 3000: `/` Grafana, `/go2rtc/` Kameras | :3000 |
+| `cloudflared-haus` | Tunnel für grafana.meifort.com | – |
+
+Zugangsdaten liegen auf dem Pi in `/etc/haus-monitoring/*.env` (nur für root bzw. hausmon lesbar). Im WLAN: http://192.168.178.156:3000. SSH: `ssh homebridge-pi`.
+
+**Schutz vor vollem Stick:** Die Aufbewahrung beträgt 10 Jahre (`-retentionPeriod=10y`); ältere Daten löscht VictoriaMetrics automatisch. Unter 5 GB freiem Platz nimmt es keine neuen Daten mehr an (`-storage.minFreeDiskSpaceBytes`). Füllstand, Zuwachs pro Tag und Restlaufzeit zeigt „Geräte & System“ → „Datenspeicher“. Erwartet werden etwa 1 GB pro Jahr.
+
+**Schonung des Sticks:** `noatime,commit=60`; VictoriaMetrics schreibt neue Daten im Minutentakt (`-inmemoryDataFlushInterval=1m`). Bei Stromausfall kann bis zu eine Minute Messwerte verloren gehen.
+
+Der Docker-Stack unten bleibt für die Entwicklung auf dem Mac. Er ist angehalten und sollte nicht gleichzeitig mit dem Pi laufen (Tunnel, doppelte Abfragen).
+
+## Start (Entwicklung mit Docker)
 
 ```bash
 cp .env.example .env        # Passwörter und Homebridge-Zugang eintragen

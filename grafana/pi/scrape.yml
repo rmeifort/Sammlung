@@ -5,7 +5,7 @@ scrape_configs:
     scrape_timeout: 8s
     metrics_path: /metrics/sonnen
     static_configs: [{ targets: ["127.0.0.1:9105"] }]
-    relabel_configs:   # gleiche Labels wie auf dem Mac, damit die Historie nahtlos weiterläuft
+    metric_relabel_configs:   # gleiche Labels wie auf dem Mac, damit die Historie nahtlos weiterläuft
       - { target_label: instance, replacement: "collector:9105" }
       - { target_label: job, replacement: haus }
   - job_name: haus-homebridge
@@ -13,7 +13,7 @@ scrape_configs:
     scrape_timeout: 20s
     metrics_path: /metrics/homebridge
     static_configs: [{ targets: ["127.0.0.1:9105"] }]
-    relabel_configs:   # gleiche Labels wie auf dem Mac, damit die Historie nahtlos weiterläuft
+    metric_relabel_configs:   # gleiche Labels wie auf dem Mac, damit die Historie nahtlos weiterläuft
       - { target_label: instance, replacement: "collector:9105" }
       - { target_label: job, replacement: haus }
   - job_name: victoriametrics
