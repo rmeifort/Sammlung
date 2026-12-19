@@ -27,6 +27,10 @@ Zugangsdaten liegen auf dem Pi in `/etc/haus-monitoring/*.env` (nur für root bz
 
 **Schonung des Sticks:** `noatime,commit=60`; VictoriaMetrics schreibt neue Daten im Minutentakt (`-inmemoryDataFlushInterval=1m`). Bei Stromausfall kann bis zu eine Minute Messwerte verloren gehen.
 
+**Stick ab- oder umgesteckt:** Der Timer `haus-storage-watchdog.timer` prüft jede Minute, ob der Stick eingehängt und lesbar ist. Fehlt er, wartet der Watchdog. Taucht er wieder auf, führt er `fsck`, `mount` und einen Neustart von VictoriaMetrics aus. Läuft VictoriaMetrics nicht, startet er es neu. Protokoll: `journalctl -t haus-storage-watchdog`. Den Stick trotzdem nicht im laufenden Betrieb abziehen: die Messwerte der Lücke fehlen in der Historie.
+
+**Live-Updates:** nginx gibt den Host mit Port weiter (`$http_host`), und `GF_LIVE_ALLOWED_ORIGINS` erlaubt die IP, `homebridge.local` und grafana.meifort.com. Fehlt das, lehnt Grafana die WebSocket-Verbindung ab, und der Refresh dreht sich endlos.
+
 Der Docker-Stack unten bleibt für die Entwicklung auf dem Mac. Er ist angehalten und sollte nicht gleichzeitig mit dem Pi laufen (Tunnel, doppelte Abfragen).
 
 ## Start (Entwicklung mit Docker)
@@ -61,6 +65,9 @@ go2rtc holt die EZVIZ-Kameras lokal per RTSP (`go2rtc/go2rtc.yaml`). Dafür in `
 | Raumklima & Luftqualität | CO₂ mit Lüftungsampel, Luftqualität, Feinstaub, Rollläden/Velux, Fenster offen bei laufender Heizung, Außentemperatur |
 | Wand-Tablet | Energiefluss, Tageswerte, Raumtemperaturen, Sicherheitsstatus, CO₂, Außentemperatur (für iPad im Querformat) |
 | Geräte & System | Homebridge- und Child-Bridge-Status, Host-CPU/RAM/Temperatur, Batteriestände aller Geräte, Lampen und Steckdosen |
+| Kosten & Ersparnis | Stromkosten, Einspeiseerlös, Ersparnis durch PV/Akku und vermiedenes CO₂ für heute, den Monat und das Jahr; Euro pro Tag. Preise oben im Dashboard änderbar |
+| Energie-Analyse | Solarüberschuss jetzt mit Empfehlung für Großverbraucher, Grundlast und deren Jahreskosten, Vergleich heute/gestern/vor 7 Tagen, Akku-Zyklen und Wirkungsgrad, Heizstunden je Raum gegen Außentemperatur, größte Verbraucher an den Steckdosen |
+| Alles ok? | Ampelseite mit einer Zahl für Kritisches und einer für Hinweise; darunter Sicherheit, Energie/Technik, Klima und Listen der offenen Fenster, eingeschalteten Lampen und schwachen Akkus |
 
 Die Dashboards werden aus `tools/build_dashboards.py` erzeugt: Skript ändern, `python3 tools/build_dashboards.py` ausführen, Grafana lädt sie nach ca. 10 s neu.
 
