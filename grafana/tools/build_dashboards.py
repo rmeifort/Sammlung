@@ -753,6 +753,220 @@ def system():
     return b
 
 
+# ======================================================= 7. Kosten & Ersparnis
+def textvar(b, name, label, value, desc=""):
+    b.d["templating"]["list"].append({"name": name, "label": label, "type": "textbox", "query": value,
+                                      "current": {"text": value, "value": value}, "description": desc, "hide": 0})
+
+
+def kosten():
+    b = Board("haus-kosten", "Kosten & Ersparnis", ["haus", "energie"], refresh="1m", time_from="now/d")
+    textvar(b, "strompreis", "Strompreis €/kWh", "0.32", "Arbeitspreis deines Stromtarifs (brutto)")
+    textvar(b, "verguetung", "Einspeisevergütung €/kWh", "0.082", "EEG-Vergütung für eingespeisten Strom")
+    textvar(b, "co2", "CO₂ kg/kWh (Strommix)", "0.38", "Emissionsfaktor des deutschen Strommix")
+    imp, exp_, cons, prod = (kwh(m) for m in ("sonnen_grid_import_watts", "sonnen_grid_export_watts",
+                                              "sonnen_consumption_watts", "sonnen_production_watts"))
+    saved = f"(({cons}) - ({imp})) * $strompreis"
+    revenue = f"({exp_}) * $verguetung"
+    eur = thresholds(("text", None))
+    for label_, tf in (("heute", "now/d"), ("diesen Monat", "now/M"), ("dieses Jahr", "now/y")):
+        b.row(f"Bilanz {label_}")
+        b.add(stat(f"Stromkosten {label_}", [t(f"({imp}) * $strompreis", instant=True)], "currencyEUR", 2, fixed(GREY), time_from=tf,
+                   desc="Netzbezug × Strompreis (ohne Grundgebühr)."), 4, 4)
+        b.add(stat(f"Einspeiseerlös {label_}", [t(revenue, instant=True)], "currencyEUR", 2, fixed("#6e9f2a"), time_from=tf), 4, 4)
+        b.add(stat(f"Gespart durch PV & Akku {label_}", [t(saved, instant=True)], "currencyEUR", 2, fixed(YELLOW), time_from=tf,
+                   desc="Selbst verbrauchter Solar-/Akkustrom, der nicht gekauft werden musste."), 4, 4)
+        b.add(stat(f"Nutzen gesamt {label_}", [t(f"{saved} + {revenue}", instant=True)], "currencyEUR", 2, fixed(GREEN), time_from=tf,
+                   desc="Ersparnis + Einspeiseerlös."), 4, 4)
+        b.add(stat(f"Ohne PV hättest du gezahlt ({label_})", [t(f"({cons}) * $strompreis", instant=True)], "currencyEUR", 2, fixed(BLUE), time_from=tf), 4, 4)
+        b.add(stat(f"CO₂ vermieden {label_}", [t(f"({prod}) * $co2", instant=True)], "masskg", 1, fixed("#56A64B"), time_from=tf), 4, 4)
+
+    b.row("Verlauf pro Tag (letzte 30 Tage)")
+    p = series("Euro pro Tag", [
+        t(f"({kwh('sonnen_grid_import_watts', '1d')}) * $strompreis", "Stromkosten", "A", interval="1d"),
+        t(f"(({kwh('sonnen_consumption_watts', '1d')}) - ({kwh('sonnen_grid_import_watts', '1d')})) * $strompreis", "Gespart", "B", interval="1d"),
+        t(f"({kwh('sonnen_grid_export_watts', '1d')}) * $verguetung", "Einspeiseerlös", "C", interval="1d"),
+    ], "currencyEUR", [color_override("Stromkosten", GREY), color_override("Gespart", YELLOW), color_override("Einspeiseerlös", "#6e9f2a")],
+        draw="bars", fill=80, decimals=2, time_from="30d", legend_calcs=["sum", "mean"])
+    p["fieldConfig"]["defaults"]["custom"]["barWidthFactor"] = 0.8
+    b.add(p, 24, 9)
+    b.add(series("Ersparnis kumuliert (letzte 30 Tage)", [
+        t(f"(({kwh('sonnen_consumption_watts', '30d')}) - ({kwh('sonnen_grid_import_watts', '30d')})) * $strompreis + ({kwh('sonnen_grid_export_watts', '30d')}) * $verguetung",
+          "Nutzen gleitend 30 Tage", "A", interval="1h")], "currencyEUR", [color_override("Nutzen gleitend 30 Tage", GREEN)],
+        fill=20, decimals=2, time_from="30d", desc="Summe aus Ersparnis und Einspeiseerlös der jeweils letzten 30 Tage."), 24, 7)
+    b.add(text("Hinweis", "Die Preise oben im Dashboard sind änderbar (Feld anklicken, Wert eintragen). "
+               "Für dauerhafte Werte: Dashboard speichern oder in `tools/build_dashboards.py` anpassen. "
+               "Grundgebühr und Wallbox-Tarife sind nicht berücksichtigt."), 24, 3)
+    return b
+
+
+# ======================================================= 8. Energie-Analyse
+def analyse():
+    b = Board("haus-analyse", "Energie-Analyse", ["haus", "energie"], refresh="1m", time_from="now/d")
+    textvar(b, "strompreis", "Strompreis €/kWh", "0.32")
+    surplus = "(sonnen_production_watts - sonnen_consumption_watts)"
+
+    b.row("Jetzt")
+    p = stat("Solarüberschuss jetzt", [t(f"clamp_min({surplus}, 0)", instant=True)], "watt", 0,
+             thr=thresholds((GREY, None), (ORANGE, 300), (GREEN, 1500)),
+             desc="Erzeugung minus Hausverbrauch. Ab ca. 1,5 kW lohnt es sich, Waschmaschine, Spülmaschine oder Wallbox zu starten.")
+    b.add(p, 6, 5)
+    p = stat("Empfehlung", [t(f"clamp_min({surplus}, 0)", instant=True)], thr=thresholds((GREY, None)), mappings=[
+        {"type": "range", "options": {"from": 1500, "to": 1e9, "result": {"text": "Großverbraucher jetzt einschalten", "color": GREEN, "index": 0}}},
+        {"type": "range", "options": {"from": 300, "to": 1500, "result": {"text": "Kleiner Überschuss", "color": ORANGE, "index": 1}}},
+        {"type": "range", "options": {"from": 0, "to": 300, "result": {"text": "Kein Überschuss", "color": GREY, "index": 2}}}])
+    b.add(p, 8, 5)
+    b.add(stat("Grundlast (letzte 24 h)", [t("quantile_over_time(0.05, sonnen_consumption_watts[24h])", instant=True)], "watt", 0,
+               thr=thresholds((GREEN, None), (ORANGE, 300), (RED, 500)),
+               desc="Verbrauch, der praktisch nie unterschritten wird (5-%-Quantil): Router, Kühlschrank, Standby …"), 5, 5)
+    b.add(stat("Grundlast kostet pro Jahr", [t("quantile_over_time(0.05, sonnen_consumption_watts[24h]) * 8.76 * $strompreis", instant=True)],
+               "currencyEUR", 0, fixed(GREY), desc="Grundlast × 8760 h × Strompreis (ohne Abzug von Solarstrom)."), 5, 5)
+
+    b.row("Heute im Vergleich")
+    b.add(series("Hausverbrauch: heute, gestern, vor einer Woche", [
+        t("sonnen_consumption_watts", "heute", "A"),
+        t("sonnen_consumption_watts offset 1d", "gestern", "B"),
+        t("sonnen_consumption_watts offset 7d", "vor 7 Tagen", "C")], "watt",
+        [color_override("heute", BLUE), color_override("gestern", GREY, {"custom.lineStyle": {"fill": "dash", "dash": [6, 4]}}),
+         color_override("vor 7 Tagen", PURPLE, {"custom.lineStyle": {"fill": "dot", "dash": [2, 4]}})],
+        fill=10, time_from="now/d", interval="5m", legend_calcs=["mean", "max"]), 12, 8)
+    b.add(series("Erzeugung: heute, gestern, vor einer Woche", [
+        t("sonnen_production_watts", "heute", "A"),
+        t("sonnen_production_watts offset 1d", "gestern", "B"),
+        t("sonnen_production_watts offset 7d", "vor 7 Tagen", "C")], "watt",
+        [color_override("heute", YELLOW), color_override("gestern", GREY, {"custom.lineStyle": {"fill": "dash", "dash": [6, 4]}}),
+         color_override("vor 7 Tagen", ORANGE, {"custom.lineStyle": {"fill": "dot", "dash": [2, 4]}})],
+        fill=10, time_from="now/d", interval="5m", legend_calcs=["mean", "max"]), 12, 8)
+
+    b.row("Trends (letzte 30 Tage)")
+    p = series("Grundlast & Überschussstunden pro Tag", [
+        t("quantile_over_time(0.05, sonnen_consumption_watts[1d])", "Grundlast (W)", "A", interval="1d"),
+        t(f"sum_over_time(({surplus} > bool 1000)[1d:1m]) / 60", "Stunden mit > 1 kW Überschuss", "B", interval="1d")],
+        "watt", [color_override("Grundlast (W)", GREY),
+                 color_override("Stunden mit > 1 kW Überschuss", GREEN, {"unit": "h", "custom.axisPlacement": "right", "custom.drawStyle": "bars", "custom.fillOpacity": 60})],
+        fill=10, decimals=1, time_from="30d", legend_calcs=["mean"])
+    b.add(p, 12, 8)
+    p = series("Batterie: geladen / entladen pro Tag", [
+        t(kwh("sonnen_battery_charge_watts", "1d"), "geladen", "A", interval="1d"),
+        t(kwh("sonnen_battery_discharge_watts", "1d"), "entladen", "B", interval="1d"),
+        t(f"({kwh('sonnen_battery_charge_watts', '1d')}) / (max(max_over_time(sonnen_full_charge_capacity_wh[1d])) / 1000)", "Vollzyklen", "C", interval="1d")],
+        "kwatth", [color_override("geladen", GREEN), color_override("entladen", "#56A64B"),
+                   color_override("Vollzyklen", PURPLE, {"unit": "none", "custom.axisPlacement": "right", "custom.drawStyle": "line"})],
+        draw="bars", fill=70, decimals=2, time_from="30d", legend_calcs=["sum", "mean"])
+    b.add(p, 12, 8)
+    b.add(stat("Akku-Wirkungsgrad (7 Tage)", [t(f"({kwh('sonnen_battery_discharge_watts', '7d')}) / ({kwh('sonnen_battery_charge_watts', '7d')})", instant=True)],
+               "percentunit", 0, thr=thresholds((RED, None), (ORANGE, 0.75), (GREEN, 0.85)),
+               desc="Entladene ÷ geladene Energie. Typisch für Lithium-Eisenphosphat: 85–92 %."), 6, 4)
+    b.add(stat("Überschuss ungenutzt eingespeist (7 Tage)", [t(kwh("sonnen_grid_export_watts", "7d"), instant=True)], "kwatth", 1, fixed("#6e9f2a"),
+               desc="Diese Energie hätte man zeitversetzt selbst nutzen können (z. B. Wallbox, Warmwasser)."), 6, 4)
+    b.add(stat("Netzbezug nachts (7 Tage)", [t(f"sum(integrate((sonnen_grid_import_watts and on() (hour() >= 22 or hour() < 6))[7d:1m])) / 3600000", instant=True)],
+               "kwatth", 1, fixed(GREY), desc="Netzbezug zwischen 22 und 6 Uhr (UTC) – Hinweis, ob der Akku über Nacht reicht."), 6, 4)
+    b.add(stat("Wallbox-Solaranteil (30 Tage)", [t(
+        "sum(integrate((sum(sonnen_wallbox_watts) * clamp_max(sum(sonnen_production_watts) / clamp_min(sum(sonnen_consumption_watts), 1), 1))[30d:1m]))"
+        " / clamp_min(sum(integrate(sum(sonnen_wallbox_watts)[30d:1m])), 1)",
+        instant=True)], "percentunit", 0, thr=thresholds((ORANGE, None), (GREEN, 0.5)),
+        desc="Grob geschätzter Anteil Solarstrom an der Wallbox-Ladung."), 6, 4)
+
+    b.row("Heizung")
+    valve = f'max by (room) ({HB}{{characteristic="ValvePosition"}})'
+    b.add(bargauge("Heizstunden je Raum (letzte 24 h)", [t(f"sum_over_time(({valve} > bool 5)[24h:5m]) / 12", "{{room}}", instant=True)],
+                   unit="suffix: h", min_=0, max_=24, thr=thresholds((BLUE, None), (ORANGE, 8), (RED, 16)), decimals=1, sort=False,
+                   desc="Stunden mit Ventilöffnung über 5 %."), 10, 9)
+    b.add(series("Heizbedarf vs. Außentemperatur (pro Tag)", [
+        t(f"sum(sum_over_time(({valve} > bool 5)[1d:5m])) / 12", "Heizstunden (alle Räume)", "A", interval="1d"),
+        t('avg_over_time(max(homebridge_room_temperature_celsius{room="Außen"})[1d:5m])', "Außen Ø °C", "B", interval="1d")],
+        "h", [color_override("Heizstunden (alle Räume)", ORANGE, {"custom.drawStyle": "bars", "custom.fillOpacity": 60}),
+              color_override("Außen Ø °C", BLUE, {"unit": "celsius", "custom.axisPlacement": "right"})],
+        fill=10, decimals=1, time_from="30d"), 14, 9)
+
+    b.row("Steckdosen: größte Verbraucher (7 Tage)")
+    pw = f'max by (label) ({HB}{{characteristic="Consumption"}})'
+    b.add(bargauge("kWh je Gerät (letzte 7 Tage)", [t(f"sort_desc(integrate({pw}[7d]) / 3600000)", "{{label}}", instant=True)],
+                   unit="kwatth", min_=0, max_=None, thr=thresholds((BLUE, None)), decimals=1, sort=False), 12, 10)
+    b.add(bargauge("Kosten je Gerät hochgerechnet aufs Jahr", [t(f"sort_desc(integrate({pw}[7d]) / 3600000 * 52 * $strompreis)", "{{label}}", instant=True)],
+                   unit="currencyEUR", min_=0, max_=None, thr=thresholds((GREY, None)), decimals=0, sort=False,
+                   desc="7-Tage-Verbrauch × 52 × Strompreis."), 12, 10)
+    return b
+
+
+# ======================================================= 9. Alles ok?
+def status():
+    b = Board("haus-status", "Alles ok?", ["haus"], refresh="30s", time_from="now-24h")
+    ok_map = lambda ok, bad: [{"type": "value", "options": {"0": {"text": ok, "color": GREEN, "index": 0}}},
+                              {"type": "range", "options": {"from": 1, "to": 1e9, "result": {"text": bad, "color": RED, "index": 1}}}]
+    hint_map = lambda ok, bad: [{"type": "value", "options": {"0": {"text": ok, "color": GREEN, "index": 0}}},
+                                {"type": "range", "options": {"from": 1, "to": 1e9, "result": {"text": bad, "color": ORANGE, "index": 1}}}]
+    g = lambda e: f"(({e}) or vector(0))"
+    critical = " + ".join(g(e) for e in (
+        f'max({HB}{{characteristic=~"SmokeDetected|CarbonMonoxideDetected"}})',
+        f'max({HB}{{characteristic="LeakDetected"}})',
+        f'max({HB}{{characteristic="LockCurrentState"}}) == bool 2',
+        f'max({HB}{{characteristic="ObstructionDetected"}})',
+        'max(sonnen_status_flags_active) > bool 0'))
+    hints = " + ".join(g(e) for e in (
+        f'count({HB}{{characteristic="ContactSensorState", service_type="ContactSensor", room!=""}} == 1)',
+        f'max({HB}{{characteristic="CurrentDoorState"}}) != bool 1',
+        f'max({HB}{{characteristic="LockCurrentState"}}) == bool 0',
+        'count(homebridge_child_bridge_up == 0)',
+        f'count(max by (label) ({HB}{{characteristic="BatteryLevel"}}) < 20)',
+        'max(sonnen_up) == bool 0', 'max(homebridge_up) == bool 0',
+        'max(vm_free_disk_space_bytes) < bool 10e9'))
+
+    b.row("Gesamt")
+    p = stat("Kritisch", [t(critical, instant=True)], decimals=0, thr=thresholds((GREEN, None)), mappings=ok_map("Keine Alarme", "ALARM – Details unten"),
+             desc="Rauch/CO, Wasser, Schloss-Störung, Garagentor blockiert, Fehlerbits der sonnenBatterie.")
+    b.add(p, 12, 5)
+    p = stat("Hinweise", [t(hints, instant=True)], decimals=0, thr=thresholds((GREEN, None)), mappings=[
+        {"type": "value", "options": {"0": {"text": "Alles in Ordnung", "color": GREEN, "index": 0}}},
+        {"type": "range", "options": {"from": 1, "to": 1e9, "result": {"text": "${__value.raw} Hinweis(e)", "color": ORANGE, "index": 1}}}],
+        desc="Offene Fenster/Türen, Garage offen, Tür nicht verriegelt, gestörte Bridges, schwache Akkus, API-Ausfall, Speicher knapp.")
+    b.add(p, 12, 5)
+
+    b.row("Sicherheit")
+    b.add(stat("Rauch / CO", [t(g(f'max({HB}{{characteristic=~"SmokeDetected|CarbonMonoxideDetected"}})'), instant=True)], mappings=ok_map("ruhig", "ALARM"), thr=thresholds((GREEN, None))), 4, 4)
+    b.add(stat("Wasser", [t(g(f'max({HB}{{characteristic="LeakDetected"}})'), instant=True)], mappings=ok_map("trocken", "WASSER"), thr=thresholds((GREEN, None))), 4, 4)
+    b.add(stat("Fenster/Türen offen", [t(g(f'count({HB}{{characteristic="ContactSensorState", service_type="ContactSensor", room!=""}} == 1)'), instant=True)],
+               decimals=0, thr=thresholds((GREEN, None), (ORANGE, 1))), 4, 4)
+    b.add(stat("Haustür", [t(f'max({HB}{{characteristic="LockCurrentState"}})', instant=True)], thr=thresholds((GREY, None)), mappings=[
+        {"type": "value", "options": {"0": {"text": "offen", "color": ORANGE}, "1": {"text": "verriegelt", "color": GREEN},
+                                      "2": {"text": "Störung", "color": RED}, "3": {"text": "unbekannt", "color": GREY}}}]), 4, 4)
+    b.add(stat("Garagentor", [t(f'max({HB}{{characteristic="CurrentDoorState"}})', instant=True)], thr=thresholds((GREY, None)), mappings=[
+        {"type": "value", "options": {"0": {"text": "offen", "color": ORANGE}, "1": {"text": "zu", "color": GREEN}, "2": {"text": "öffnet", "color": ORANGE},
+                                      "3": {"text": "schließt", "color": ORANGE}, "4": {"text": "blockiert", "color": RED}}}]), 4, 4)
+    p = stat("Alarmanlage", [t(f'max by (bridge) ({HB}{{characteristic="SecuritySystemCurrentState"}})', "{{bridge}}", instant=True)], thr=thresholds((GREY, None)), mappings=[
+        {"type": "value", "options": {"0": {"text": "Zuhause", "color": BLUE}, "1": {"text": "scharf", "color": GREEN}, "2": {"text": "Nacht", "color": PURPLE},
+                                      "3": {"text": "unscharf", "color": GREY}, "4": {"text": "AUSGELÖST", "color": RED}}}])
+    b.add(p, 4, 4)
+
+    b.row("Energie & Technik")
+    b.add(stat("Akku", [t("sonnen_soc_percent", instant=True)], "percent", 0, thr=thresholds((RED, None), (ORANGE, 15), (GREEN, 40))), 4, 4)
+    b.add(stat("Stromnetz", [t("sonnen_on_grid", instant=True)], mappings=bool_map("verbunden", "NOTSTROM", GREEN, RED), thr=thresholds((GREY, None))), 4, 4)
+    b.add(stat("sonnenBatterie", [t(g("max(sonnen_status_flags_active)"), instant=True)], mappings=ok_map("ok", "Fehlerbit aktiv"), thr=thresholds((GREEN, None))), 4, 4)
+    b.add(stat("Homebridge", [t("min(homebridge_up) * min(homebridge_running)", instant=True)], mappings=bool_map("läuft", "STÖRUNG", GREEN, RED), thr=thresholds((GREY, None))), 4, 4)
+    b.add(stat("Gestörte Bridges", [t(g("count(homebridge_child_bridge_up == 0)"), instant=True)], decimals=0, thr=thresholds((GREEN, None), (RED, 1))), 4, 4)
+    b.add(stat("Speicher Stick frei", [t("max(vm_free_disk_space_bytes)", instant=True)], "bytes", 0, thr=thresholds((RED, None), (ORANGE, 10e9), (GREEN, 20e9))), 4, 4)
+
+    b.row("Klima")
+    b.add(stat("Fenster offen + Heizung an", [t(g(f'count(max by (room) ({HB}{{characteristic="ContactSensorState", service_type="ContactSensor", room!=""}}) == 1 and on (room) max by (room) ({HB}{{characteristic="ValvePosition"}}) > 5)'), instant=True)],
+               decimals=0, thr=thresholds((GREEN, None), (ORANGE, 1))), 6, 4)
+    b.add(stat("CO₂ höchster Raum", [t(f'max({HB}{{characteristic="CarbonDioxideLevel"}})', instant=True)], "ppm", 0,
+               thr=thresholds((GREEN, None), (ORANGE, 1000), (RED, 1400)), desc="Ab 1000 ppm lüften."), 6, 4)
+    b.add(stat("Räume über 65 % Luftfeuchte", [t(g("count(homebridge_room_humidity_percent{room!=\"Außen\"} > 65)"), instant=True)],
+               decimals=0, thr=thresholds((GREEN, None), (ORANGE, 1)), desc="Dauerhaft über 65 % steigt das Schimmelrisiko."), 6, 4)
+    b.add(stat("Kältester Raum", [t('min(homebridge_room_temperature_celsius{room!="Außen"})', instant=True)], "celsius", 1,
+               thr=thresholds((BLUE, None), (GREEN, 18), (ORANGE, 26))), 6, 4)
+
+    b.row("Was ist gerade offen, an oder schwach?")
+    org = lambda ren: [{"id": "organize", "options": {"excludeByName": {"Time": True, "Value": True}, "renameByName": ren}}]
+    b.add(table("Offene Fenster & Türen", [t(f'max by (label, room) ({HB}{{characteristic="ContactSensorState", service_type="ContactSensor"}}) == 1', instant=True)],
+                transformations=org({"label": "Kontakt", "room": "Raum"})), 8, 9)
+    b.add(table("Eingeschaltete Lampen", [t(f'max by (label, room) ({HB}{{service_type="Lightbulb", characteristic="On"}}) == 1', instant=True)],
+                transformations=org({"label": "Lampe", "room": "Raum"})), 8, 9)
+    b.add(table("Akkus unter 20 %", [t(f'max by (label) ({HB}{{characteristic="BatteryLevel"}}) < 20', instant=True)],
+                transformations=[{"id": "organize", "options": {"excludeByName": {"Time": True}, "renameByName": {"label": "Gerät", "Value": "Akku %"}}}]), 8, 9)
+    return b
+
+
 # ======================================================= 6. Wand-Tablet
 def tablet(boards):
     """Kompakte Übersicht für ein Wand-Tablet: Panels werden aus den anderen Dashboards übernommen."""
@@ -804,3 +1018,6 @@ if __name__ == "__main__":
     for board, f in zip(boards, ("01-solar.json", "02-temperaturen.json", "03-sicherheit.json", "04-raumklima.json", "05-system.json")):
         board.save(f)
     tablet(boards).save("06-tablet.json")
+    kosten().save("07-kosten.json")
+    analyse().save("08-analyse.json")
+    status().save("09-status.json")

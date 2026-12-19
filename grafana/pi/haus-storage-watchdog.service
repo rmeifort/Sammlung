@@ -1,0 +1,6 @@
+[Unit]
+Description=Haus-Monitoring: USB-Stick und VictoriaMetrics pruefen
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/haus-storage-watchdog.sh

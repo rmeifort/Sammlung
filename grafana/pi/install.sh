@@ -87,6 +87,9 @@ install -m 644 "$SRC/pi/victoriametrics.service" /etc/systemd/system/victoriamet
 install -m 644 "$SRC/pi/haus-collector.service" /etc/systemd/system/haus-collector.service
 install -m 644 "$SRC/pi/go2rtc.service" /etc/systemd/system/go2rtc.service
 install -m 644 "$SRC/pi/cloudflared-haus.service" /etc/systemd/system/cloudflared-haus.service
+install -m 755 "$SRC/pi/haus-storage-watchdog.sh" /usr/local/bin/haus-storage-watchdog.sh
+install -m 644 "$SRC/pi/haus-storage-watchdog.service" /etc/systemd/system/haus-storage-watchdog.service
+install -m 644 "$SRC/pi/haus-storage-watchdog.timer" /etc/systemd/system/haus-storage-watchdog.timer
 install -m 644 "$SRC/pi/nginx-haus.conf" /etc/nginx/sites-available/haus-monitoring
 ln -sf /etc/nginx/sites-available/haus-monitoring /etc/nginx/sites-enabled/haus-monitoring
 nginx -t
@@ -94,4 +97,5 @@ systemctl daemon-reload
 systemctl enable --now victoriametrics haus-collector go2rtc grafana-server
 systemctl restart victoriametrics haus-collector go2rtc grafana-server
 systemctl reload nginx
+systemctl enable --now haus-storage-watchdog.timer
 log "Fertig. cloudflared-haus wird separat gestartet (Umschaltung vom Mac)."
