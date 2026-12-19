@@ -70,3 +70,11 @@ Do not reconstruct `workflowsPath` from environment name/id, instance identifier
 
 Never write `n8nac-config.json`, `~/.n8n-manager`, or n8n-manager secret files by hand.
 <!-- n8n-as-code-end -->
+
+---
+
+## Weitere Teilprojekte
+
+- **`grafana/`** — Haus-Monitoring (sonnenBatterie + Homebridge → haus-collector → VictoriaMetrics → Grafana),
+  dauerhaft auf dem Homebridge-Raspberry-Pi (192.168.178.156) laufend. Die gepflegte Dokumentation steht in
+  `grafana/README.md` (Architektur, Pfade, Änderungs-Workflow, Wissensbasis für KI-Agenten, offene Punkte).

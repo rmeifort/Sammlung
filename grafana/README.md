@@ -93,3 +93,27 @@ HomeKit-Räume kennt Homebridge nicht. Die Dashboards verwenden deshalb die Ger�
 - Tageswerte (kWh) werden aus der Leistung integriert. Läuft der Rechner nicht, fehlt die Zeit in der Historie. Für den Dauerbetrieb läuft der Stack am besten auf einem immer eingeschalteten Gerät (z. B. dem Homebridge-Rechner, falls Docker dort möglich ist).
 - Die Balken „kWh pro Tag“ nutzen UTC-Tagesgrenzen (1 h Versatz).
 - `.env` enthält Passwörter und wird nicht eingecheckt.
+
+## Wissensbasis für KI-Agenten
+
+- Auf dem Pi liegt dieses Wissen als `/opt/haus-monitoring/AGENTS.md` (gespiegelt als
+  `/opt/haus-monitoring/.github/copilot-instructions.md` für GitHub Copilot). Bei Architektur- oder
+  Pfadänderungen dieses README und beide Pi-Dateien synchron halten.
+- SSH vom Windows-PC: `ssh -i ~/.ssh/id_ed25519_mbp pi@192.168.178.156` — der Schlüssel hat einen
+  unüblichen Namen, `-i` ist zwingend; der Alias `homebridge-pi` existiert nur in der Mac-Konfiguration.
+- Grafana-Weblogin (admin) liegt im Browser-Tresor von Hermes; Passwörter und Tokens nicht in den Chat
+  kopieren. Für API-Automatisierung lieber ein Service-Account-Token in einer gitignoreten Datei
+  (`grafana/.pi-token`) ablegen.
+- VictoriaMetrics lauscht nur auf 127.0.0.1:8428 — PromQL-Tests per curl auf dem Pi ausführen, nicht vom PC.
+- Änderungs-Workflow (verifiziert): `tools/build_dashboards.py` ändern (Source of Truth) →
+  `python tools/build_dashboards.py` → Projekt zum Pi kopieren (`scp -r` nach `/tmp/haus-monitoring`) →
+  `sudo bash pi/install.sh` (mehrfach ausführbar) oder gezielter `rsync` von nur `dashboards/`.
+  Grafana lädt in ~10 s neu. Die JSON-Dateien auf dem Pi sind Deploy-Artefakte.
+
+## Offene Optimierungspunkte (Stand 2026-12-19)
+
+1. `$__range`-Panels mit „Monat/Jahr“-Titel (07-kosten, 01-solar) zeigen den Wert des *eingestellten*
+   Zeitfensters (Default: heute) statt fester Monate/Jahre → durch feste Intervalle ersetzen.
+2. Doppelte Query: „Solarüberschuss jetzt“ = „Empfehlung“ (08-analyse).
+3. Alerting: noch keine provisionierten Regeln; Kandidaten: Rauch/CO, `sonnen_status_flags_active`,
+   Akkus < 20 %, Collector-/Bridge-Ausfall.
